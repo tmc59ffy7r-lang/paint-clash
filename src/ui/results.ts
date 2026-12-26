@@ -56,7 +56,7 @@ export function showResults(end: BattleEnd, again: () => void, home: () => void)
   const pal = palettes(), ground = Math.round(result.share * 100), calm = save.reducedMotion, sent = stats.reduce((a, [c, s]) => a + (CARDS[c].kind === 'spell' ? 0 : s.played * Math.max(1, CARDS[c].count)), 0), sec = Math.round(match.time);
 
   // ---- the first screen
-  const word = t(`result.${kind}`), head = h('h1', '', ...['ink', 'rim', 'face', 'gleam'].map((cls) => h('span', `rl ${cls}`, ...[...word].map((c, i) => { const e = h('i', '', c), at = i - (word.length - 1) / 2; e.style.setProperty('--i', String(i)); e.style.setProperty('--a', `${at * 2.2}deg`); e.style.setProperty('--y', `${(at * at * 0.014).toFixed(3)}em`); return e; }))));
+  const word = t(voided ? 'result.off' : `result.${kind}`), head = h('h1', '', ...['ink', 'rim', 'face', 'gleam'].map((cls) => h('span', `rl ${cls}`, ...[...word].map((c, i) => { const e = h('i', '', c), at = i - (word.length - 1) / 2; e.style.setProperty('--i', String(i)); e.style.setProperty('--a', `${at * 2.2}deg`); e.style.setProperty('--y', `${(at * at * 0.014).toFixed(3)}em`); return e; }))));
   head.setAttribute('aria-label', word); for (const e of head.children) e.setAttribute('aria-hidden', 'true');
   const title = h('div', 'rword', h('i', 'rlight'), h('i', 'rlight two'), kit(`crest-${kind}`, 'rcrest'), head, h('p', '', h('span', '', t(`result.${sub}`))));
   /** Cups are the towers a player brought down. Without towers in the battle there is nothing to count. */
@@ -99,7 +99,7 @@ export function showResults(end: BattleEnd, again: () => void, home: () => void)
   const down = button('rmore', () => scroll.scrollTo({ top: scroll.scrollTop > 40 ? 0 : first.offsetHeight - 30, behavior: calm ? 'auto' : 'smooth' }), t('result.details'), kit('i-fwd3'));
   const foot = h('div', 'rfoot'), first = h('div', 'rfirst', title, h('div', 'pods', pod), panel, gifts, down), scroll = h('div', 'rscroll', first, more), sky = h('canvas', 'rsky');
   const m = modal(`results ${kind}`, sky, scroll, foot), leave = (then: () => void) => () => { feedback.hush(); m.close(); then(); };
-  const finalButtons = () => foot.replaceChildren(button('btn plain', leave(home), t('result.cont')), button('btn go', leave(again), t(end.online ? (end.online.kind === 'global' ? 'online.next' : 'online.back') : 'result.again')));
+  const finalButtons = () => foot.replaceChildren(button('btn plain', leave(home), svg(ICON.home, 'homeico'), t('result.cont')), button('btn go', leave(again), t(end.online?.kind === 'friend' ? (end.online.known ? 'online.back' : 'tabs.friends') : 'result.again'), kit('n-battle')));
 
   // ---- the show
   const show = scenery(sky, w, pal[0], pal[0].base); let at: Stage = 'cheer', timers: number[] = [];

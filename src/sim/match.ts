@@ -1029,7 +1029,8 @@ export class Match {
   }
   private cast(s: PendingSpell, boost: number): void {
     const card = CARDS[s.card], def = card.spell!, near = (u: Unit) => !u.dead && dist(u.x, u.y, s.x, s.y) - u.def.radius <= def.radius, foe = (u: Unit) => near(u) && isValid(card, s.side, u), mine = (u: Unit) => near(u) && u.side === s.side && !u.def.tower;
-    const power = (u: Unit) => Math.round(def.damage! * boost * (u.def.kind === 'building' ? def.vsBuilding ?? 1 : 1) * (u.def.tower ? RULES.towers.spellDamage : 1));
+    // Many small hits keep one decimal, or some upgrades would add nothing.
+    const fine = (def.pulses ?? 1) > 1 ? 10 : 1, power = (u: Unit) => Math.round(def.damage! * boost * (u.def.kind === 'building' ? def.vsBuilding ?? 1 : 1) * (u.def.tower ? RULES.towers.spellDamage : 1) * fine) / fine;
     switch (def.type) {
       case 'bomb': for (const u of this.units) if (foe(u)) { this.queueDamage(u, power(u), s.side, s.card); if (def.stun && u.def.kind === 'unit') u.stunUntil = this.time + def.stun; } break;
       case 'frost': for (const u of this.units) if (foe(u)) { u.slowUntil = this.time + def.duration! * boost; if (def.damage) this.queueDamage(u, power(u), s.side, s.card); } break;

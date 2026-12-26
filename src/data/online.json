@@ -9,5 +9,8 @@
   "searchWindow": 100,
   "searchWindowPerSec": 25,
   "searchAnyAfterSec": 3,
-  "botAfterSec": 5
+  "botAfterSec": 5,
+  "botStepsInSec": 6,
+  "friendWaitSec": 180,
+  "breathSec": 1.5
 }

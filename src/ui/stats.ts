@@ -16,7 +16,7 @@ export function cardStats(card: CardId, level = save.levels[card]): Stat[] {
   const d = CARDS[card], boost = 1 + RULES.levels.bonusPerLevel * (level - 1), sec = (n: number) => t('stats.seconds', { n: fmt(n) });
   if (d.spell) {
     const s: Stat[] = [{ key: 'radius', value: fmt(d.spell.radius) }];
-    if (d.spell.damage) s.push({ key: 'damage', value: String(Math.round(d.spell.damage * boost)) }); if (d.spell.duration) s.push({ key: 'duration', value: sec(d.spell.duration * boost) });
+    if (d.spell.damage) s.push({ key: 'damage', value: (d.spell.pulses ?? 1) > 1 ? fmt(d.spell.damage * boost) : String(Math.round(d.spell.damage * boost)) }); if (d.spell.duration) s.push({ key: 'duration', value: t('stats.seconds', { n: String(Math.round(d.spell.duration * boost * 100) / 100) }) });
     if (d.spell.slow) s.push({ key: 'slow', value: Math.round(d.spell.slow * 100) + '%' }); if (d.spell.shield) s.push({ key: 'shield', value: Math.round(d.spell.shield * 100) + '%' }); if (d.spell.haste) s.push({ key: 'haste', value: '+' + Math.round(d.spell.haste * 100) + '%' }); if (d.spell.heal) s.push({ key: 'heal', value: String(Math.round(d.spell.heal * boost)) }); if ((d.spell.pulses ?? 1) > 1) s.push({ key: 'pulses', value: 'x' + d.spell.pulses }); return s;
   }
   const s: Stat[] = [
@@ -48,7 +48,7 @@ export function aimText(card: CardId): { name: string; rule: string } {
 const powerFree = (card: CardId) => t(`demo.special.${card}`);
 export const speedWord = (v: number) => t(`stats.move.${v < 0.95 ? 'slow' : v < 1.4 ? 'medium' : v < 2 ? 'fast' : 'veryFast'}`);
 /** The special power in one sentence, with the real numbers at the card's level. */
-export function powerText(card: CardId): string {
-  const { spell: s, power: p } = CARDS[card], boost = 1 + RULES.levels.bonusPerLevel * (save.levels[card] - 1), pct = (v?: number) => Math.round((v ?? 0) * 100);
+export function powerText(card: CardId, level = save.levels[card]): string {
+  const { spell: s, power: p } = CARDS[card], boost = 1 + RULES.levels.bonusPerLevel * (level - 1), pct = (v?: number) => Math.round((v ?? 0) * 100);
   return t(`card.${card}.power`, { duration: fmt((s?.duration ?? 0) * boost), shield: pct(s?.shield), heal: Math.round((s?.heal ?? 0) * boost), haste: pct(s?.haste ?? p?.haste), slow: pct(s?.slow ?? CARDS.frostCan.spell!.slow), radius: fmt(s?.radius ?? p?.radius ?? 0), sec: fmt(p?.sec ?? p?.pulseSec ?? 0), every: p?.every ?? 1, jumps: p?.jumps ?? 0, share: pct(p?.share), pull: fmt(p?.pull ?? 0), pulses: s?.pulses ?? 1, stun: fmt(s?.stun ?? 0), blast: Math.round((p?.blast ?? 0) * boost), amount: p?.type === 'thorns' ? pct(p.amount) : Math.round((p?.amount ?? 0) * boost) });
 }

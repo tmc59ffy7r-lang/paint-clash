@@ -18,10 +18,10 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (f: () => unknown, ms = 8000) => { const end = Date.now() + ms; while (!f()) { if (Date.now() > end) throw new Error('timed out: ' + f); await wait(15); } };
 
 /** A room with a hand-made clock, and two phones that only know what the server sends them. */
-function table(seed = 1) {
+function table(seed = 1, kind: 'global' | 'friend' = 'global') {
   let now = 1000; const inbox: Record<string, Push[]> = { a: [], b: [] }; let end: { winner: number | null; reason: string } | null = null;
   const start: Record<string, MatchStart> = {}, offline = new Set<string>();
-  const room = new Room('global', [row('a'), row('b')], [deck, DECKS.bot[seed % DECKS.bot.length] as CardId[]], (id, m) => { if (m.t === 'match') start[id] = m.start; else if (!offline.has(id)) inbox[id].push(m); }, (_r, r, reason) => (end = { winner: r.winner, reason }), now);
+  const room = new Room(kind, [row('a'), row('b')], [deck, DECKS.bot[seed % DECKS.bot.length] as CardId[]], (id, m) => { if (m.t === 'match') start[id] = m.start; else if (!offline.has(id)) inbox[id].push(m); }, (_r, r, reason) => (end = { winner: r.winner, reason }), now);
   const phones = { a: new OnlineSession(start.a), b: new OnlineSession(start.b) };
   const read = (id: 'a' | 'b') => { for (const m of inbox[id].splice(0)) if (m.t === 'k') phones[id].feed(m.n, m.p, m.h); };
   return { room, phones, start, offline, inbox, read, get now() { return now; }, get end() { return end; }, tick(ms = 33) { now += ms; room.update(now); } };
@@ -53,7 +53,7 @@ describe('one online match', () => {
   it('never tells a player what the other one holds', () => { const g = started(), text = JSON.stringify(g.start.a), other = g.room.match.players[1]; expect(g.start.a.order).toEqual([...g.room.match.players[0].hand, ...g.room.match.players[0].queue]); expect(text).not.toContain(JSON.stringify(other.hand).slice(1, -1)); expect(g.phones.a.seat.players[1].hand).toEqual([]); });
   it('a player who drops out and returns continues in the same match', () => {
     const g = started(); g.read('a'); g.offline.add('a'); g.room.presence('a', false, g.now); const c = g.room.match.players[1].hand.find((q) => CARDS[q].cost <= 5)!; expect(g.room.play('b', 1, c, 9, 8)).toBe(null);
-    for (let k = 0; k < 300; k++) g.tick(); expect(g.end).toBe(null); g.offline.delete('a'); g.inbox.a.length = 0; g.room.presence('a', true, g.now);
+    for (let k = 0; k < 150; k++) g.tick(); expect(g.end).toBe(null); g.offline.delete('a'); g.inbox.a.length = 0; g.room.presence('a', true, g.now);
     const mine = g.room.match.players[0].hand.find((q) => CARDS[q].cost <= 5 && CARDS[q].kind === 'unit')!; expect(g.room.play('a', 7, mine, 9, 20)).toBe(null); // played in the very same tick as the return
     const s = g.room.resume('a', g.now); g.inbox.a.length = 0; g.phones.a.restart(s); expect(g.phones.a.jumped).toBe(true);
     // The unit may well fall in the fight, so what counts is that the phone saw it and ends up with exactly the server's match.
@@ -61,10 +61,25 @@ describe('one online match', () => {
     for (let k = 0; k < 40; k++) g.phones.a.advance(0.033, () => {}); expect(g.phones.a.broken).toBe(false); expect(g.phones.a.checked).toBeGreaterThan(2); expect(seen).toBe(true);
     expect(g.phones.a.seat.tick).toBeGreaterThan(g.room.match.tick - 10); while (g.phones.a.seat.tick < g.room.match.tick && !g.end) { g.tick(1); g.read('a'); g.phones.a.advance(0.033, () => {}); } expect(fingerprint(g.phones.a.seat)).toBe(fingerprint(g.room.match));
   });
-  it('a player who stays away loses, and if both leave it does not count', () => {
-    const g = started(); g.room.presence('b', false, g.now); for (let k = 0; k < 1300 && !g.end; k++) g.tick(); expect(g.end).toEqual({ winner: 0, reason: 'left' });
-    const q = started(); q.room.presence('a', false, q.now); q.room.presence('b', false, q.now); for (let k = 0; k < 1300 && !q.end; k++) q.tick(); expect(q.end).toEqual({ winner: null, reason: 'void' });
+  it('global: a bot takes the empty seat, the match reaches its end, and both phones could follow it', () => {
+    const g = started(); g.room.presence('b', false, g.now); for (let k = 0; k < 150; k++) g.tick(); expect(g.room.absent).toBe(null); // a short drop changes nothing
+    g.room.presence('b', true, g.now); g.tick(); g.room.presence('b', false, g.now); const n = g.room.plays.length;
+    for (let k = 0; k < 9000 && !g.end; k++) { g.tick(); for (const id of ['a', 'b'] as const) { g.read(id); g.phones[id].advance(0.033, () => {}); } }
+    expect(['time', 'takeover']).toContain(g.end!.reason); expect(g.room.absent).toBe(1); expect(g.room.plays.filter((p) => p.s === 1).length).toBeGreaterThan(n + 8); for (const id of ['a', 'b'] as const) { expect(g.phones[id].broken).toBe(false); expect(g.phones[id].checked).toBeGreaterThan(20); }
   });
+  it('global: the player who comes back gets the seat back from the bot', () => {
+    const g = started(); g.room.presence('b', false, g.now); for (let k = 0; k < 900; k++) g.tick(); expect(g.room.absent).toBe(1); g.room.presence('b', true, g.now); expect(g.room.absent).toBe(null); const n = g.room.plays.length; for (let k = 0; k < 300; k++) g.tick(); expect(g.room.plays.length).toBe(n);
+    const m = g.room.match, c = m.players[1].hand.find((q) => CARDS[q].kind === 'unit' && CARDS[q].cost <= m.players[1].energy)!; expect(g.room.play('b', 50, c, 9, 8)).toBe(null);
+  });
+  it('friends: stands still while somebody is missing, and goes on afterwards', () => {
+    const g = table(1, 'friend'); while (g.room.match.tick < 30) g.tick(); g.room.presence('b', false, g.now); const t = g.room.match.tick; for (let k = 0; k < 2000; k++) g.tick(); expect(g.room.match.tick).toBe(t); expect(g.end).toBe(null);
+    g.room.presence('b', true, g.now); for (let k = 0; k < 150; k++) g.tick(); expect(g.room.match.tick).toBeGreaterThan(t + 60); expect(g.room.match.tick).toBeLessThan(t + 150);
+  });
+  it('friends: leaving a paused battle calls it off, leaving a running one is a surrender, waiting has an end', () => {
+    const mk = () => { const g = table(1, 'friend'); while (g.room.match.tick < 30) g.tick(); return g; }; let g = mk(); g.room.presence('b', false, g.now); g.room.leave('a'); expect(g.end).toEqual({ winner: null, reason: 'void' });
+    g = mk(); g.room.leave('a'); expect(g.end).toEqual({ winner: 1, reason: 'surrender' }); g = mk(); g.room.presence('b', false, g.now); for (let k = 0; k < 6200 && !g.end; k++) g.tick(); expect(g.end).toEqual({ winner: null, reason: 'void' });
+  });
+  it('if both leave a global match it does not count', () => { const q = started(); q.room.presence('a', false, q.now); q.room.presence('b', false, q.now); for (let k = 0; k < 1300 && !q.end; k++) q.tick(); expect(q.end).toEqual({ winner: null, reason: 'void' }); });
   it('notices when a phone drifted away', () => { const g = started(); g.phones.a.feed(60, undefined, 12345); for (let k = 0; k < 90; k++) g.phones.a.advance(0.033, () => {}); expect(g.phones.a.broken).toBe(true); });
 });
 

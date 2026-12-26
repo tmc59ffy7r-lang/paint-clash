@@ -13,7 +13,7 @@ import { battleTab } from './ui/battleTab';
 import { cardsTab } from './ui/cardsTab';
 import { button, coins, gems, feedback, h, ICON, kit, modal, palettes, svg } from './ui/dom';
 import { friendsTab } from './ui/friendsTab';
-import { finishSignIn, searchGlobal, social, startNet, useLink } from './ui/online';
+import { finishSignIn, rematch, searchGlobal, social, startNet, useLink } from './ui/online';
 import { readBack } from './ui/google';
 import { readLink } from './ui/share';
 import { backButton, canInstall, install, installChanged, startInstall, welcome } from './ui/install';
@@ -21,7 +21,7 @@ import { versus } from './ui/versus';
 import { net } from './net/client';
 import { showResults } from './ui/results';
 import { dailyReady } from './ui/rewards';
-import { canUpgrade, persist, resetSave, save } from './ui/save';
+import { canUpgrade, keepSafe, persist, resetSave, save } from './ui/save';
 import { profileTab } from './ui/profileTab';
 import { shopTab } from './ui/shopTab';
 import { applyKit } from './ui/kit';
@@ -62,16 +62,24 @@ function go(next: Tab): void {
   [...nav.children].forEach((c, k) => { c.classList.toggle('on', k === i); }); TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); });
 }
 for (const k of TABS) { const b = button('tab', () => { if (tab !== k) feedback.play('tap'); go(k); }, kit(`n-${k}`), h('span', '', t(`tabs.${k}`))); b.setAttribute('aria-label', t(`tabs.${k}`)); nav.append(b); }
-// Swipe between tabs.
-{ let x0 = 0, y0 = 0, on = false; track.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; on = true; });
-  window.addEventListener('pointerup', (e) => { if (!on) return; on = false; const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) { const i = TABS.indexOf(tab) + (dx < 0 ? 1 : -1); if (TABS[i]) go(TABS[i]); } });
-  window.addEventListener('pointercancel', () => (on = false)); }
+// Swipe between tabs. Only a long, clearly sideways stroke counts; anything smaller moves nothing at all.
+{ let x0 = 0, y0 = 0, id = -1, up = false; const far = () => Math.max(80, Math.min(140, track.parentElement!.clientWidth * 0.24));
+  track.addEventListener('pointerdown', (e) => { if (!e.isPrimary) { id = -1; return; } x0 = e.clientX; y0 = e.clientY; id = (e.target as HTMLElement).closest('input') ? -1 : e.pointerId; up = false; });
+  // A stroke that begins up or down is scrolling and stays scrolling.
+  window.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const dx = Math.abs(e.clientX - x0), dy = Math.abs(e.clientY - y0); if (!up && Math.max(dx, dy) > 12) { up = true; if (dy > dx * 0.8) id = -1; } }, { passive: true });
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== id) return; id = -1; const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.abs(dx) < far() || Math.abs(dx) < Math.abs(dy) * 2.2) return; const next = TABS[TABS.indexOf(tab) + (dx < 0 ? 1 : -1)]; if (!next) return;
+    const eat = (c: Event) => { c.stopPropagation(); c.preventDefault(); }; window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 60); go(next); // the stroke is not also a tap
+  });
+  window.addEventListener('pointercancel', () => (id = -1)); }
 
 function show(screen: HTMLElement | null): void { if (!screen) current = null; app.querySelector('.battle')?.remove(); shell.classList.toggle('away', !!screen); shell.toggleAttribute('data-idle', !!screen); if (screen) app.append(screen); else { feedback.scene('menu'); refresh(); } }
 let current: BattleScreen | null = null;
+/** Back to the home screen, whichever tab the battle was started from. */
+function home(): void { tab = 'battle'; show(null); }
 /** "again" is what the button after the battle does. */
 function play(again: () => void = play): void {
-  const s = current = new BattleScreen(save.difficulty, (end) => { if (!end) { show(null); return; } showResults(end, () => { if (again !== play) show(null); again(); }, () => show(null)); });
+  const s = current = new BattleScreen(save.difficulty, (end) => { if (!end) { show(null); return; } showResults(end, () => { if (again !== play) show(null); again(); }, home); });
   const v = versus({ kind: 'bot', you: { name: net.me?.name ?? t('hud.you'), sub: t('versus.ready') }, foe: { name: t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }), sub: t('versus.bot'), bot: true }, deck: save.deck, sec: 4.6, ready: getView() });
   // The menu stays until the doors have closed over it.
   setTimeout(() => { if (current !== s) return; show(s.root); void s.start(v); }, save.reducedMotion ? 0 : 340);
@@ -99,12 +107,12 @@ async function boot(): Promise<void> {
   applySettings(); const opened = launch(opening, true); paintCards(); feedback.scene('menu'); feedback.unlock();
   await Promise.race([Promise.all([document.fonts.load('900 20px "Rubik Variable"'), document.fonts.load('600 20px "Rubik Variable"')]), new Promise((r) => setTimeout(r, 1500))]);
   document.body.append(h('div', 'turn', t('install.turn'))); startInstall(); app.append(shell); refresh(); installChanged.add(() => { if (!app.querySelector('.battle')) refresh(); });
-  social.changed.add(drawFriends);
+  social.changed.add(drawFriends); keepSafe(() => { applySettings(); if (!app.querySelector('.battle, .modal')) refresh(); });
   startNet({
     refresh: () => { if (!app.querySelector('.battle')) refresh(); }, hold: (on) => current?.hold(on), bot: () => play(searchGlobal), friends: () => go('friends'),
     play: (game) => {
-      current?.abandon(); app.querySelectorAll('.modal.intro').forEach((e) => e.remove()); const kind = game.session.start.kind;
-      const s = current = new BattleScreen('normal', (end) => { if (!end) { show(null); return; } showResults(end, () => { show(null); if (kind === 'global') searchGlobal(); else go('friends'); }, () => show(null)); }, undefined, game);
+      current?.abandon(); app.querySelectorAll('.modal.intro').forEach((e) => e.remove()); const { kind, foe } = game.session.start;
+      const s = current = new BattleScreen('normal', (end) => { if (!end) { home(); return; } showResults(end, () => { show(null); if (kind === 'global') { if (net.possible) searchGlobal(); else play(); } else { go('friends'); rematch(foe); } }, home); }, undefined, game);
       s.root.classList.add('net'); show(s.root); void s.start();
     },
   });

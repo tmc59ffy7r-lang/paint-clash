@@ -11,6 +11,7 @@ import { playFinale } from './finale';
 import { drawTug } from './tugbar';
 import { aimText, cardStats, powerText, speedWord, statIcon } from './stats';
 import { button, cardEl, classTag, feedback, frames, h, ICON, kit, modal, palettes, svg, toast } from './dom';
+import { social } from './online';
 import { save } from './save';
 
 /** Holding a card this long shows its numbers. */
@@ -35,7 +36,7 @@ export interface Script {
   /** The player tried something else: another card, or another place. */
   miss?(screen: BattleScreen, why: 'wrongCard' | 'wrongSpot'): void;
 }
-export interface BattleEnd { /** Never the same twice: a battle pays its reward once. */ id: string; match: Match; result: MatchResult; difficulty: Difficulty; /** Only after an online battle. */ online?: MatchEnd & { foe: string; kind: 'global' | 'friend'; me: string } }
+export interface BattleEnd { /** Never the same twice: a battle pays its reward once. */ id: string; match: Match; result: MatchResult; difficulty: Difficulty; /** Only after an online battle. */ online?: MatchEnd & { foe: string; kind: 'global' | 'friend'; me: string; /** On the friend list, so a rematch is one tap away. */ known: boolean } }
 
 export class BattleScreen {
   readonly root = h('div', 'battle');
@@ -65,7 +66,7 @@ export class BattleScreen {
 
   constructor(private readonly difficulty: Difficulty, private readonly onEnd: (e: BattleEnd | null) => void, private readonly script?: Script, private readonly online?: OnlineGame) {
     const seed = (Math.random() * 2 ** 31) | 0; this.battleId = online ? `net-${online.session.start.id}` : `bot-${Date.now().toString(36)}-${seed.toString(36)}`;
-    if (online) { this.match = online.session.seat; this.intro = 0; online.onFoeBack = () => toast(t('online.foeBack', { name: this.foe })); }
+    if (online) { this.match = online.session.seat; this.intro = 0; online.onFoeBack = () => { this.seatName(); toast(t('online.foeBack', { name: this.foe })); }; online.onBot = () => { this.seatName(); this.botNote = 4; feedback.play('fast'); }; }
     else if (script) this.match = script.match;
     else {
       const avg = Math.floor(save.deck.reduce((a, c) => a + save.levels[c], 0) / save.deck.length);
@@ -91,7 +92,7 @@ export class BattleScreen {
   }
   private stop(): void { this.stopped = true; this.online?.stop(); window.removeEventListener('resize', this.layout); document.removeEventListener('visibilitychange', this.onHide); window.removeEventListener('keydown', this.onKey); }
   /** Desktop shortcut: 1-4 picks a card, Escape puts it back. */
-  private onKey = (e: KeyboardEvent): void => { if (!this.view || this.drag || this.over || this.paused) return; const i = Number(e.key) - 1; if (i >= 0 && i < 4) { feedback.unlock(); feedback.play('pick'); this.select(this.selected === i ? -1 : i); } else if (e.key === 'Escape') this.select(-1); };
+  private onKey = (e: KeyboardEvent): void => { if (!this.view || this.drag || this.over || this.paused || this.halt) return; const i = Number(e.key) - 1; if (i >= 0 && i < 4) { feedback.unlock(); feedback.play('pick'); this.select(this.selected === i ? -1 : i); } else if (e.key === 'Escape') this.select(-1); };
   private layout = (): void => { const a = this.root.getBoundingClientRect(), r = this.host.getBoundingClientRect(); if (r.width && r.height) this.view.resize(a.width, a.height, { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height }); };
   private onHide = (): void => { if (document.hidden) { feedback.suspend(); if (!this.over && !this.script && !this.online && !this.gated) this.pause(); } else feedback.unlock(); };
 
@@ -117,13 +118,13 @@ export class BattleScreen {
 
   /** Shield with the number of towers still standing, the name, and a small picture of each tower. */
   private readonly alive = [h('b', 'shieldn', '2'), h('b', 'shieldn', '2')];
-  private plate(side: 0 | 1, name: string): HTMLElement { const towers = this.match.hasTowers || !!this.online; return h('div', `who s${side}${side ? ' r' : ''}`, kit(side ? 'level-foe' : 'level-you', 'plate'), towers ? this.alive[side] : side && !this.online ? svg(ICON.bot, 'shieldn') : null, h('span', 'pname', name), towers ? h('span', 'ptw', ...this.tws[side]) : null); }
+  private plate(side: 0 | 1, name: string): HTMLElement { const towers = this.match.hasTowers || !!this.online; return h('div', `who s${side}${side ? ' r' : ''}`, kit(side ? 'level-foe' : 'level-you', 'plate'), towers ? this.alive[side] : side && !this.online ? svg(ICON.bot, 'shieldn') : null, side ? (this.foeName = h('span', 'pname', name)) : h('span', 'pname', name), towers ? h('span', 'ptw', ...this.tws[side]) : null); }
   say(text: string, ms = 1400, cls = '', under = ''): void { const b = h('div', `say ${cls}`, text, under ? h('small', '', under) : null); this.banner.replaceChildren(b); setTimeout(() => b.classList.add('off'), ms); setTimeout(() => b.remove(), ms + 260); }
 
   // ---------------------------------------------------------------- playing cards
 
   private grab(e: PointerEvent, slot: number): void {
-    const card = this.match.players[0].hand[slot]; if (!card || !this.view || this.drag || this.over || this.paused) return;
+    const card = this.match.players[0].hand[slot]; if (!card || !this.view || this.drag || this.over || this.paused || this.halt) return;
     e.preventDefault(); feedback.unlock(); feedback.play('pick'); feedback.buzz(8);
     const src = this.slots[slot], r = src.getBoundingClientRect(), el = cardEl(card); el.classList.add('dragging'); el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
     document.getElementById('app')!.append(el); src.classList.add('lifted'); window.clearTimeout(this.holdTimer); this.holdTimer = window.setTimeout(() => { if (this.drag?.card === card && !this.drag.moved) this.showPeek(card, slot); }, HOLD_MS);
@@ -213,7 +214,7 @@ export class BattleScreen {
   }
   /** Tap a card and then the arena. */
   private tapArena(e: PointerEvent): void {
-    if (!this.view || this.drag || this.over || this.paused) return;
+    if (!this.view || this.drag || this.over || this.paused || this.halt) return;
     if (!this.tileAt(e.clientX, e.clientY, false)[2]) return;
     if (this.selected >= 0) { this.place(e); return; }
   }
@@ -235,7 +236,7 @@ export class BattleScreen {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', stop);
   }
   private tryPlay(slot: number, x: number, y: number): boolean {
-    const m = this.match, card = m.players[0].hand[slot]; if (this.over || this.paused) return false;
+    const m = this.match, card = m.players[0].hand[slot]; if (this.over || this.paused || this.halt) return false;
     const need = Math.ceil(CARDS[card].cost - this.energy() - 1e-6), a = this.aim(card, x, y);
     if (this.online && this.sent?.slot === slot) return false;
     if (need > 0) { feedback.play('deny'); feedback.buzz([12, 40, 12]); this.energyBar.classList.remove('shake'); void this.energyBar.offsetWidth; this.energyBar.classList.add('shake'); return false; }
@@ -264,10 +265,21 @@ export class BattleScreen {
     });
     if (s.jumped) { s.jumped = false; this.clearSent(); this.view.begin(m); this.view.handle(m.units.map((unit) => ({ type: 'spawn' as const, unit })), m); this.refreshHand(); }
     this.view.takeFreeze(dt);
-    const left = Math.max(0, Math.ceil((o.foeUntil - Date.now()) / 1000)), text = o.end ? '' : o.lost ? t('online.reconnecting') : s.broken ? t('online.syncing') : o.foeUntil ? t('online.foeAway', { name: this.foe, n: left }) : ''; this.set(this.note, text); this.note.classList.toggle('on', !!text);
+    const left = Math.max(0, Math.ceil((o.foeUntil - Date.now()) / 1000)), text = o.end || o.paused ? '' : o.lost ? t('online.reconnecting') : s.broken ? t('online.syncing') : o.foe === 'away' ? t(left ? 'online.foeAway' : 'online.foeSoon', { name: this.foe, n: left }) : (this.botNote -= dt) > 0 ? t('online.foeBot', { name: this.foe }) : ''; this.halted(); this.set(this.note, text); this.note.classList.toggle('on', !!text);
     if (o.end) { const natural = o.end.reason === 'time' || o.end.reason === 'takeover'; this.endWait += dt; if (!natural || s.behind <= 0 || this.endWait > 2) { this.clearSent(); m.result = o.end.result; this.finish(o.end.result); } }
   }
-  private endWait = 0;
+  private endWait = 0; private botNote = 0; private foeName: HTMLElement | null = null; private halt: { root: HTMLElement; clock: HTMLElement; text: HTMLElement } | null = null;
+  /** A bot in the opponent's seat is always called a bot. */
+  private seatName(): void { const bot = this.online?.foe === 'bot'; if (!this.foeName) return; this.foeName.replaceChildren(...(bot ? [svg(ICON.bot, 'botico')] : []), bot ? t('result.bot') : this.foe); this.foeName.classList.toggle('isbot', bot); }
+  /** A friendly battle stands still while somebody is missing. This says why, and is always a way out. */
+  private halted(): void {
+    const o = this.online!; if (!o.paused || this.over) { this.halt?.root.remove(); this.halt = null; return; }
+    if (!this.halt) {
+      this.release(false); this.select(-1); this.leaving?.(); const clock = h('b', 'hclock'), text = h('p'), out = button('btn plain', () => { out.classList.add('off'); feedback.play('tap'); o.quit('leave'); }, t('online.leaveMatch'));
+      this.halt = { clock, text, root: h('div', 'halt', h('div', 'sheet', h('div', 'hico', svg(ICON.offline)), h('h2', '', t('online.pausedTitle')), text, h('div', 'dots', h('i'), h('i'), h('i')), clock, out, h('p', 'small', t('online.leaveFree')))) }; this.halt.root.setAttribute('role', 'alertdialog'); this.root.append(this.halt.root); feedback.play('deny');
+    }
+    this.set(this.halt.text, t(o.lost ? 'online.pausedMe' : 'online.pausedFoe', { name: this.foe })); const n = Math.max(0, Math.ceil((o.foeUntil - Date.now()) / 1000)); this.set(this.halt.clock, o.lost || !o.foeUntil ? '' : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`);
+  }
   private deny(text: string): void { feedback.play('deny'); feedback.buzz([12, 40, 12]); toast(text); }
 
   refreshHand(first = false): void {
@@ -309,7 +321,7 @@ export class BattleScreen {
     if (painted && !this.over) feedback.play('paint');
     const picked = this.drag?.card ?? (this.selected >= 0 ? m.players[0].hand[this.selected] : null); this.hud(dt, picked); this.moveDrag(dt); this.view.choosing = !!picked && CARDS[picked].kind !== 'spell';
     this.watchPick(); this.followHeld();
-    if (this.endT > 0) { this.endT -= dt; if (this.endT <= 0) { this.stop(); this.onEnd({ id: this.battleId, match: m, result: m.result!, difficulty: this.difficulty, online: this.online && { ...this.online.end!, foe: this.foe, kind: this.online.session.start.kind, me: this.online.session.start.me.name } }); return false; } }
+    if (this.endT > 0) { this.endT -= dt; if (this.endT <= 0) { this.stop(); this.onEnd({ id: this.battleId, match: m, result: m.result!, difficulty: this.difficulty, online: this.online && { ...this.online.end!, foe: this.online.end!.absent === 'foe' ? t('online.standIn', { name: this.foe }) : this.foe, kind: this.online.session.start.kind, known: social.friends.some((f) => f.code === this.online!.session.start.foe.code), me: this.online.session.start.me.name } }); return false; } }
     return true;
   }
   /** The picked card waits for energy by itself: a ring fills around it, and it calls out the moment it can be played. */
@@ -377,7 +389,7 @@ export class BattleScreen {
   hold(on: boolean): void { if (this.online || this.over) return; this.release(false); this.paused = on; }
   private pause(): void {
     if (this.paused || this.over) return;
-    if (this.online) { if (this.leaving) return; const d = modal('small', h('div', 'sheet', h('h2', '', t('online.surrenderAsk')), h('p', '', t('online.menu')), button('btn go', () => this.leaving?.(), t('online.stay')), button('btn plain danger', () => { this.leaving?.(); this.online!.surrender(); }, t('online.surrender')))); this.leaving = () => { d.close(); this.leaving = null; }; return; } this.paused = true; this.release(false);
+    if (this.online) { if (this.leaving) return; const d = modal('small', h('div', 'sheet', h('h2', '', t('online.surrenderAsk')), h('p', '', t('online.menu')), button('btn go', () => this.leaving?.(), t('online.stay')), button('btn plain danger', () => { this.leaving?.(); this.online!.quit('surrender'); }, t('online.surrender')))); this.leaving = () => { d.close(); this.leaving = null; }; return; } this.paused = true; this.release(false);
     const d = modal('small', h('div', 'sheet', h('h2', '', t('hud.pause')),
       button('btn go', () => { d.close(); this.paused = false; }, t('hud.resume')), button('btn plain', () => { d.close(); this.leave(); }, t(this.script ? 'tutorial.skip' : 'hud.quit'))));
   }

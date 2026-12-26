@@ -111,6 +111,7 @@ export class Hub {
 
       case 'play': { const room = this.playing.get(id); if (!room || room.id !== m.match) return no('expired'); const why = room.play(id, m.seq, m.card, m.x, m.y); return why ? no(why) : null; }
       case 'surrender': { const room = this.playing.get(id); if (room && room.id === m.match) room.surrender(id); return null; }
+      case 'leave': { const room = this.playing.get(id); if (room && room.id === m.match) room.leave(id); return null; }
       case 'resync': { const room = this.playing.get(id); return { match: room?.resume(id, now) ?? null }; }
       default: return no('bad');
     }
@@ -146,10 +147,12 @@ export class Hub {
   }
   private finish = (room: Room<PlayerRow>, result: MatchResult, reason: EndReason): void => {
     const [a, b] = room.players.map((p) => this.store.byId(p.id)!), score = result.winner === null ? 0.5 : result.winner === 0 ? 1 : 0;
-    const d = room.kind === 'global' && reason !== 'void' ? elo(a.rating, b.rating, score) : 0, deltas: [number, number] = [d, -d];
+    const d = room.kind === 'global' && reason !== 'void' ? elo(a.rating, b.rating, score) : 0, gone = room.absent;
+    // Nobody loses points to the bot that stands in for somebody who left, and nobody gains any by leaving.
+    const deltas = ([d, -d] as [number, number]).map((v, s) => (gone === null ? v : gone === s ? Math.min(0, v) : Math.max(0, v))) as [number, number];
     if (reason !== 'void') this.store.record({ id: room.id, kind: room.kind, a: a.id, b: b.id, winner: result.winner, share: result.share, reason, deltas });
     this.rooms.delete(room); for (const p of room.players) if (this.playing.get(p.id) === room) this.playing.delete(p.id);
-    for (const s of [0, 1] as const) { const p = this.store.byId(room.players[s].id)!; this.send(p.id, { t: 'end', end: { id: room.id, result: flipResult(result, s), reason, delta: deltas[s], rating: p.rating } }); this.send(p.id, { t: 'me', me: meOf(p) }); this.tellFriends(p.id); }
+    for (const s of [0, 1] as const) { const p = this.store.byId(room.players[s].id)!; this.send(p.id, { t: 'end', end: { id: room.id, result: flipResult(result, s), reason, delta: deltas[s], rating: p.rating, ...(gone === null ? {} : { absent: gone === s ? 'me' as const : 'foe' as const }) } }); this.send(p.id, { t: 'me', me: meOf(p) }); this.tellFriends(p.id); }
   };
 
   update(now: number): void {

@@ -22,24 +22,34 @@ const fresh = (): Save => ({
   owned: STARTERS.slice(), mode: 'global', difficulty: 'easy', tutorialDone: false, guide: 0, wins: 0, losses: 0, draws: 0, music: 0.6, sfx: 0.9, vibration: true,
   reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, colorblind: false, daily: { day: '', bought: [] }, prizes: [], freeChest: '', ads: { day: '', gems: 0, coins: 0 }, receipts: [], paid: [],
 });
+const count = (v: unknown, lo: number, hi = 1e9) => { const n = Math.round(Number(v)); return v === null || !Number.isFinite(n) ? lo : Math.max(lo, Math.min(hi, n)); };
+/** Turns whatever an older version wrote into a complete save. Progress is only ever kept or completed, never taken away. */
+export function adopt(raw: any): Save {
+  const base = fresh(), s: Save = { ...base, ...raw, levels: { ...base.levels }, copies: { ...base.copies } };
+  for (const c of CARD_IDS) { s.levels[c] = count(raw.levels?.[c], 1, RULES.levels.max); s.copies[c] = count(raw.copies?.[c], 0); }
+  // A card that was upgraded, collected or played with is yours, even if an older version did not write that down.
+  const list = (v: unknown): CardId[] => (Array.isArray(v) ? v : []), had = CARD_IDS.filter((c) => s.levels[c] > 1 || s.copies[c] > 0);
+  s.owned = [...new Set([...STARTERS, ...list(raw.owned), ...list(raw.deck), ...had])].filter((c) => CARD_IDS.includes(c)); if (raw.sound === false) s.music = s.sfx = 0; delete (s as any).sound;
+  s.deck = [...new Set(list(s.deck))].filter((c) => s.owned.includes(c)).slice(0, RULES.deck.size);
+  for (const c of s.owned) if (s.deck.length < RULES.deck.size && !s.deck.includes(c)) s.deck.push(c);
+  // Chests won before diamonds existed, or when cards had other rarities.
+  s.prizes = s.prizes.map((p) => ({ ...p, loot: { ...p.loot, gems: p.loot.gems ?? shop.chests[p.tier].gems[0], cards: p.loot.cards.map((c) => ({ ...c, rarity: CARDS[c.card].rarity })) } }));
+  return s;
+}
+const SPARE = CONFIG.saveKey + '-spare';
+function read(key: string): Save | null { try { const raw = JSON.parse(localStorage.getItem(key) ?? 'null'); return raw?.v === 1 ? adopt(raw) : null; } catch { return null; } }
+/** The save, or the copy of it from the last start when it cannot be read. Only a phone with neither starts from the beginning. */
 function load(): Save {
-  const base = fresh();
-  try {
-    const raw = JSON.parse(localStorage.getItem(CONFIG.saveKey) ?? 'null');
-    if (raw?.v === 1) {
-      const s: Save = { ...base, ...raw, levels: { ...base.levels, ...raw.levels }, copies: { ...base.copies, ...raw.copies } };
-      s.owned = [...new Set([...STARTERS, ...s.owned])].filter((c) => CARD_IDS.includes(c)); if (raw.sound === false) s.music = s.sfx = 0; delete (s as any).sound;
-      s.deck = [...new Set(s.deck)].filter((c) => s.owned.includes(c)).slice(0, RULES.deck.size);
-      for (const c of s.owned) if (s.deck.length < RULES.deck.size && !s.deck.includes(c)) s.deck.push(c);
-      // Chests won before diamonds existed, or when cards had other rarities.
-      s.prizes = s.prizes.map((p) => ({ ...p, loot: { ...p.loot, gems: p.loot.gems ?? shop.chests[p.tier].gems[0], cards: p.loot.cards.map((c) => ({ ...c, rarity: CARDS[c.card].rarity })) } }));
-      return s;
-    }
-  } catch { /* damaged or blocked storage: start fresh */ }
-  return base;
+  const s = read(CONFIG.saveKey); if (s) { try { localStorage.setItem(SPARE, JSON.stringify(s)); } catch { /* full or private */ } return s; }
+  return read(SPARE) ?? fresh();
 }
 export const save: Save = load();
 export function persist(): void { try { localStorage.setItem(CONFIG.saveKey, JSON.stringify(save)); } catch { /* private mode */ } }
+/** Asks the phone not to throw the save away, and follows a second window of the game so neither overwrites the other's progress. */
+export function keepSafe(changed: () => void): void {
+  void navigator.storage?.persist?.().catch(() => false);
+  window.addEventListener('storage', (e) => { if (e.key !== CONFIG.saveKey || !e.newValue) return; const s = read(CONFIG.saveKey); if (s) { Object.assign(save, s); changed(); } });
+}
 export function resetSave(): void { Object.assign(save, fresh()); persist(); }
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };

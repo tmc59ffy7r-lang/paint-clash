@@ -37,7 +37,7 @@ export function searchGlobal(): void {
   const m = put('search', modal('search', h('div', 'radar', h('i'), h('i'), h('i'), hero(0, 150)), h('h1', '', t('online.searching')), kit('gauge', 'sgauge'), sec, h('p', '', t('online.searchHint')), count, h('p', 'small', t('online.level')), button('btn plain', stop, kit('i-back2'), t('online.cancel'))));
   const show = (n: number) => { if (net.phone) { count.textContent = ''; return; } count.textContent = n > 1 ? t('online.others', { n }) : t('online.alone'); };
   const off = net.onPush((q) => { if (q.t === 'queue') show(q.online); }), tick = setInterval(() => { if (!m.root.isConnected) { end(); return; } sec.textContent = t('online.wait', { s: Math.floor((Date.now() - t0) / 1000) }); }, 500);
-  const join = () => net.ask<{ online: number }>('queue', { deck: save.deck }).then((r) => show(r.online)); { if (net.state === 'on') join().catch((e) => { if (e instanceof NetError && e.code === 'net') return; stop(); fail(e); }); else count.textContent = t('modes.connecting'); }
+  const join = () => net.ask<{ online: number }>('queue', { deck: save.deck }).then((r) => show(r.online)); { if (net.state === 'on') join().catch((e) => { if (e instanceof NetError && e.code === 'net') return; end(); shut('search'); net.ask('unqueue').catch(() => {}); fail(e); if (e instanceof NetError && e.code !== 'version') host.bot(); }); else count.textContent = t('modes.connecting'); }
   const back = net.onState((s) => { if (!m.root.isConnected || open.search !== m) { end(); return; } if (s === 'on') join().catch(() => {}); else count.textContent = t('modes.connecting'); });
   // Leave the queue first. If somebody was found in that very moment, their battle has already closed this window.
   const giveUp = setTimeout(() => { void Promise.race([net.ask('unqueue').catch(() => {}), new Promise((r) => setTimeout(r, net.phone ? 4500 : 1500))]).then(() => { if (open.search !== m || !m.root.isConnected) return; end(); shut('search'); toast(t('online.noOne')); host.bot(); }); }, ONLINE.botAfterSec * 1000);
@@ -51,11 +51,17 @@ function begin(start: MatchStart, foeAway = false): void {
 }
 
 // ---------------------------------------------------------------- friends
+let asking = '', caller = '';
 export function challenge(f: PublicPlayer): void {
-  net.ask('challenge', { code: f.code, deck: save.deck }).then(() => { feedback.play('pick'); put('asking', modal('small asking', h('div', 'sheet', h('h2', '', t('friends.waitingFor', { name: f.name })), playerLine(f), h('div', 'dots', h('i'), h('i'), h('i')), button('btn plain', () => { shut('asking'); net.ask('unchallenge').catch(() => {}); }, t('online.cancel'))))); }).catch(fail);
+  if (open.challenge && caller === f.code) { shut('challenge'); host.hold(false); net.ask('answer', { code: f.code, yes: true, deck: save.deck }).catch(fail); return; } // they asked first
+  asking = f.code;   net.ask('challenge', { code: f.code, deck: save.deck }).then(() => { feedback.play('pick'); put('asking', modal('small asking', h('div', 'sheet', h('h2', '', t('friends.waitingFor', { name: f.name })), playerLine(f), h('div', 'dots', h('i'), h('i'), h('i')), button('btn plain', () => { asking = ''; shut('asking'); net.ask('unchallenge').catch(() => {}); }, t('online.cancel'))))); }).catch((e) => { asking = ''; fail(e); });
 }
+/** After a friendly battle: the same friend again. Somebody who only came through a link is not in the list, so that ends on the Friends screen. */
+export function rematch(f: PublicPlayer): void { if (social.friends.some((q) => q.code === f.code)) challenge(f); }
 function challenged(from: PublicPlayer): void {
-  host.hold(true); feedback.play('fast'); feedback.buzz([40, 60, 40]); const done = () => { shut('challenge'); host.hold(false); };
+  // Both asked each other: that is a yes from both, and one of the two phones says it.
+  if (asking === from.code && open.asking) { if ((net.me?.code ?? '') < from.code) net.ask('answer', { code: from.code, yes: true, deck: save.deck }).catch(fail); return; }
+  caller = from.code; host.hold(true); feedback.play('fast'); feedback.buzz([40, 60, 40]); const done = () => { shut('challenge'); host.hold(false); };
   put('challenge', modal('small ask', h('div', 'sheet', h('h2', '', t('friends.challengeFrom', { name: from.name })), playerLine(from), h('p', 'small', t('online.level')), h('div', 'btns2', button('btn plain', () => { done(); net.ask('answer', { code: from.code, yes: false }).catch(() => {}); }, t('friends.decline')), button('btn go', () => { net.ask('answer', { code: from.code, yes: true, deck: save.deck }).catch((e) => { done(); fail(e); }); }, t('friends.fight'))))));
 }
 /** Friend battle: pick somebody who is online, or send a private link. */
@@ -117,10 +123,10 @@ export function startNet(h0: Host): void {
   host = h0;
   net.onPush((m) => {
     if (m.t === 'match') begin(m.start); else if (m.t === 'social') void loadSocial();
-    else if (m.t === 'me') host.refresh();
+    else if (m.t === 'me') host.refresh(); else if (m.t === 'missed') toast(t('online.missed'));
     else if (m.t === 'notice') { feedback.play('ready'); toast(t(m.kind === 'request' ? 'friends.asks' : 'friends.now', { name: m.from.name })); }
     else if (m.t === 'challenge') challenged(m.from);
-    else if (m.t === 'challengeOff') { if (open.challenge) { shut('challenge'); host.hold(false); } if (open.asking) shut('asking'); const who = social.friends.find((f) => f.code === m.code); toast(t(`friends.challengeOff.${m.why}`, { name: who?.name ?? '' })); }
+    else if (m.t === 'challengeOff') { if (open.asking && asking !== m.code) return; if (open.challenge) { shut('challenge'); host.hold(false); } if (open.asking) shut('asking'); const who = social.friends.find((f) => f.code === m.code); toast(t(`friends.challengeOff.${m.why}`, { name: who?.name ?? '' })); }
   });
   net.onState((s, w) => {
     if (s === 'on') { shut('replaced'); void loadSocial(); if (signing) void sign(); if (w?.match && !document.querySelector('.battle.net')) begin({ ...w.match }, w.foeAway); else if (pending) { const l = pending; pending = null; void openLink(l); } }
