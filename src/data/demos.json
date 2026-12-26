@@ -1,0 +1,1408 @@
+{
+ "scenes": {
+  "bristle>needle": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     15.2
+    ]
+   ],
+   "foe": [
+    [
+     "needle",
+     9,
+     12.8
+    ]
+   ]
+  },
+  "needle>bigBucket": {
+   "mine": [
+    [
+     "needle",
+     9,
+     18
+    ]
+   ],
+   "foe": [
+    [
+     "bigBucket",
+     9,
+     11.4
+    ]
+   ],
+   "sec": 16
+  },
+  "paintBomb>droplets": {
+   "foe": [
+    [
+     "droplets",
+     9,
+     11
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "paintBomb",
+     "x": 9,
+     "y": 12.2,
+     "at": 0.8
+    }
+   ],
+   "sec": 5
+  },
+  "bigBucket>paintBomb": {
+   "mine": [
+    [
+     "bigBucket",
+     9,
+     16
+    ]
+   ],
+   "cast": [
+    {
+     "side": 1,
+     "card": "paintBomb",
+     "x": 9,
+     "y": 15,
+     "at": 0.8
+    }
+   ],
+   "sec": 6
+  },
+  "varnish>paintBomb": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     17
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "varnish",
+     "x": 9,
+     "y": 17,
+     "at": 0.7
+    },
+    {
+     "side": 1,
+     "card": "paintBomb",
+     "x": 9,
+     "y": 17,
+     "at": 0.8
+    }
+   ],
+   "sec": 6
+  },
+  "varnish>popper": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     16
+    ]
+   ],
+   "foe": [
+    [
+     "popper",
+     9,
+     11
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "varnish",
+     "x": 9,
+     "y": 14,
+     "at": 0.6
+    }
+   ]
+  },
+  "varnish>frostCan": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     16
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     12
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "varnish",
+     "x": 9,
+     "y": 15,
+     "at": 0.6
+    },
+    {
+     "side": 1,
+     "card": "frostCan",
+     "x": 9,
+     "y": 15,
+     "at": 0.7
+    }
+   ]
+  },
+  "bigBucket>varnish": {
+   "mine": [
+    [
+     "bigBucket",
+     9,
+     16
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     12
+    ]
+   ],
+   "cast": [
+    {
+     "side": 1,
+     "card": "varnish",
+     "x": 9,
+     "y": 13,
+     "at": 0.6
+    }
+   ],
+   "sec": 16
+  },
+  "frostCan>roller": {
+   "mine": [
+    [
+     "needle",
+     9,
+     18
+    ]
+   ],
+   "foe": [
+    [
+     "roller",
+     9,
+     10
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "frostCan",
+     "x": 9,
+     "y": 12,
+     "at": 0.6
+    }
+   ]
+  },
+  "frostCan>droplets": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     16
+    ]
+   ],
+   "foe": [
+    [
+     "droplets",
+     7.5,
+     11
+    ],
+    [
+     "droplets",
+     10.5,
+     11
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "frostCan",
+     "x": 9,
+     "y": 12,
+     "at": 0.6
+    }
+   ]
+  },
+  "digger>needle": {
+   "mine": [
+    [
+     "digger",
+     9.6,
+     10.2
+    ]
+   ],
+   "foe": [
+    [
+     "needle",
+     9,
+     11.2
+    ]
+   ],
+   "sec": 11
+  },
+  "digger>inkMortar": {
+   "mine": [
+    [
+     "digger",
+     9.4,
+     10.2
+    ]
+   ],
+   "foe": [
+    [
+     "inkMortar",
+     9,
+     11.6
+    ]
+   ],
+   "sec": 11
+  },
+  "sparkJar>cinders": {
+   "foe": [
+    [
+     "cinders",
+     9,
+     11.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "sparkJar",
+     "x": 9,
+     "y": 11.6,
+     "at": 0.8
+    }
+   ],
+   "sec": 5
+  },
+  "sparkJar>needle": {
+   "foe": [
+    [
+     "needle",
+     9,
+     11.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "sparkJar",
+     "x": 9,
+     "y": 11.4,
+     "at": 0.8
+    }
+   ],
+   "sec": 5
+  },
+  "droplets>sparkJar": {
+   "mine": [
+    [
+     "droplets",
+     9,
+     16
+    ]
+   ],
+   "cast": [
+    {
+     "side": 1,
+     "card": "sparkJar",
+     "x": 9,
+     "y": 15.4,
+     "at": 0.8
+    }
+   ],
+   "sec": 5
+  },
+  "sinker>inkMortar": {
+   "foe": [
+    [
+     "inkMortar",
+     9,
+     11.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "sinker",
+     "x": 9,
+     "y": 11.4,
+     "at": 0.8
+    }
+   ],
+   "sec": 5
+  },
+  "sinker>thornwall": {
+   "foe": [
+    [
+     "thornwall",
+     9,
+     11.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "sinker",
+     "x": 9,
+     "y": 11.4,
+     "at": 0.8
+    }
+   ],
+   "sec": 5
+  },
+  "varnish>sinker": {
+   "mine": [
+    [
+     "fountain",
+     9,
+     16
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "varnish",
+     "x": 9,
+     "y": 16,
+     "at": 0.6
+    },
+    {
+     "side": 1,
+     "card": "sinker",
+     "x": 9,
+     "y": 16,
+     "at": 0.8
+    }
+   ],
+   "sec": 6
+  },
+  "rumble>droplets": {
+   "foe": [
+    [
+     "droplets",
+     9,
+     11.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "rumble",
+     "x": 9,
+     "y": 11.8,
+     "at": 0.8
+    }
+   ],
+   "sec": 6
+  },
+  "rumble>fountain": {
+   "foe": [
+    [
+     "fountain",
+     9,
+     11.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "rumble",
+     "x": 9,
+     "y": 11.4,
+     "at": 0.8
+    }
+   ],
+   "sec": 6
+  },
+  "paperPlane>rumble": {
+   "mine": [
+    [
+     "paperPlane",
+     9,
+     16.5
+    ]
+   ],
+   "cast": [
+    {
+     "side": 1,
+     "card": "rumble",
+     "x": 9,
+     "y": 15.4,
+     "at": 0.8
+    }
+   ],
+   "sec": 6
+  },
+  "whirlpool>droplets": {
+   "mine": [
+    [
+     "popper",
+     9,
+     17
+    ]
+   ],
+   "foe": [
+    [
+     "droplets",
+     8,
+     11
+    ],
+    [
+     "droplets",
+     10.4,
+     11
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "whirlpool",
+     "x": 9,
+     "y": 12,
+     "at": 0.6
+    }
+   ],
+   "sec": 11
+  },
+  "whirlpool>cinders": {
+   "mine": [
+    [
+     "frostling",
+     9,
+     17
+    ]
+   ],
+   "foe": [
+    [
+     "cinders",
+     8,
+     11
+    ],
+    [
+     "cinders",
+     10.4,
+     11
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "whirlpool",
+     "x": 9,
+     "y": 12,
+     "at": 0.6
+    }
+   ],
+   "sec": 11
+  },
+  "bigBucket>whirlpool": {
+   "mine": [
+    [
+     "bigBucket",
+     9,
+     16
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     12
+    ]
+   ],
+   "cast": [
+    {
+     "side": 1,
+     "card": "whirlpool",
+     "x": 9,
+     "y": 15,
+     "at": 0.6
+    }
+   ],
+   "sec": 16
+  },
+  "warPaint>bristle": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     15.4
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     12.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "warPaint",
+     "x": 9,
+     "y": 15,
+     "at": 0.6
+    }
+   ],
+   "sec": 14
+  },
+  "frostCan>warPaint": {
+   "mine": [
+    [
+     "needle",
+     9,
+     18
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     11
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "frostCan",
+     "x": 9,
+     "y": 12.6,
+     "at": 1.2
+    },
+    {
+     "side": 1,
+     "card": "warPaint",
+     "x": 9,
+     "y": 11.4,
+     "at": 0.6
+    }
+   ],
+   "sec": 14
+  },
+  "gravel>thornwall": {
+   "mine": [
+    [
+     "gravel",
+     9,
+     15.6
+    ]
+   ],
+   "foe": [
+    [
+     "thornwall",
+     9,
+     12.4
+    ]
+   ],
+   "sec": 20
+  },
+  "warPaint>needle": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     15.4
+    ]
+   ],
+   "foe": [
+    [
+     "needle",
+     9,
+     11.8
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "warPaint",
+     "x": 9,
+     "y": 15,
+     "at": 0.6
+    }
+   ],
+   "sec": 12
+  },
+  "chillTotem>bristle": {
+   "mine": [
+    [
+     "chillTotem",
+     9,
+     16
+    ],
+    [
+     "needle",
+     9,
+     18.5
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     8,
+     11
+    ],
+    [
+     "bristle",
+     10,
+     11
+    ]
+   ]
+  }
+ },
+ "basics": {
+  "bristle": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     17
+    ]
+   ],
+   "foe": [
+    [
+     "droplets",
+     9,
+     11.6
+    ],
+    [
+     "sponge",
+     9,
+     10
+    ]
+   ],
+   "sec": 11
+  },
+  "droplets": {
+   "mine": [
+    [
+     "droplets",
+     9,
+     17
+    ]
+   ],
+   "foe": [
+    [
+     "popper",
+     9,
+     10.6
+    ]
+   ],
+   "sec": 9
+  },
+  "bigBucket": {
+   "mine": [
+    [
+     "bigBucket",
+     9,
+     15.8
+    ],
+    [
+     "needle",
+     9,
+     18.4
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     12
+    ],
+    [
+     "needle",
+     9,
+     9.6
+    ]
+   ],
+   "sec": 13
+  },
+  "popper": {
+   "mine": [
+    [
+     "popper",
+     9,
+     17.4
+    ]
+   ],
+   "foe": [
+    [
+     "droplets",
+     9,
+     11
+    ],
+    [
+     "sponge",
+     9,
+     10
+    ]
+   ],
+   "sec": 11
+  },
+  "needle": {
+   "mine": [
+    [
+     "needle",
+     9,
+     17.6
+    ]
+   ],
+   "foe": [
+    [
+     "sponge",
+     9,
+     11
+    ],
+    [
+     "paperPlane",
+     7,
+     9.8
+    ]
+   ],
+   "sec": 11
+  },
+  "roller": {
+   "mine": [
+    [
+     "roller",
+     9,
+     18.6
+    ]
+   ],
+   "foe": [
+    [
+     "popper",
+     9,
+     11.4
+    ]
+   ],
+   "sec": 10
+  },
+  "sponge": {
+   "mine": [
+    [
+     "sponge",
+     9,
+     15.6
+    ]
+   ],
+   "foe": [
+    [
+     "droplets",
+     9,
+     12.4
+    ]
+   ],
+   "sec": 14
+  },
+  "paperPlane": {
+   "mine": [
+    [
+     "paperPlane",
+     9,
+     17.4
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     12
+    ]
+   ],
+   "sec": 11
+  },
+  "fountain": {
+   "mine": [
+    [
+     "fountain",
+     9,
+     15.6
+    ]
+   ],
+   "foe": [
+    [
+     "roller",
+     9,
+     10
+    ],
+    [
+     "paperPlane",
+     7.4,
+     9.8
+    ]
+   ],
+   "sec": 11
+  },
+  "varnish": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     15.6
+    ]
+   ],
+   "foe": [
+    [
+     "popper",
+     9,
+     10.6
+    ],
+    [
+     "bristle",
+     9,
+     12.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "varnish",
+     "x": 9,
+     "y": 15,
+     "at": 1
+    }
+   ],
+   "sec": 10
+  },
+  "paintBomb": {
+   "foe": [
+    [
+     "droplets",
+     9,
+     11.4
+    ],
+    [
+     "popper",
+     9.6,
+     10.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "paintBomb",
+     "x": 9,
+     "y": 11.8,
+     "at": 1
+    }
+   ],
+   "sec": 6
+  },
+  "frostCan": {
+   "mine": [
+    [
+     "needle",
+     9,
+     18
+    ]
+   ],
+   "foe": [
+    [
+     "roller",
+     8,
+     10
+    ],
+    [
+     "bristle",
+     10,
+     11.6
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "frostCan",
+     "x": 9,
+     "y": 12.4,
+     "at": 1
+    }
+   ],
+   "sec": 11
+  },
+  "cinders": {
+   "mine": [
+    [
+     "cinders",
+     9,
+     17
+    ]
+   ],
+   "foe": [
+    [
+     "needle",
+     9,
+     11
+    ]
+   ],
+   "sec": 9
+  },
+  "frostling": {
+   "mine": [
+    [
+     "frostling",
+     9,
+     17.5
+    ],
+    [
+     "bristle",
+     9,
+     15
+    ]
+   ],
+   "foe": [
+    [
+     "droplets",
+     9,
+     11
+    ],
+    [
+     "bristle",
+     9,
+     10
+    ]
+   ],
+   "sec": 11
+  },
+  "skyhook": {
+   "mine": [
+    [
+     "skyhook",
+     9,
+     17
+    ]
+   ],
+   "foe": [
+    [
+     "paperPlane",
+     9,
+     10
+    ],
+    [
+     "cinders",
+     7.5,
+     9.5
+    ]
+   ],
+   "sec": 9
+  },
+  "shade": {
+   "mine": [
+    [
+     "shade",
+     9,
+     16.6
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     7.5,
+     12.6
+    ],
+    [
+     "needle",
+     9.6,
+     10
+    ]
+   ],
+   "sec": 10
+  },
+  "digger": {
+   "mine": [
+    [
+     "digger",
+     9,
+     10.4
+    ]
+   ],
+   "foe": [
+    [
+     "needle",
+     9.4,
+     11.6
+    ]
+   ],
+   "sec": 9
+  },
+  "ramhorn": {
+   "mine": [
+    [
+     "ramhorn",
+     9,
+     18.5
+    ]
+   ],
+   "foe": [
+    [
+     "fountain",
+     9,
+     11.5
+    ]
+   ],
+   "sec": 11
+  },
+  "gravel": {
+   "mine": [
+    [
+     "gravel",
+     9,
+     15
+    ]
+   ],
+   "foe": [
+    [
+     "fountain",
+     9,
+     12
+    ],
+    [
+     "needle",
+     8,
+     9.8
+    ],
+    [
+     "droplets",
+     10,
+     11
+    ]
+   ],
+   "sec": 22
+  },
+  "wispKeeper": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     15
+    ],
+    [
+     "wispKeeper",
+     9,
+     17.6
+    ]
+   ],
+   "foe": [
+    [
+     "sponge",
+     9,
+     12.4
+    ]
+   ],
+   "sec": 13
+  },
+  "thumper": {
+   "mine": [
+    [
+     "thumper",
+     9,
+     16.4
+    ],
+    [
+     "bristle",
+     9,
+     15
+    ]
+   ],
+   "foe": [
+    [
+     "sponge",
+     9,
+     11.4
+    ],
+    [
+     "popper",
+     9,
+     9.8
+    ]
+   ],
+   "sec": 11
+  },
+  "slagheart": {
+   "mine": [
+    [
+     "slagheart",
+     9,
+     15
+    ]
+   ],
+   "foe": [
+    [
+     "droplets",
+     9,
+     11.6
+    ],
+    [
+     "bristle",
+     9.6,
+     10.8
+    ]
+   ],
+   "sec": 12
+  },
+  "inkwyrm": {
+   "mine": [
+    [
+     "inkwyrm",
+     9,
+     17
+    ]
+   ],
+   "foe": [
+    [
+     "popper",
+     9,
+     11.2
+    ],
+    [
+     "bristle",
+     9.8,
+     12
+    ]
+   ],
+   "sec": 10
+  },
+  "inkMortar": {
+   "mine": [
+    [
+     "inkMortar",
+     9,
+     19
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     10.5
+    ],
+    [
+     "droplets",
+     9.6,
+     9.6
+    ]
+   ],
+   "sec": 12
+  },
+  "bubblePit": {
+   "mine": [
+    [
+     "bubblePit",
+     9,
+     17
+    ]
+   ],
+   "foe": [
+    [
+     "needle",
+     9,
+     9.8
+    ]
+   ],
+   "sec": 14
+  },
+  "chillTotem": {
+   "mine": [
+    [
+     "chillTotem",
+     9,
+     15
+    ],
+    [
+     "needle",
+     9,
+     18
+    ]
+   ],
+   "foe": [
+    [
+     "roller",
+     9,
+     9.6
+    ],
+    [
+     "bristle",
+     10,
+     10.4
+    ]
+   ],
+   "sec": 13
+  },
+  "thornwall": {
+   "mine": [
+    [
+     "thornwall",
+     9,
+     14.8
+    ],
+    [
+     "needle",
+     9,
+     17.8
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     12
+    ],
+    [
+     "droplets",
+     9,
+     10.4
+    ]
+   ],
+   "sec": 12
+  },
+  "sinker": {
+   "foe": [
+    [
+     "fountain",
+     9,
+     11.6
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "sinker",
+     "x": 9,
+     "y": 11.6,
+     "at": 1
+    }
+   ],
+   "sec": 6
+  },
+  "rumble": {
+   "foe": [
+    [
+     "fountain",
+     9,
+     11
+    ],
+    [
+     "droplets",
+     9.6,
+     12.6
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "rumble",
+     "x": 9,
+     "y": 11.6,
+     "at": 1
+    }
+   ],
+   "sec": 7
+  },
+  "whirlpool": {
+   "mine": [
+    [
+     "popper",
+     9,
+     17
+    ]
+   ],
+   "foe": [
+    [
+     "droplets",
+     8,
+     11.4
+    ],
+    [
+     "bristle",
+     10.4,
+     11
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "whirlpool",
+     "x": 9,
+     "y": 11.6,
+     "at": 1
+    }
+   ],
+   "sec": 8
+  },
+  "sparkJar": {
+   "foe": [
+    [
+     "needle",
+     8,
+     11
+    ],
+    [
+     "bristle",
+     10,
+     11.8
+    ],
+    [
+     "popper",
+     9,
+     10
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "sparkJar",
+     "x": 9,
+     "y": 11.2,
+     "at": 1
+    }
+   ],
+   "sec": 6
+  },
+  "warPaint": {
+   "mine": [
+    [
+     "bristle",
+     9,
+     15.4
+    ],
+    [
+     "droplets",
+     8.4,
+     16.6
+    ]
+   ],
+   "foe": [
+    [
+     "sponge",
+     9,
+     12
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "warPaint",
+     "x": 9,
+     "y": 15.4,
+     "at": 0.9
+    }
+   ],
+   "sec": 10
+  }
+ },
+ "side": 1.5
+}

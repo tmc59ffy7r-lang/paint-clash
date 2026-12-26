@@ -1,0 +1,129 @@
+{
+  "startCoins": 300,
+  "rewards": {
+    "win": 60,
+    "takeoverBonus": 30,
+    "draw": 30,
+    "loss": 20,
+    "tutorial": 100,
+    "difficulty": {
+      "easy": 0.7,
+      "normal": 1,
+      "hard": 1.5
+    }
+  },
+  "upgradeCopies": [
+    2,
+    4,
+    8,
+    14
+  ],
+  "upgradeCoins": [
+    40,
+    90,
+    180,
+    350
+  ],
+  "chests": {
+    "common": {
+      "price": 80,
+      "picks": 3,
+      "copies": [
+        1,
+        2
+      ],
+      "coins": [
+        5,
+        15
+      ],
+      "odds": {
+        "common": 0.72,
+        "rare": 0.22,
+        "epic": 0.05,
+        "legendary": 0.01
+      },
+      "guarantee": null
+    },
+    "rare": {
+      "price": 190,
+      "picks": 4,
+      "copies": [
+        2,
+        3
+      ],
+      "coins": [
+        20,
+        40
+      ],
+      "odds": {
+        "common": 0.52,
+        "rare": 0.35,
+        "epic": 0.11,
+        "legendary": 0.02
+      },
+      "guarantee": "rare"
+    },
+    "epic": {
+      "price": 420,
+      "picks": 5,
+      "copies": [
+        3,
+        4
+      ],
+      "coins": [
+        50,
+        90
+      ],
+      "odds": {
+        "common": 0.33,
+        "rare": 0.4,
+        "epic": 0.22,
+        "legendary": 0.05
+      },
+      "guarantee": "epic"
+    },
+    "legendary": {
+      "price": 900,
+      "picks": 6,
+      "copies": [
+        4,
+        6
+      ],
+      "coins": [
+        120,
+        220
+      ],
+      "odds": {
+        "common": 0.15,
+        "rare": 0.4,
+        "epic": 0.33,
+        "legendary": 0.12
+      },
+      "guarantee": "epic"
+    }
+  },
+  "daily": {
+    "offers": 3,
+    "copies": {
+      "common": 3,
+      "rare": 2,
+      "epic": 1,
+      "legendary": 1
+    },
+    "price": {
+      "common": 45,
+      "rare": 60,
+      "epic": 80,
+      "legendary": 160
+    }
+  },
+  "winChest": {
+    "odds": {
+      "common": 0.6,
+      "rare": 0.25,
+      "epic": 0.12,
+      "legendary": 0.03
+    }
+  },
+  "newCardFirst": 0.75
+}

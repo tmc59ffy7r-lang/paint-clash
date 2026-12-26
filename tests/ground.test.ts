@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { CARD_IDS, CARDS, RULES, type CardId } from '../src/data';
+import { COLS, DT, Match, ROWS, TILES } from '../src/sim/match';
+import type { SimEvent, Unit } from '../src/sim/types';
+
+const arena = (seed = 4) => new Match({ seed, decks: [[], []], endless: true });
+const add = (m: Match, side: 0 | 1, c: CardId, x: number, y: number) => { const us = m.deploy(side, c, x, y); us.forEach((u) => (u.deploy = 0)); return us[0]; };
+const tough = (u: Unit) => { u.hp = u.maxHp = 1e6; return u; };
+const run = (m: Match, sec: number, each?: (e: SimEvent[]) => void) => { for (let t = 0; t < sec; t += DT) { m.step(); each?.(m.events); } };
+const walkers = CARD_IDS.filter((c) => CARDS[c].kind === 'unit' && !CARDS[c].flying);
+
+describe('ground is won by fighting, never by walking', () => {
+  for (const c of CARD_IDS.filter((c) => CARDS[c].kind === 'unit')) it(`${c}: no tile changes hands without a blow landing`, () => {
+    const m = arena(), specks = RULES.siege.pocketPerSec; RULES.siege.pocketPerSec = 0; add(m, 0, c, 9, 17); let landed = false, moved = false;
+    for (let i = 0; i < 14 / DT; i++) { const before = m.counts[0]; m.step(); landed = m.events.some((e) => (e.type === 'pound' && !CARDS[c].projectile) || e.type === 'land'); if (m.counts[0] !== before) { moved = true; expect(landed, `t=${m.time.toFixed(2)}`).toBe(true); } }
+    RULES.siege.pocketPerSec = specks; expect(moved).toBe(true);
+  });
+  it('a cut-off speck nobody defends drains into the color around it', () => { const m = arena(), i = 5 * COLS + 9; m.pressure(0, 'paintBomb', 9.5, 5.5, 0.3, 9); expect(m.grid[i]).toBe(0); run(m, 5); expect(m.grid[i]).toBe(1); });
+  it('walking across enemy ground changes nothing', () => {
+    const m = arena(), u = tough(add(m, 0, 'bristle', 9, 3)), foe = tough(add(m, 1, 'paperPlane', 9, 9)); foe.deploy = 1e9; void foe;
+    m.lockUntil.fill(0); const grid = m.grid.slice(); u.cooldown = 1e9;
+    for (let i = 0; i < 60; i++) { u.x = 3 + i * 0.2; m.step(); } expect([...m.grid]).toEqual([...grid]);
+  });
+  for (const c of walkers.filter((c) => c !== 'roller')) it(`${c} stops at the border and breaks through step by step`, () => {
+    const m = arena(), u = tough(add(m, 0, c, 9, 17)); let deepest = 99, blows = 0; const steps: number[] = [];
+    run(m, 16, (e) => { if (m.owner(u.x, u.y) !== 0) deepest = Math.min(deepest, u.y); blows += e.filter((q) => q.type === 'pound').length; if (m.tick % 60 === 0) steps.push(m.counts[0]); });
+    expect(deepest, 'never strolls into enemy paint').toBe(99); expect(blows).toBeGreaterThan(3);
+    expect(steps.at(-1)).toBeGreaterThan(252); for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThanOrEqual(steps[i - 1]);
+  });
+  it('a tile takes more than one blow, and new ground starts out weak and firms up', () => {
+    const m = arena(), i = 13 * COLS + 9, hit = () => m.pressure(0, 'bristle', 9.5, 13.5, 0.4, CARDS.bristle.siege.power);
+    expect(hit()).toBe(0); expect(m.hold[i]).toBeLessThan(1); expect(hit()).toBe(1); expect(m.hold[i]).toBeCloseTo(RULES.siege.freshHold); add(m, 0, 'fountain', 9, 16); m.units[0].damage = 0; run(m, RULES.siege.recoverDelaySec + 7); expect(m.hold[i]).toBeGreaterThan(0.9);
+  });
+});
+
+describe('defending ground', () => {
+  it('a guarded front falls slower, and a formation holds best', () => {
+    const taken = (guards: CardId[]) => { const m = arena(); guards.forEach((c, k) => { m.deploy(1, c, 8.5 + k, 12)[0].deploy = 0; }); let blows = 0; for (let n = 0; n < 7 && blows < 500; blows++) n += m.pressure(0, 'bristle', 9.5, 12.5, 1.6, 0.05); return blows; };
+    const open = taken([]), one = taken(['bristle']), wall = taken(['bristle', 'bigBucket']); expect(one).toBeGreaterThan(open * 1.2); expect(wall).toBeGreaterThan(one * 1.2);
+  });
+  it('frozen defenders barely hold their ground', () => { const m = arena(), u = add(m, 1, 'bigBucket', 9, 12); const g = m.guardAt(1, 9, 12); u.slowUntil = 99; expect(m.guardAt(1, 9, 12)).toBeLessThan(g / 2); });
+  it('runs to stop an invader who is out of sight', () => {
+    const m = arena(); tough(add(m, 0, 'bristle', 5, 14.8)); const d = tough(add(m, 1, 'sponge', 10.8, 10)); let called = false, met = false;
+    run(m, 9, (e) => { called ||= e.some((q) => q.type === 'defend' && q.unit === d); met ||= d.combat; }); expect(called).toBe(true); expect(met).toBe(true);
+  });
+  it('winning a fight makes the ground around the loser give way', () => {
+    const m = arena(), a = tough(add(m, 0, 'bristle', 9, 14.6)), b = add(m, 1, 'needle', 9, 13); b.deploy = 1e9; b.hp = 1; let taken = 0;
+    run(m, 3, (e) => { for (const q of e) if (q.type === 'rout') taken += q.taken; }); expect(b.dead).toBe(true); expect(taken).toBeGreaterThan(3); expect(a.momentumUntil).toBeGreaterThan(0);
+  });
+  it('enemy ground hurts and slows whoever stands in it', () => { const lose = (y: number) => { const m = arena(), u = add(m, 0, 'bigBucket', 9, y); u.cooldown = 1e9; run(m, 3); return u.maxHp - u.hp; }; expect(lose(4)).toBeGreaterThan(lose(24) * 1.8); });
+});
+
+describe('deploying', () => {
+  it('works on every tile of your color, exactly where you point, and nowhere else', () => {
+    const m = arena(); m.pressure(0, 'bristle', 6, 8, 2.5, 9);
+    for (let i = 0; i < TILES; i++) { const x = (i % COLS) + 0.5, y = Math.floor(i / COLS) + 0.5, ok = m.canPlace(0, 'bristle', x, y); expect(ok).toBe(m.grid[i] === 0); if (ok) { const [u] = m.deploy(0, 'bristle', x, y); expect([u.x, u.y]).toEqual([x, y]); m.units = []; } }
+    expect(m.canPlace(0, 'bristle', 6, 8)).toBe(true); expect(ROWS).toBe(28);
+  });
+});

@@ -1,0 +1,127 @@
+import type { Rarity } from '../data';
+
+/**
+ * The bodies of the cards, painted once when the game starts. Each rarity is made of its own material and has its own silhouette:
+ * nailed wood, riveted blue steel, grown amethyst, and forged gold with a crown. Nothing here moves; styles add the light on top.
+ */
+const RARITIES: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
+/** Card size in drawing units, and the room around it for spikes and crowns. */
+const W = 200, H = 253, M = 24, INK = '#24152f', TAU = Math.PI * 2;
+type G = CanvasRenderingContext2D;
+type Stops = [number, string][];
+const { sin, cos } = Math;
+
+/** The same "random" numbers every time, so a card never changes its grain. */
+const dice = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const sheet = (w: number, h: number, k: number): [HTMLCanvasElement, G] => { const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext('2d')!; g.scale(k, k); return [c, g]; };
+const down = (g: G, y0: number, y1: number, s: Stops) => { const q = g.createLinearGradient(0, y0, 0, y1); for (const [o, c] of s) q.addColorStop(o, c); return q; };
+const slant = (g: G, x0: number, y0: number, x1: number, y1: number, s: Stops) => { const q = g.createLinearGradient(x0, y0, x1, y1); for (const [o, c] of s) q.addColorStop(o, c); return q; };
+const round = (g: G, x: number, y: number, r: number, s: Stops, fx = 0, fy = 0) => { const q = g.createRadialGradient(x + fx, y + fy, 0, x, y, r); for (const [o, c] of s) q.addColorStop(o, c); return q; };
+const poly = (pts: number[][]) => { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; };
+const box = (x: number, y: number, w: number, h: number, r: number) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; };
+/** Corners cut off at an angle. */
+const cut = (x: number, y: number, w: number, h: number, c: number) => poly([[x + c, y], [x + w - c, y], [x + w, y + c], [x + w, y + h - c], [x + w - c, y + h], [x + c, y + h], [x, y + h - c], [x, y + c]]);
+
+const GOLD: Stops = [[0, '#fff6c4'], [0.18, '#ffd755'], [0.45, '#e79a1a'], [0.55, '#ffe489'], [0.8, '#d98613'], [1, '#8f4b08']];
+const STEEL: Stops = [[0, '#dff1ff'], [0.2, '#6fb6f5'], [0.48, '#2766b8'], [0.54, '#8fcbff'], [0.82, '#2a69bd'], [1, '#133a74']];
+const AMETHYST: Stops = [[0, '#f0d3ff'], [0.22, '#b465ff'], [0.5, '#6a22c4'], [0.6, '#cf8dff'], [0.85, '#6321b8'], [1, '#34106e']];
+const WOOD: Stops = [[0, '#c99a68'], [0.5, '#9b6a3d'], [1, '#6d4524']];
+
+/** The picture behind the character. */
+function scene(g: G, r: Rarity, w: number, h: number): void {
+  const rnd = dice(7 + RARITIES.indexOf(r) * 91), cx = w / 2, cy = h * 0.46, R = Math.hypot(w, h) * 0.62;
+  if (r === 'common') {
+    g.fillStyle = round(g, cx, cy, R, [[0, '#fff8e6'], [0.6, '#efdcb6'], [1, '#c9a878']]); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 16; i++) { g.strokeStyle = i % 3 ? 'rgba(150,110,60,.1)' : 'rgba(255,255,255,.35)'; g.lineWidth = 3 + rnd() * 9; g.lineCap = 'round'; const y = rnd() * h, x = rnd() * w * 0.5; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w * 0.2, y - 12 + rnd() * 24, x + w * (0.3 + rnd() * 0.4), y - 8 + rnd() * 16); g.stroke(); }
+  } else if (r === 'rare') {
+    g.fillStyle = round(g, cx, cy, R, [[0, '#c9efff'], [0.45, '#57a6ee'], [1, '#163c7c']]); g.fillRect(0, 0, w, h);
+    g.save(); g.translate(cx, cy); for (let i = 0; i < 14; i++) { g.rotate(TAU / 14); g.fillStyle = 'rgba(255,255,255,.15)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-R * 0.1, -R); g.lineTo(R * 0.1, -R); g.fill(); } g.restore();
+    for (let y = 0; y < 11; y++) for (let x = 0; x < 24; x++) { const px = (x + (y % 2) / 2) * (w / 22), py = h - y * (w / 24); g.fillStyle = `rgba(10,40,100,${0.24 - y * 0.02})`; g.beginPath(); g.arc(px, py, (w / 60) * (1.3 - y * 0.09), 0, TAU); g.fill(); }
+  } else if (r === 'epic') {
+    g.fillStyle = round(g, cx, cy, R, [[0, '#f3a6ff'], [0.32, '#a441e8'], [0.7, '#491694'], [1, '#1b0745']]); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) { const x = rnd() * w, y = rnd() * h, q = w * (0.12 + rnd() * 0.24); g.fillStyle = round(g, x, y, q, [[0, i % 2 ? 'rgba(255,130,235,.3)' : 'rgba(110,120,255,.3)'], [1, 'rgba(90,40,200,0)']]); g.fillRect(0, 0, w, h); }
+    // Crystals grow from below.
+    for (const [x, t, k, l] of [[0.05, -0.22, 0.42, 0], [0.17, -0.08, 0.27, 1], [0.94, 0.2, 0.46, 1], [0.82, 0.06, 0.28, 0], [0.3, -0.04, 0.15, 0], [0.7, 0.05, 0.16, 1]]) { const bx = x * w, by = h * 0.86, tx = bx + t * h * k, ty = by - h * k, d = w * 0.065; g.fillStyle = l ? '#8c39e0' : '#6d24bd'; g.fill(poly([[bx - d, by], [tx - d * 0.6, ty + d], [tx, ty], [bx, by]])); g.fillStyle = l ? '#d08bff' : '#a659f0'; g.fill(poly([[bx, by], [tx, ty], [tx + d * 0.6, ty + d], [bx + d, by]])); }
+    for (let i = 0; i < 34; i++) { g.fillStyle = `rgba(255,235,255,${0.3 + rnd() * 0.7})`; g.beginPath(); g.arc(rnd() * w, rnd() * h * 0.8, 0.5 + rnd() * 1.3, 0, TAU); g.fill(); }
+  } else {
+    g.fillStyle = round(g, cx, cy, R, [[0, '#fffbd6'], [0.25, '#ffd04a'], [0.6, '#e06a1c'], [1, '#6a1022']]); g.fillRect(0, 0, w, h);
+    g.save(); g.translate(cx, cy); for (let i = 0; i < 20; i++) { g.rotate(TAU / 20); g.fillStyle = i % 2 ? 'rgba(255,250,200,.42)' : 'rgba(150,20,30,.2)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-R * 0.09, -R); g.lineTo(R * 0.09, -R); g.fill(); }
+    for (const [q, n, a] of [[0.4, 24, 0.75], [0.5, 36, 0.45]]) { g.strokeStyle = `rgba(255,244,180,${a})`; g.lineWidth = w * 0.012; g.beginPath(); g.arc(0, 0, w * q, 0, TAU); g.stroke(); for (let i = 0; i < n; i++) { const b = (i / n) * TAU; g.fillStyle = `rgba(255,248,200,${a})`; g.beginPath(); g.arc(cos(b) * w * (q + 0.035), sin(b) * w * (q + 0.035), w * 0.011, 0, TAU); g.fill(); } } g.restore();
+  }
+  // Every picture is darker at its edges and where the character stands.
+  g.fillStyle = round(g, cx, cy, R, [[0, 'rgba(0,0,0,0)'], [0.62, 'rgba(0,0,0,0)'], [1, 'rgba(20,5,40,.5)']]); g.fillRect(0, 0, w, h);
+}
+const ball = (g: G, x: number, y: number, r: number, c: [string, string, string]) => { g.fillStyle = INK; g.beginPath(); g.arc(x, y, r + 1.6, 0, TAU); g.fill(); g.fillStyle = round(g, x, y, r * 1.1, [[0, c[0]], [0.45, c[1]], [1, c[2]]], -r * 0.35, -r * 0.4); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+/** A cut stone: every facet catches the light differently. */
+const gem = (g: G, x: number, y: number, r: number, c: string[], n = 6, turn = 0) => {
+  const at = (i: number, k: number) => [x + cos(turn + (i / n) * TAU) * r * k, y + sin(turn + (i / n) * TAU) * r * k]; g.fillStyle = INK; g.fill(poly(Array.from({ length: n }, (_, i) => at(i, 1.24))));
+  for (let i = 0; i < n; i++) { const a = turn + ((i + 0.5) / n) * TAU, lit = -cos(a) * 0.5 - sin(a) * 0.8; g.fillStyle = lit > 0.45 ? c[0] : lit > -0.2 ? c[1] : c[2]; g.fill(poly([at(i, 1), at(i + 1, 1), at(i + 1, 0.5), at(i, 0.5)])); }
+  g.fillStyle = c[1]; g.fill(poly(Array.from({ length: n }, (_, i) => at(i, 0.52)))); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(x - r * 0.25, y - r * 0.3, r * 0.2, r * 0.1, -0.7, 0, TAU); g.fill();
+};
+const spike = (g: G, x: number, y: number, a: number, l: number, d: number, c = ['#f2d6ff', '#b05cff', '#5b1cae']) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = INK; g.fill(poly([[-d - 2, 3], [-d * 0.8 - 2, -l * 0.62], [0, -l - 4], [d * 0.8 + 2, -l * 0.62], [d + 2, 3]])); g.fillStyle = c[1]; g.fill(poly([[-d, 2], [-d * 0.75, -l * 0.62], [0, -l], [d * 0.1, -l * 0.55], [0, 2]])); g.fillStyle = c[0]; g.fill(poly([[-d * 0.75, -l * 0.62], [0, -l], [d * 0.1, -l * 0.55]])); g.fillStyle = c[2]; g.fill(poly([[0, 2], [d * 0.1, -l * 0.55], [0, -l], [d * 0.75, -l * 0.62], [d, 2]])); g.restore(); };
+
+const outline = (r: Rarity): Path2D => (r === 'common' ? box(0, 0, W, H, 17) : r === 'rare' ? cut(0, 0, W, H, 18) : r === 'epic' ? poly([[14, 2], [70, 0], [100, 6], [130, 0], [186, 2], [199, 18], [196, 90], [200, 150], [198, 232], [182, 250], [120, 253], [100, 250], [80, 253], [18, 250], [2, 232], [0, 150], [4, 90], [1, 18]]) : poly([[22, 0], [178, 0], [200, 24], [194, 60], [200, 120], [194, 190], [200, 228], [170, 247], [118, 250], [100, 260], [82, 250], [30, 247], [0, 228], [6, 190], [0, 120], [6, 60], [0, 24]]));
+const pane = (r: Rarity): Path2D => (r === 'common' ? box(13, 13, W - 26, H - 26, 9) : r === 'rare' ? cut(13, 13, W - 26, H - 26, 13) : r === 'epic' ? cut(15, 15, W - 30, H - 30, 9) : poly([[30, 15], [170, 15], [184, 31], [184, 221], [168, 236], [100, 243], [32, 236], [16, 221], [16, 31]]));
+const METAL: Record<Rarity, Stops> = { common: WOOD, rare: STEEL, epic: AMETHYST, legendary: GOLD };
+
+/** The frame with a hole where the picture is. */
+function frame(g: G, r: Rarity): void {
+  const rnd = dice(33 + RARITIES.indexOf(r)), out = outline(r), hole = pane(r), ring = new Path2D(out); ring.addPath(hole);
+  if (r === 'epic') { spike(g, 22, 12, -0.62, 32, 9); spike(g, 40, 8, -0.25, 24, 8); spike(g, 178, 12, 0.62, 32, 9); spike(g, 160, 8, 0.25, 24, 8); spike(g, 9, 214, -1.15, 24, 8); spike(g, 191, 214, 1.15, 24, 8); spike(g, 9, 232, -1.75, 20, 7); spike(g, 191, 232, 1.75, 20, 7); }
+  if (r === 'legendary') for (const s of [-1, 1]) for (const [y, a, l] of [[34, 0.95, 27], [58, 1.2, 25], [82, 1.45, 21], [196, 1.6, 21], [218, 1.95, 25]]) spike(g, s < 0 ? 8 : W - 8, y, s * a, l, 9, ['#fff3b5', '#f4b02a', '#a85a0c']);
+  g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = INK; g.stroke(out);
+  g.save(); g.clip(ring, 'evenodd'); g.fillStyle = r === 'common' ? '#9b6a3d' : slant(g, 0, 0, W, H, METAL[r]); g.fillRect(-9, -9, W + 18, H + 24);
+  if (r === 'common') { // planks along every side, with grain
+    for (const [x, y, w, h] of [[0, 0, W, 13], [0, H - 13, W, 13], [0, 13, 13, H - 26], [W - 13, 13, 13, H - 26]]) { g.fillStyle = slant(g, x, y, x + (w > h ? 0 : w), y + (w > h ? h : 0), WOOD); g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(70,38,16,.35)'; g.lineWidth = 0.9; for (let i = 0; i < 4; i++) { const o = (i + 0.6 + rnd() * 0.3) * 2.9; g.beginPath(); if (w > h) { g.moveTo(x, y + o); g.bezierCurveTo(x + w * 0.3, y + o - 2, x + w * 0.6, y + o + 2, x + w, y + o); } else { g.moveTo(x + o, y); g.bezierCurveTo(x + o - 2, y + h * 0.3, x + o + 2, y + h * 0.6, x + o, y + h); } g.stroke(); } g.strokeStyle = 'rgba(50,25,10,.6)'; g.lineWidth = 1.3; g.strokeRect(x, y, w, h); }
+  } else if (r === 'rare') { // brushed metal
+    for (let i = 0; i < 260; i++) { g.strokeStyle = rnd() < 0.5 ? 'rgba(255,255,255,.12)' : 'rgba(5,25,70,.13)'; g.lineWidth = 0.7; const y = rnd() * H, x = rnd() * W; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 14 + rnd() * 30, y - 6); g.stroke(); }
+  } else if (r === 'epic') { // facets
+    for (let i = 0; i < 46; i++) { const e = i % 4, k = rnd(), x = e < 2 ? k * W : e === 2 ? 0 : W, y = e < 2 ? (e ? H : 0) : k * H; g.fillStyle = ['rgba(255,225,255,.4)', 'rgba(60,10,130,.35)', 'rgba(255,130,240,.3)'][i % 3]; g.fill(poly([[x, y], [x + (rnd() - 0.5) * 44, y + (rnd() - 0.5) * 44], [x + (rnd() - 0.5) * 44, y + (rnd() - 0.5) * 44]])); }
+  } else { // engraved waves in gold
+    g.strokeStyle = 'rgba(120,55,0,.4)'; g.lineWidth = 1.5; for (let y = 34; y < 222; y += 13) for (const x of [9, W - 9]) { g.beginPath(); g.arc(x, y, 4.2, 0.5, 4.2); g.stroke(); } for (let x = 38; x < 170; x += 14) for (const y of [8, H - 12]) { g.beginPath(); g.arc(x, y, 4, 2, 5.6); g.stroke(); }
+  }
+  // Bevel: light from the upper left on both edges.
+  g.lineWidth = 5; g.strokeStyle = slant(g, 0, 0, W, H, [[0, 'rgba(255,255,255,.85)'], [0.45, 'rgba(255,255,255,.08)'], [1, 'rgba(20,0,30,.55)']]); g.stroke(out); g.lineWidth = 4.5; g.strokeStyle = slant(g, 0, 0, W, H, [[0, 'rgba(20,0,30,.55)'], [0.55, 'rgba(20,0,30,.1)'], [1, 'rgba(255,255,255,.7)']]); g.stroke(hole);
+  g.restore(); g.lineWidth = 2.6; g.strokeStyle = INK; g.stroke(hole);
+}
+/** Corner pieces and jewels, in front of the character. */
+function fittings(g: G, r: Rarity): void {
+  if (r === 'common') for (const [x, y] of [[7, 7], [W - 7, 7], [7, H - 7], [W - 7, H - 7]]) ball(g, x, y, 3, ['#fff', '#a9adbb', '#555a6b']);
+  else if (r === 'rare') for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.save(); g.translate(sx > 0 ? 0 : W, sy > 0 ? 0 : H); g.scale(sx, sy); const p = poly([[16, -3], [48, -3], [40, 10], [23, 12], [12, 23], [10, 40], [-3, 48], [-3, 16]]); g.lineWidth = 5; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(p); g.fillStyle = slant(g, 0, 0, 40, 40, sy > 0 ? [[0, '#ffffff'], [0.5, '#c3d3e8'], [1, '#6f86a8']] : [[0, '#6f86a8'], [0.6, '#a9bcd6'], [1, '#e9f2ff']]); g.fill(p); g.restore(); for (const [x, y] of [[33, 4], [4, 33]]) ball(g, sx > 0 ? x : W - x, sy > 0 ? y : H - y, 2.5, ['#fff', '#8ea6c8', '#40597f']); }
+  else if (r === 'epic') { for (const [x, y] of [[12, 14], [W - 12, 14], [11, H - 16], [W - 11, H - 16]]) gem(g, x, y, 10, ['#ffe3ff', '#ff7cf0', '#a01fb8'], 6, 0.5); }
+  else {
+    for (const [x, y] of [[12, 22], [W - 12, 22], [12, H - 26], [W - 12, H - 26]]) gem(g, x, y, 8, ['#ffd0c0', '#ff3b4e', '#9c0a2c'], 8, 0.39);
+    // The crown.
+    const p = poly([[66, 13], [60, -17], [79, -5], [100, -23], [121, -5], [140, -17], [134, 13]]); g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = INK; g.stroke(p); g.fillStyle = down(g, -22, 14, GOLD); g.fill(p); g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,230,.8)'; g.stroke(poly([[69, 9], [64, -10], [80, 0], [100, -17], [120, 0], [136, -10], [131, 9]])); for (const [x, y] of [[60, -17], [100, -21], [140, -17]]) ball(g, x, y, 3.6, ['#fffbe0', '#ffd34d', '#b4660c']);
+  }
+}
+/** The band that carries the name, and the seat of the class badge under it. */
+function plate(g: G, r: Rarity): void {
+  const y = 172, h = 37, over = r === 'legendary' ? 9 : r === 'common' ? 3 : 5, x0 = -over, x1 = W + over;
+  const p = r === 'common' ? new Path2D(`M${x0} ${y + 4}Q100 ${y - 7} ${x1} ${y + 4}V${y + h + 2}Q100 ${y + h - 9} ${x0} ${y + h + 2}Z`) : r === 'rare' ? poly([[x0, y + 6], [x0 + 12, y], [x1 - 12, y], [x1, y + 6], [x1, y + h - 6], [x1 - 12, y + h], [x0 + 12, y + h], [x0, y + h - 6]]) : r === 'epic' ? poly([[x0 - 4, y + h / 2], [x0 + 9, y], [100, y - 5], [x1 - 9, y], [x1 + 4, y + h / 2], [x1 - 9, y + h], [100, y + h + 4], [x0 + 9, y + h]]) : new Path2D(`M${x0 - 5} ${y - 3}L${x0 + 13} ${y + 1}Q100 ${y - 9} ${x1 - 13} ${y + 1}L${x1 + 5} ${y - 3}L${x1 - 3} ${y + h / 2}L${x1 + 5} ${y + h + 5}L${x1 - 13} ${y + h}Q100 ${y + h + 9} ${x0 + 13} ${y + h}L${x0 - 5} ${y + h + 5}L${x0 + 3} ${y + h / 2}Z`);
+  g.fillStyle = 'rgba(20,5,35,.35)'; g.save(); g.translate(0, 5); g.fill(p); g.restore(); g.lineJoin = 'round'; g.lineWidth = 6.5; g.strokeStyle = INK; g.stroke(p);
+  g.fillStyle = down(g, y - 4, y + h + 4, { common: [[0, '#d3a671'], [0.5, '#a87545'], [1, '#7a4c28']], rare: [[0, '#8fcaff'], [0.48, '#2f78cc'], [0.52, '#2263b2'], [1, '#174789']], epic: [[0, '#d99aff'], [0.48, '#8a35dc'], [0.52, '#7424c6'], [1, '#451088']], legendary: [[0, '#ff7a68'], [0.48, '#c8233f'], [0.52, '#ac1636'], [1, '#6c0a26']] }[r] as Stops); g.fill(p);
+  g.save(); g.clip(p); g.lineWidth = r === 'legendary' ? 8 : 4; g.strokeStyle = r === 'legendary' ? down(g, y - 6, y + h + 6, GOLD) : r === 'common' ? 'rgba(255,230,180,.35)' : 'rgba(255,255,255,.45)'; g.stroke(p); g.restore();
+  // Seat of the badge.
+  const by = 226, k = METAL[r]; g.fillStyle = INK; g.beginPath(); g.arc(100, by, 25.5, 0, TAU); g.fill(); g.fillStyle = r === 'common' ? down(g, by - 22, by + 22, [[0, '#e0dbe6'], [1, '#77718a']]) : slant(g, 80, by - 20, 120, by + 20, k); g.beginPath(); g.arc(100, by, 23, 0, TAU); g.fill();
+}
+/** A card lying face down: the frame around a painted drop. */
+function backside(g: G, r: Rarity): void {
+  const c = { common: ['#a8794c', '#6d4524'], rare: ['#3f8be0', '#143a78'], epic: ['#8f3ae0', '#2c0b66'], legendary: ['#d03a48', '#5c0a22'] }[r]; g.save(); g.clip(pane(r)); g.fillStyle = round(g, 100, 126, 150, [[0, c[0]], [1, c[1]]]); g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 7; for (let i = -6; i < 14; i++) { g.beginPath(); g.moveTo(i * 24, 0); g.lineTo(i * 24 + 126, 253); g.stroke(); g.beginPath(); g.moveTo(i * 24 + 126, 0); g.lineTo(i * 24, 253); g.stroke(); } g.restore();
+  g.save(); g.translate(100, 130); const seal = new Path2D(); seal.arc(0, 0, 48, 0, TAU); g.lineWidth = 7; g.strokeStyle = INK; g.stroke(seal); g.fillStyle = r === 'common' ? down(g, -48, 48, WOOD) : slant(g, -40, -40, 40, 40, METAL[r]); g.fill(seal); g.fillStyle = c[1]; g.beginPath(); g.arc(0, 0, 38, 0, TAU); g.fill();
+  const drop = new Path2D('M0-34C7-15 23-7 23 9A23 23 0 0 1-23 9C-23-7-7-15 0-34Z'); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(drop); g.fillStyle = down(g, -34, 32, [[0, '#ffffff'], [0.5, '#e8dcff'], [1, '#a78fd0']]); g.fill(drop); g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(-9, 7, 4, 9, 0.35, 0, TAU); g.fill(); g.restore();
+}
+
+let made = false;
+/** Paints everything and hands it to the styles as --cf- (body), --ct- (front), --cb- (back) and --cs- (wide stage). */
+export function paintCards(): void {
+  if (made) return; made = true; const s = document.documentElement.style, k = 1.55;
+  const put = (name: string, c: HTMLCanvasElement) => s.setProperty(name, `url("${c.toDataURL('image/webp', 0.92)}")`);
+  for (const r of RARITIES) {
+    const layer = (fn: (g: G) => void) => { const [c, g] = sheet(W + M * 2, H + M * 2, k); g.translate(M, M); fn(g); return c; };
+    put(`--cf-${r}`, layer((g) => { g.save(); g.clip(pane(r)); scene(g, r, W, H); g.restore(); frame(g, r); }));
+    put(`--ct-${r}`, layer((g) => { plate(g, r); fittings(g, r); }));
+    put(`--cb-${r}`, layer((g) => { backside(g, r); frame(g, r); fittings(g, r); }));
+    const [c, g] = sheet(400, 220, 1.6); scene(g, r, 400, 220); put(`--cs-${r}`, c);
+  }
+}

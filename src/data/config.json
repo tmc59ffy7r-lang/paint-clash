@@ -1,0 +1,10 @@
+{
+  "gameName": "Paint Clash",
+  "guideVersion": 2,
+  "saveKey": "paint-battler-save-v1",
+  "online": {
+    "site": "",
+    "server": "",
+    "googleClientId": ""
+  }
+}

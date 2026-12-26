@@ -1,0 +1,144 @@
+{
+  "tickRate": 30,
+  "arena": {
+    "cols": 18,
+    "rows": 28
+  },
+  "match": {
+    "lengthSec": 150,
+    "fastEnergyLastSec": 45,
+    "fastEnergyMultiplier": 2,
+    "takeoverShare": 0.9,
+    "overtimeGap": 0.01,
+    "overtimeSec": 30,
+    "overtimeLead": 0.05
+  },
+  "energy": {
+    "max": 10,
+    "start": 5,
+    "secondsPerPoint": 2
+  },
+  "comeback": {
+    "below": 0.4,
+    "fullAt": 0.26,
+    "maxBonus": 0.3
+  },
+  "ground": {
+    "ownSpeed": 1.15,
+    "enemySpeed": 0.5,
+    "flyEnemySpeed": 0.85,
+    "breachSpeed": 0.85
+  },
+  "deck": {
+    "size": 8,
+    "hand": 4
+  },
+  "levels": {
+    "max": 5,
+    "bonusPerLevel": 0.05
+  },
+  "movement": {
+    "deploySec": 0.6,
+    "dryOutSec": 46,
+    "goalRadius": 8,
+    "goalEverySec": 0.5,
+    "targetEverySec": 0.2,
+    "chaseGiveUpSec": 3,
+    "chaseIgnoreSec": 1.5,
+    "contactRange": 1.1,
+    "recoverSec": 0.35,
+    "holdFormationSec": 2,
+    "turnRate": 0.22,
+    "forwardBias": 0.4,
+    "backwardPenalty": 0.9,
+    "densityWeight": 0.22,
+    "crowdPenalty": 1.6,
+    "momentum": 1.1,
+    "wallMargin": 0.45,
+    "windupShare": 0.35,
+    "returnSec": 0.5
+  },
+  "targeting": {
+    "behind": 0.7,
+    "attackingMe": 0.8,
+    "preferredClass": 1.6,
+    "inRange": 2,
+    "blockedShot": 2.5,
+    "blockedPath": 2.5,
+    "finishable": 0.7,
+    "wounded": 0.6,
+    "perSplashVictim": 0.7,
+    "building": 0.4,
+    "engaged": 0.45,
+    "threat": 0.8
+  },
+  "siege": {
+    "reach": 1.25,
+    "rangedReach": 3.2,
+    "falloff": 0.45,
+    "bitePerSec": 0.03,
+    "backlash": 0.008,
+    "guardRadius": 3,
+    "guard": {
+      "tank": 0.4,
+      "melee": 0.25,
+      "ranged": 0.12,
+      "building": 0.4,
+      "spell": 0,
+      "support": 0.12
+    },
+    "guardMax": 0.7,
+    "homeDepthBonus": 0.19,
+    "freshHold": 0.3,
+    "recoverDelaySec": 2.5,
+    "recoverPerSec": 0.12,
+    "hitPressure": 0.0016,
+    "hitRadius": 1.3,
+    "routPower": 1.1,
+    "routRadius": 1.3,
+    "routPerCost": 0.22,
+    "momentumSec": 4,
+    "momentumBonus": 0.5,
+    "pocketPerSec": 0.6,
+    "crashRun": 1,
+    "crashBackSec": 0.45,
+    "power": 1.45,
+    "finishTile": 2.5,
+    "finalPush": 1.5,
+    "pocketHoldRadius": 3.5,
+    "frozenGuard": 0.25,
+    "captureHold": 0.7
+  },
+  "hunt": {
+    "radius": 8.5,
+    "rangedExtra": 2.5,
+    "perEnemy": 2,
+    "perHeavy": 2,
+    "invader": 3,
+    "preferred": 1.2,
+    "keep": 1.5,
+    "behind": 0.35,
+    "laneWidth": 3.5
+  },
+  "towers": {
+    "spots": [
+      [
+        3.8,
+        23
+      ],
+      [
+        14.2,
+        23
+      ]
+    ],
+    "holdRadius": 1.7,
+    "fallRadius": 4.2,
+    "fallPower": 2.6,
+    "spellDamage": 0.6,
+    "melt": 0.085,
+    "cost": 4,
+    "huntRadius": 9,
+    "huntPenalty": 2.5,
+    "foeNear": 1.2
+  }
+}

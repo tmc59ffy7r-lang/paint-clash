@@ -1,0 +1,977 @@
+{
+  "lang": "en",
+  "dir": "ltr",
+  "tabs": {
+    "shop": "Shop",
+    "battle": "Battle",
+    "cards": "Cards",
+    "friends": "Friends"
+  },
+  "battle": {
+    "play": "Battle",
+    "opponent": "Practice against a bot",
+    "difficulty": {
+      "easy": "Easy",
+      "normal": "Normal",
+      "hard": "Hard"
+    },
+    "difficultyHint": {
+      "easy": "Slow to react, makes mistakes",
+      "normal": "Plays solid counters",
+      "hard": "Fast, plans combos, counts energy"
+    },
+    "record": "Won {w}, lost {l}",
+    "deckIncomplete": "Your deck needs 8 cards",
+    "how": "How to play"
+  },
+  "hud": {
+    "you": "You",
+    "bot": "{level} bot",
+    "next": "Next",
+    "energy": "Paint",
+    "comeback": "Comeback +{n}%",
+    "fast": "Double energy!",
+    "overtime": "Overtime! Next tower down wins",
+    "go": "Fight for it!",
+    "badSpot": "Your color only",
+    "takeover": "Both towers down!",
+    "timeUp": "Time's up!",
+    "pause": "Paused",
+    "resume": "Resume",
+    "quit": "Leave match",
+    "last": "{n}",
+    "covered": "Covered by {name}",
+    "exposed": "No cover",
+    "tooFar": "Too far behind {name}",
+    "protects": "Protects {name}",
+    "needEnergy": "Need {n} more energy",
+    "fighting": "Fighting {name}",
+    "advancing": "Heading for the front",
+    "defending": "Running to defend",
+    "breaking": "Breaking enemy ground",
+    "moving": "Heading for the front",
+    "approaching": "Going after {name}",
+    "holding": "Holding against {name}",
+    "recovering": "Catching its breath",
+    "searching": "Looking for an opening",
+    "landing": "Getting ready",
+    "waitEnergy": "Ready soon: {n} more energy",
+    "readyTap": "Ready! Tap your ground",
+    "readySpell": "Ready! Tap anywhere",
+    "tapPlace": "Tap your ground to place it",
+    "cancelSel": "Tap the card again to cancel",
+    "moreTowers": "Time's up! More towers standing",
+    "lastTower": "The last drop!",
+    "towerWon": "Tower down!",
+    "towerLost": "You lost a tower!",
+    "takenOver": "Your towers fell!",
+    "extra": "Extra",
+    "x2": "Energy x2",
+    "left": "Time left"
+  },
+  "result": {
+    "win": "Victory!",
+    "lose": "Defeat",
+    "draw": "Draw",
+    "takeover": "You brought both towers down",
+    "byTime": "More towers standing at the end",
+    "lostTime": "They kept more towers",
+    "lostTakeover": "Both your towers fell",
+    "even": "Nobody pulled ahead",
+    "graph": "Your territory over time",
+    "mvp": "MVP",
+    "mvpLine": "{tiles} tiles, {damage} damage",
+    "table": "Your cards",
+    "card": "Card",
+    "played": "Played",
+    "tiles": "Ground",
+    "damage": "Damage",
+    "energy": "Energy spent",
+    "you": "You",
+    "bot": "Bot",
+    "again": "Play again",
+    "home": "Done",
+    "coins": "+{n} coins",
+    "voided": "The connection to the server was lost",
+    "foeLeft": "Your opponent left the battle",
+    "youLeft": "You left the battle",
+    "towers": "Towers left",
+    "reward": "Reward",
+    "groundWin": "Held more ground",
+    "groundLoss": "They held more ground",
+    "openChest": "Open chest",
+    "later": "Later",
+    "tapChest": "Tap the chest!",
+    "wonChest": "You won a chest",
+    "time": "Battle time",
+    "units": "Units sent",
+    "ground": "Ground held",
+    "coinsWon": "Coins",
+    "cont": "Continue",
+    "received": "You received",
+    "details": "Battle details",
+    "fromChest": "From the chest",
+    "taken": "Towers taken"
+  },
+  "cards": {
+    "title": "Cards",
+    "deck": "Battle deck",
+    "collection": "Collection",
+    "avg": "Average cost",
+    "tapHint": "Tap a card for details",
+    "swapHint": "Choose a card to replace",
+    "level": "Level {n}",
+    "max": "Max level",
+    "copies": "{have}/{need} copies",
+    "upgrade": "Upgrade",
+    "use": "Add to deck",
+    "remove": "In your deck",
+    "cancel": "Cancel",
+    "close": "Close",
+    "power": "Special power",
+    "strong": "Strong against",
+    "weak": "Weak against",
+    "partners": "Works well with",
+    "good": "Balanced deck. Nice!",
+    "how": "How to use it",
+    "class": "Class",
+    "ready": "Upgrade",
+    "levelWord": "Level",
+    "locked": "Not found yet",
+    "lockedHint": "Hidden in chests and daily offers",
+    "found": "{n} of {of} found",
+    "newTag": "NEW",
+    "discover": "Still to find",
+    "lockedBtn": "Found in chests"
+  },
+  "stats": {
+    "cost": "Cost",
+    "hp": "Health",
+    "damage": "Damage",
+    "interval": "Hit speed",
+    "speed": "Speed",
+    "range": "Range",
+    "paint": "Spreads",
+    "paintArea": "Paints",
+    "radius": "Radius",
+    "duration": "Lasts",
+    "count": "Count",
+    "melee": "Close",
+    "seconds": "{n}s",
+    "tiles": "{n}",
+    "perSec": "{n}/s",
+    "slow": "Slow",
+    "shield": "Shield",
+    "siege": "Ground power",
+    "minRange": "Blind spot",
+    "towerDamage": "To buildings",
+    "heal": "Heals",
+    "haste": "Faster",
+    "pulses": "Hits",
+    "targets": "Attacks",
+    "move": {
+      "slow": "Slow",
+      "medium": "Medium",
+      "fast": "Fast",
+      "veryFast": "Very fast"
+    }
+  },
+  "roles": {
+    "fighter": "Fighter",
+    "swarm": "Swarm",
+    "tank": "Heavy",
+    "area": "Area damage",
+    "sniper": "Sniper",
+    "rusher": "Rusher",
+    "painter": "Painter",
+    "flyer": "Flyer",
+    "building": "Building",
+    "spell": "Spell",
+    "support": "Support"
+  },
+  "rarity": {
+    "common": "Common",
+    "rare": "Rare",
+    "epic": "Epic",
+    "legendary": "Legendary"
+  },
+  "warnings": {
+    "noAir": "No answer to flying units",
+    "noArea": "No area damage against swarms",
+    "noTankKiller": "Nothing here melts a tank",
+    "expensive": "Expensive deck. Early defense may be hard",
+    "fewUnits": "Few characters. Winning ground will be slow",
+    "manySpells": "Three spells leave little on the field",
+    "short": "Pick {n} more",
+    "noTank": "No Tank to protect your shooters",
+    "noRanged": "No Ranged attackers behind the front line",
+    "onlyBuildings": "Few cards here can stop an attack"
+  },
+  "shop": {
+    "title": "Shop",
+    "chests": "Chests",
+    "daily": "Today's cards",
+    "dailyHint": "New offers every day",
+    "odds": "Chance per card",
+    "sold": "Sold",
+    "poor": "Not enough coins. Play battles to earn more",
+    "tapOpen": "Tap to open",
+    "done": "Collect",
+    "copies": "x{n}",
+    "chest": {
+      "common": "Wooden chest",
+      "rare": "Steel chest",
+      "epic": "Crystal chest",
+      "legendary": "Golden chest"
+    },
+    "tier": {
+      "common": "Common",
+      "rare": "Rare",
+      "epic": "Epic",
+      "legendary": "Legendary"
+    },
+    "contains": "{n} cards, {lo}-{hi} copies each",
+    "coinsIn": "{lo}-{hi} coins",
+    "sure": {
+      "rare": "At least one Rare or better",
+      "epic": "At least one Epic"
+    },
+    "skip": "Skip",
+    "got": "You got",
+    "ready": "Upgrade!",
+    "need": "{have}/{need}",
+    "maxed": "Max level",
+    "claim": "Open",
+    "taps": {
+      "common": [
+        "Knock knock",
+        "Once more!"
+      ],
+      "rare": [
+        "Pop the first latch",
+        "Now the second",
+        "Last one!"
+      ],
+      "epic": [
+        "Tap the crystal",
+        "It's cracking",
+        "Break it!"
+      ],
+      "legendary": [
+        "Touch its heart",
+        "It's waking up",
+        "Stronger!",
+        "Let it shine!"
+      ]
+    },
+    "done0": "OK",
+    "winTitle": "Every win earns a chest",
+    "winText": "Chances for each win:",
+    "waiting1": "Won in battle, ready to open",
+    "waiting": "{n} chests won in battle are waiting",
+    "newCards": "New cards appear first"
+  },
+  "settings": {
+    "title": "Settings",
+    "vibration": "Vibration",
+    "motion": "Reduced motion",
+    "colors": "Colorblind colors",
+    "tutorial": "How to play",
+    "reset": "Reset progress",
+    "resetSure": "Tap again to erase everything",
+    "music": "Music",
+    "sfx": "Sound effects"
+  },
+  "tutorial": {
+    "skip": "Skip",
+    "step": "{n} of {of}",
+    "tank": {
+      "title": "Tank",
+      "text": "Big Bucket takes the hits. Drag it to the front."
+    },
+    "ranged": {
+      "title": "Ranged",
+      "text": "Needle hits from far away but breaks easily. Put it behind the Tank."
+    },
+    "melee": {
+      "title": "Melee",
+      "text": "Bristle leaps at enemies and hits shooters hard. Put it beside the Tank."
+    },
+    "fight": {
+      "title": "Here they come",
+      "text": "Your team stops and fights on its own."
+    },
+    "block": {
+      "title": "Blocked!",
+      "text": "The Tank catches shots meant for Needle."
+    },
+    "alone": {
+      "title": "Needle on its own",
+      "text": "Watch what happens without a Tank."
+    },
+    "lost": {
+      "title": "Gone",
+      "text": "Nobody held them off."
+    },
+    "again": {
+      "title": "Same attack, your turn",
+      "text": "Put Big Bucket in front of Needle."
+    },
+    "hold": {
+      "title": "Now it holds",
+      "text": "The Tank keeps them busy while Needle shoots."
+    },
+    "ground": {
+      "title": "Now take their ground",
+      "text": "Your team breaks it blow by blow. Ground with defenders holds much longer."
+    },
+    "tower": {
+      "title": "Go for the towers",
+      "text": "Bring down both enemy towers to win. Drop Bristle and break this one!"
+    },
+    "towerWon": {
+      "title": "Tower down!",
+      "text": "One more and you'd win. Guard your own two. Good luck!"
+    }
+  },
+  "card": {
+    "bristle": {
+      "name": "Bristle",
+      "desc": "A stubborn knight who brought a paintbrush to every battle.",
+      "power": "Chop, backhand, spin: every third hit strikes everyone in front and shatters a wide arc of ground.",
+      "tip": "Send Bristle at shooters, or hold a lane with it. Keep it away from Tanks."
+    },
+    "droplets": {
+      "name": "Droplets",
+      "desc": "Six troublemakers. They surround a target before it knows what hit it.",
+      "power": "Each drop bursts when it pops and cracks the ground around it.",
+      "tip": "Drop them right on a lone shooter. Never into balloons."
+    },
+    "bigBucket": {
+      "name": "Big Bucket",
+      "desc": "Slow, heavy and very hard to stop. Breaks ground in huge chunks.",
+      "power": "Tips over when defeated and floods the ground in a wide circle.",
+      "tip": "Play it first, then put a shooter two or three tiles behind."
+    },
+    "popper": {
+      "name": "Popper",
+      "desc": "Never seen without a balloon. Never sorry about it either.",
+      "power": "Balloons hurt every ground enemy where they land and loosen the ground. They fly over Tanks.",
+      "tip": "Wait for a crowd, and always keep someone in front."
+    },
+    "needle": {
+      "name": "Needle",
+      "desc": "One breath, one line, one less problem.",
+      "power": "Each shot scores a line through enemy ground, all the way to the target. Hits ground and air.",
+      "tip": "Place it far behind a Tank. Alone, it falls fast."
+    },
+    "roller": {
+      "name": "Roller",
+      "desc": "No brakes, no patience, one very heavy roller.",
+      "power": "After a run-up it rams the first enemy, or crashes deep into enemy ground and rolls back for more.",
+      "tip": "Leave three or four clear tiles for the run-up. Best against undefended ground."
+    },
+    "sponge": {
+      "name": "Sponge",
+      "desc": "Soaks up your opponent's hard work and gets bigger every time.",
+      "power": "Heals 15 health for every enemy tile it breaks.",
+      "tip": "Hold Melee off with it. It heals most on enemy ground."
+    },
+    "paperPlane": {
+      "name": "Paper Plane",
+      "desc": "A tiny pilot who strikes wherever nobody is looking up.",
+      "power": "Flies over fights and enemy ground. Only ranged attackers, Fountain and spells can hit it.",
+      "tip": "Send it where nobody can shoot up. Avoid Needle and Fountain."
+    },
+    "fountain": {
+      "name": "Fountain",
+      "desc": "A happy little fortress that guards ground and sky.",
+      "power": "Holds the ground around it firmly and floods nearby enemy ground in a growing circle. Dries up after 25 seconds.",
+      "tip": "Build it just behind your front line, before the attack comes."
+    },
+    "varnish": {
+      "name": "Varnish",
+      "desc": "A clear glossy coat for ground you can't afford to lose.",
+      "power": "Your ground in the circle can't be broken for {duration} seconds, and friends inside take {shield}% less damage.",
+      "tip": "Cast it on friends in the middle of a fight, or on ground you just won."
+    },
+    "paintBomb": {
+      "name": "Paint Bomb",
+      "desc": "Everyone sees it coming. Not everyone gets out.",
+      "power": "Lands after one second, damages all enemies in the circle and shatters the ground. Defenders soften it.",
+      "tip": "Aim where enemies are stuck fighting, so they can't walk away."
+    },
+    "frostCan": {
+      "name": "Frost Can",
+      "desc": "Chills the whole crowd to a crawl.",
+      "power": "Enemies in the circle take a little damage, move and attack {slow}% slower for {duration} seconds and barely hold their ground.",
+      "tip": "Freeze the defenders, then break through while they can't stop you."
+    },
+    "tower": {
+      "name": "Tower",
+      "desc": "A paint tank on legs. The paint inside is its health.",
+      "power": "Fires at anyone who comes close, on the ground or in the air.",
+      "tip": "Lose both and the battle is over. The ground around it can't be taken while it stands."
+    },
+    "cinders": {
+      "name": "Cinders",
+      "desc": "Three sparks with wings and no manners.",
+      "power": "Three small flyers. Only cards that can hit the air can touch them.",
+      "tip": "Send them at a lone shooter. Keep them away from splash that reaches the sky."
+    },
+    "frostling": {
+      "name": "Frostling",
+      "desc": "Throws snowballs. Aims for the face.",
+      "power": "Every snowball hurts everyone where it lands and slows them by {slow}% for {sec} seconds.",
+      "tip": "Put it behind a Tank and let the crowd freeze at the front."
+    },
+    "skyhook": {
+      "name": "Skyhook",
+      "desc": "Looks up all day. Never looks down.",
+      "power": "Only shoots at flyers, with the longest reach of any small character. Breaks ground when the sky is empty.",
+      "tip": "Keep it for the moment a flyer shows up. On the ground it is helpless."
+    },
+    "shade": {
+      "name": "Shade",
+      "desc": "You notice it after it has already left.",
+      "power": "Vanishes and lands next to its target from up to {radius} tiles away. Only attacks characters.",
+      "tip": "Drop it near shooters hiding behind a Tank."
+    },
+    "digger": {
+      "name": "Digger",
+      "desc": "The shortest way is always underneath.",
+      "power": "Can be placed anywhere on the map. Digs for {sec} seconds, then breaks the ground open where it comes up.",
+      "tip": "Come up next to a lone shooter or a building behind enemy lines."
+    },
+    "ramhorn": {
+      "name": "Ramhorn",
+      "desc": "Sees a wall. Takes it personally.",
+      "power": "Only attacks buildings and towers. After a run-up the first ram hits more than twice as hard.",
+      "tip": "Give it a clear road to a tower and clear the way with friends."
+    },
+    "gravel": {
+      "name": "Old Gravel",
+      "desc": "A hill that decided to go for a walk.",
+      "power": "Only attacks buildings and towers. Breaks apart when defeated: {blast} damage all around.",
+      "tip": "Walk it in front of your shooters. It soaks up hits on the way to a tower."
+    },
+    "wispKeeper": {
+      "name": "Wisp Keeper",
+      "desc": "The little lights take care of everybody.",
+      "power": "Every second friends within {radius} tiles get {amount} health back.",
+      "tip": "Keep it two or three tiles behind a Tank."
+    },
+    "thumper": {
+      "name": "Thumper",
+      "desc": "If it isn't loud, it isn't a plan.",
+      "power": "Its drum makes friends within {radius} tiles move and hit {haste}% faster.",
+      "tip": "Send it along with a crowd. Alone it's just noise."
+    },
+    "slagheart": {
+      "name": "Slagheart",
+      "desc": "Something very old and very hot woke up.",
+      "power": "The heat around it burns every enemy within {radius} tiles, {amount} damage a pulse.",
+      "tip": "Walk it into the middle of a crowd."
+    },
+    "inkwyrm": {
+      "name": "Inkwyrm",
+      "desc": "The last page of the book. It bites.",
+      "power": "Flies over everything and breathes ink that hits everyone in a wide splash, on the ground and in the air.",
+      "tip": "Let something else take the hits first. Anti-air cards end it quickly."
+    },
+    "inkMortar": {
+      "name": "Ink Mortar",
+      "desc": "Loud, slow and worth the wait.",
+      "power": "Lobs heavy shells very far, over everyone's heads. Cannot hit anybody who is close to it. Ground only.",
+      "tip": "Build it far back and keep a fighter beside it."
+    },
+    "bubblePit": {
+      "name": "Bubble Pit",
+      "desc": "Nobody knows how deep it goes. The drops do.",
+      "power": "Every {sec} seconds {every} Droplets climb out of it.",
+      "tip": "Build it early and out of reach. It pays back slowly."
+    },
+    "chillTotem": {
+      "name": "Chill Totem",
+      "desc": "Three faces, all of them cold.",
+      "power": "Slows every enemy within {radius} tiles for as long as it stands.",
+      "tip": "Place it where your shooters reach the slowed crowd."
+    },
+    "thornwall": {
+      "name": "Thornwall",
+      "desc": "Go on. Hit it.",
+      "power": "Whoever strikes it up close takes {amount}% of the blow back.",
+      "tip": "Put it right on the border, in front of a shooter."
+    },
+    "sinker": {
+      "name": "Sinker",
+      "desc": "It doesn't fly. It just comes down.",
+      "power": "Only damages buildings and towers, and hits them very hard. Always takes the ground it lands on.",
+      "tip": "Finish a tower that is nearly down."
+    },
+    "rumble": {
+      "name": "Rumble",
+      "desc": "The floor has an opinion.",
+      "power": "Shakes the area three times. Hurts everyone on the ground, buildings most of all, and takes the ground.",
+      "tip": "Aim at a building with fighters around it. Flyers don't feel a thing."
+    },
+    "whirlpool": {
+      "name": "Whirlpool",
+      "desc": "Everybody into the middle, please.",
+      "power": "Pulls enemies together and stops what they are doing.",
+      "tip": "Follow it at once with something that splashes."
+    },
+    "sparkJar": {
+      "name": "Spark Jar",
+      "desc": "Do not shake. Too late.",
+      "power": "Strikes the three strongest enemies in the circle, stuns them for a moment and takes the ground under them.",
+      "tip": "Best against a few strong enemies standing together."
+    },
+    "warPaint": {
+      "name": "War Paint",
+      "desc": "Two stripes under the eyes and everyone feels taller.",
+      "power": "Friends in the circle get {heal} health back and move and hit {haste}% faster for {duration} seconds.",
+      "tip": "Cast it when your group reaches the enemy, not before."
+    }
+  },
+  "classes": {
+    "tank": {
+      "name": "Tank",
+      "short": "Goes in front",
+      "rule": "Holds ground best. Catches shots meant for friends behind it. Takes 30% less from Melee.",
+      "beats": "Holds off Melee",
+      "loses": "Worn down by Ranged"
+    },
+    "melee": {
+      "name": "Melee",
+      "short": "Hunts shooters",
+      "rule": "Leaps at enemies and charges through enemy ground to reach them. Hits Ranged 40% harder.",
+      "beats": "Tears into Ranged",
+      "loses": "Held off by Tanks"
+    },
+    "ranged": {
+      "name": "Ranged",
+      "short": "Stays behind",
+      "rule": "Hits Tanks 35% harder. Fires 30% faster behind a friend. Slows down with an enemy up close.",
+      "beats": "Wears down Tanks",
+      "loses": "Caught by Melee"
+    },
+    "building": {
+      "name": "Building",
+      "short": "Holds its spot",
+      "rule": "Never moves. Makes the ground around it hard to break."
+    },
+    "spell": {
+      "name": "Spell",
+      "short": "Goes anywhere",
+      "rule": "Works right away and can land on any color."
+    },
+    "support": {
+      "name": "Support",
+      "short": "Helps friends",
+      "rule": "Follows the group and makes everyone around it better. Weak on its own."
+    }
+  },
+  "intro": {
+    "skip": "Skip",
+    "next": "Next",
+    "start": "Let's play",
+    "goal": {
+      "title": "Bring down the towers",
+      "text": "Each side has two towers. Take ground, get close and break both of theirs to win. Your towers shoot back at anyone who comes near."
+    },
+    "cards": {
+      "title": "Play cards",
+      "text": "Drag a card, or tap it and tap a spot. Anywhere on your own color works. Cards cost energy, and energy refills by itself."
+    },
+    "classes": {
+      "title": "Three classes",
+      "text": "Each class beats one and fears another."
+    },
+    "fight": {
+      "title": "Ground is won by fighting",
+      "text": "Enemy ground pushes back. Your team breaks it blow by blow. Defenders make it harder, and beating them makes it crumble."
+    },
+    "spots": {
+      "title": "Spots win battles",
+      "text": "The same two cards, placed two ways.",
+      "good": "Tank in front",
+      "bad": "Shooter in front"
+    },
+    "back": "Back"
+  },
+  "why": {
+    "bristle>needle": "Up close Needle has no answer, and Bristle hits shooters 40% harder.",
+    "bristle>roller": "Stands its ground, takes the crash and wins the brawl.",
+    "bigBucket>bristle": "Shrugs off close hits and outlasts the brush.",
+    "bigBucket>roller": "Far too heavy to be pushed. The rush ends here.",
+    "bigBucket>droplets": "Tiny hits barely dent it, and one wide swing pops several.",
+    "bigBucket>fountain": "Walks through the spray and tips it over.",
+    "bigBucket>paintBomb": "Loses a slice of health and keeps walking.",
+    "bigBucket>varnish": "The shine wears off long before the bucket does.",
+    "sponge>bristle": "Soft body, tough Tank: brush hits lose a third of their bite.",
+    "paperPlane>bristle": "Bristle can't reach the sky.",
+    "paperPlane>popper": "Balloons only hit the ground. The pilot is safe up there.",
+    "droplets>needle": "Six targets, one slow shot at a time.",
+    "popper>droplets": "One balloon hits the whole gang.",
+    "popper>bigBucket": "Easy to hit, slow to arrive, and shooters hurt Tanks more.",
+    "popper>sponge": "Splashes from afar faster than Sponge can heal.",
+    "needle>bigBucket": "Heavy shots melt a slow Tank before it gets close.",
+    "needle>sponge": "Two or three big hits beat any healing.",
+    "needle>fountain": "Shoots from beyond the Fountain's reach.",
+    "needle>paperPlane": "One clean shot and the flight is over.",
+    "roller>popper": "Closes the gap between two throws and rams.",
+    "roller>needle": "Arrives before the second shot.",
+    "fountain>roller": "Won't budge, and sprays the whole way in.",
+    "fountain>paperPlane": "Quick shots that reach the air.",
+    "paintBomb>droplets": "One bomb pops them all.",
+    "varnish>paintBomb": "Shielded friends live, and the ground stays yours.",
+    "varnish>popper": "Balloons bounce off while a fighter moves in.",
+    "varnish>frostCan": "Slow but shielded beats slow and bare.",
+    "frostCan>roller": "No speed, no rush. Your shooter does the rest.",
+    "frostCan>droplets": "Slow drops are easy to sweep up.",
+    "cinders>needle": "Three quick flyers, one slow shot at a time.",
+    "cinders>roller": "A roller can't run over what isn't on the ground.",
+    "frostling>cinders": "One snowball catches all three in the air.",
+    "sparkJar>cinders": "Three bolts, three sparks. Gone.",
+    "frostling>ramhorn": "Ramhorn never fights back, and the cold steals its run-up.",
+    "roller>frostling": "Rams it before the second snowball.",
+    "shade>frostling": "Lands right beside it and finishes the job.",
+    "skyhook>paperPlane": "Two hooks and the plane is down.",
+    "skyhook>inkwyrm": "Outranges the breath and pulls hard.",
+    "bristle>skyhook": "Skyhook only looks up. Bristle comes from below.",
+    "droplets>skyhook": "It can't hit a single one of them.",
+    "shade>needle": "Skips the distance and strikes first.",
+    "bigBucket>shade": "Too much health for quick little cuts.",
+    "digger>needle": "Comes up right behind it, inside its range.",
+    "digger>inkMortar": "The mortar can't hit anybody that close.",
+    "bigBucket>digger": "A small shovel against a very big bucket.",
+    "fountain>digger": "Sprays the hole the whole time.",
+    "ramhorn>fountain": "The first ram takes most of it.",
+    "ramhorn>inkMortar": "Runs under the shells and rams.",
+    "droplets>ramhorn": "It never turns around to swat them.",
+    "gravel>fountain": "A light spray against a walking hill.",
+    "gravel>inkMortar": "Slow, but the mortar can't stop it in time.",
+    "needle>gravel": "A big slow target that never shoots back.",
+    "bubblePit>gravel": "Drops keep nibbling while it hammers on.",
+    "wispKeeper>sponge": "Stays out of reach and heals through it.",
+    "wispKeeper>paperPlane": "Its lights reach the sky and keep it healthy.",
+    "shade>wispKeeper": "Gets to it before the lights help.",
+    "needle>wispKeeper": "One shot takes more than it can heal.",
+    "thumper>droplets": "Wide steady swings against tiny drops.",
+    "thumper>skyhook": "Skyhook has nothing for the ground.",
+    "bigBucket>thumper": "A drum won't move a bucket.",
+    "popper>thumper": "Balloons land long before the drum does.",
+    "slagheart>droplets": "They burn before they can bite.",
+    "slagheart>bristle": "Every second close to it hurts.",
+    "needle>slagheart": "Shoots from where the heat can't reach.",
+    "inkwyrm>slagheart": "Up there, nothing burns.",
+    "inkwyrm>popper": "Balloons never go that high.",
+    "inkMortar>droplets": "One shell on the way and the gang is gone.",
+    "inkMortar>sponge": "Hits it long before it can soak anything up.",
+    "bubblePit>needle": "There is always one more drop than shots.",
+    "cinders>bubblePit": "Drops cannot reach the sky.",
+    "slagheart>bubblePit": "New drops burn as they climb out.",
+    "chillTotem>roller": "No speed, no ram.",
+    "chillTotem>bristle": "Slow swings take forever to bring it down.",
+    "needle>chillTotem": "Shoots it from outside the cold.",
+    "paperPlane>chillTotem": "Slow or not, nothing here can hit it.",
+    "thornwall>bristle": "Every swing comes back.",
+    "thornwall>droplets": "Each bite costs a drop its life.",
+    "popper>thornwall": "Thorns don't reach that far.",
+    "gravel>thornwall": "Has health to spare for a few thorns.",
+    "sinker>inkMortar": "Straight through the barrel.",
+    "sinker>thornwall": "Thorns don't scare an anvil.",
+    "varnish>sinker": "Under a coat of varnish the building survives.",
+    "rumble>droplets": "The first shake is already too much.",
+    "rumble>fountain": "Buildings take the worst of it.",
+    "paperPlane>rumble": "The floor shakes. The sky doesn't.",
+    "whirlpool>droplets": "All in one spot, right where the balloon lands.",
+    "whirlpool>cinders": "Packed together for one snowball.",
+    "bigBucket>whirlpool": "Far too heavy to be dragged around.",
+    "sparkJar>needle": "One bolt is all it takes.",
+    "droplets>sparkJar": "Three bolts, six drops.",
+    "warPaint>bristle": "Same knight, faster brush.",
+    "frostCan>warPaint": "The cold eats the hurry right up.",
+    "warPaint>needle": "Gets there one shot sooner, with health to spare.",
+    "sponge>shade": "Soaks up the first strike and wears it down."
+  },
+  "demo": {
+    "title": "See it in action",
+    "basics": "Basics",
+    "strong": "STRONG AGAINST",
+    "weak": "WEAK AGAINST",
+    "wins": "{name} wins",
+    "draw": "Even fight",
+    "left": "{n}% health left",
+    "survives": "{name} survives",
+    "held": "Nothing left standing",
+    "move": "On the move",
+    "ground": "Breaking enemy ground",
+    "attack": "Basic attack",
+    "vs": "vs",
+    "help": "with {name}",
+    "cast": "Cast on the spot",
+    "special": {
+      "bristle": "Every third hit: a spinning sweep",
+      "droplets": "Bursts and cracks the ground",
+      "bigBucket": "Soaks up the hits for friends behind",
+      "popper": "Splash damage",
+      "needle": "A line of paint, all the way",
+      "roller": "Full-speed ram",
+      "sponge": "Heals from enemy ground",
+      "paperPlane": "Out of reach of ground fighters",
+      "fountain": "Hits ground and air",
+      "varnish": "Shielded friends, locked ground",
+      "paintBomb": "Big splash, big damage",
+      "frostCan": "Everything slows down",
+      "cinders": "Three flyers, one target",
+      "frostling": "Every hit slows them down",
+      "skyhook": "Pulls flyers out of the sky",
+      "shade": "Skips the front line",
+      "digger": "Comes up anywhere",
+      "ramhorn": "Rams buildings",
+      "gravel": "Bursts when it falls",
+      "wispKeeper": "Heals friends nearby",
+      "thumper": "The beat speeds friends up",
+      "slagheart": "Burns everyone close by",
+      "inkwyrm": "Ink breath from above",
+      "inkMortar": "Shells from far away",
+      "bubblePit": "Droplets keep coming",
+      "chillTotem": "Slows everyone in the circle",
+      "thornwall": "Hits hurt the attacker",
+      "sinker": "Crushes buildings",
+      "rumble": "Three shakes in a row",
+      "whirlpool": "Drags them together",
+      "sparkJar": "Three bolts, three targets",
+      "warPaint": "Faster and tougher friends"
+    },
+    "weakTo": "Weak against {name}",
+    "strongTo": "Strong against {name}"
+  },
+  "modes": {
+    "title": "Choose a battle",
+    "global": {
+      "name": "Online",
+      "hint": "Real players. A bot steps in if nobody is around",
+      "go": "Find opponent"
+    },
+    "friend": {
+      "name": "Friend",
+      "hint": "Challenge a friend or send a link",
+      "go": "Play a friend"
+    },
+    "bot": {
+      "name": "Practice",
+      "hint": "Against a bot. Works offline",
+      "go": "Battle"
+    },
+    "rating": "Rating {n}",
+    "offline": "Needs the game server",
+    "connecting": "Connecting...",
+    "needDeck": "Your deck needs 8 cards",
+    "battle": "Battle"
+  },
+  "online": {
+    "searching": "Finding an opponent",
+    "searchHint": "Real players first. Nobody in 5 seconds? You fight a bot.",
+    "wait": "{s}s",
+    "others": "{n} online now",
+    "alone": "You're the only one online right now.",
+    "cancel": "Cancel",
+    "found": "Opponent found!",
+    "vs": "VS",
+    "ready": "Get ready",
+    "rated": "Rated battle",
+    "friendly": "Friendly battle",
+    "level": "Online battles use level 1 cards for everyone, so skill decides.",
+    "reconnecting": "Connection lost. Reconnecting...",
+    "foeAway": "{name} lost connection. Waiting {n}s",
+    "foeBack": "{name} is back",
+    "syncing": "Catching up...",
+    "sent": "Sent",
+    "surrender": "Surrender",
+    "surrenderAsk": "Leave this battle? It counts as a loss.",
+    "stay": "Keep fighting",
+    "menu": "The battle goes on while this is open.",
+    "foeLeft": "{name} left. You win!",
+    "foeQuit": "{name} surrendered",
+    "youQuit": "You surrendered",
+    "voided": "Battle cancelled",
+    "ratingNow": "Rating {n}",
+    "replaced": "Paint Clash was opened somewhere else with this account.",
+    "resume": "Use it here",
+    "err": {
+      "bad": "That didn't work. Try again.",
+      "auth": "Couldn't open your account.",
+      "slow": "Too many tries. Wait a little.",
+      "unknownCode": "No player with that code",
+      "self": "That's your own code",
+      "already": "Already friends or already asked",
+      "full": "The friend list is full",
+      "notFriends": "You're not friends yet",
+      "offline": "They're not online right now",
+      "busy": "They're in a battle",
+      "expired": "This invitation is no longer valid",
+      "name": "Use 2 to 16 characters",
+      "deck": "Your deck needs 8 cards",
+      "key": "That key doesn't work",
+      "version": "Update the game to play online",
+      "rejected": "Couldn't play that card",
+      "net": "No connection to the server",
+      "google": "Google sign-in didn't work. Try again."
+    },
+    "next": "Next",
+    "back": "Friends",
+    "noOne": "No players right now. This one is a bot."
+  },
+  "friends": {
+    "title": "Friends",
+    "offlineTitle": "Friends live on the game server",
+    "offlineText": "Friends and online battles work when the game runs from its server. Practice works everywhere.",
+    "retry": "Try again",
+    "yourCode": "Your friend code",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "share": "Share",
+    "qr": "My QR code",
+    "scan": "Scan a code",
+    "whatsapp": "Invite friends on WhatsApp",
+    "add": "Add a friend",
+    "addHint": "Friend code",
+    "send": "Send",
+    "incoming": "Friend requests",
+    "outgoing": "Waiting for an answer",
+    "list": "Your friends",
+    "none": "No friends yet. Share your code or send an invitation.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "withdraw": "Cancel request",
+    "remove": "Remove",
+    "removeAsk": "Remove {name} from your friends?",
+    "challenge": "Challenge",
+    "sent": "Request sent to {name}",
+    "now": "You and {name} are friends!",
+    "asks": "{name} wants to be friends",
+    "state": {
+      "online": "Online",
+      "battle": "In a battle",
+      "offline": "Offline"
+    },
+    "qrHint": "A friend scans this with their camera to add you.",
+    "newLink": "Make a new link",
+    "newLinkAsk": "Old codes and links stop working. Continue?",
+    "lanHint": "This link works on your Wi-Fi only.",
+    "scanHint": "Point the camera at a friend's code",
+    "scanPhoto": "Take a photo of the code",
+    "scanFail": "No code found in the picture. Try closer.",
+    "scanOther": "That's not a Paint Clash code",
+    "noCamera": "Live camera needs a secure (https) address. A photo works too.",
+    "invited": "{name} invites you to connect",
+    "invitedText": "Send a friend request to {name}?",
+    "ask": "Send request",
+    "later": "Not now",
+    "isFriend": "You and {name} are already friends.",
+    "isSent": "Your request to {name} is waiting for an answer.",
+    "isMe": "This is your own invitation. Send it to a friend!",
+    "acceptNow": "{name} already asked you. Accept?",
+    "message": "Hey! I'm playing {game}. Join me and let's battle! Click here to connect: {link}",
+    "battleMessage": "I challenge you to a {game} battle! Tap to fight me: {link}",
+    "challengeFrom": "{name} challenges you!",
+    "fight": "Fight!",
+    "waitingFor": "Waiting for {name}",
+    "challengeOff": {
+      "cancelled": "{name} cancelled the challenge",
+      "declined": "{name} can't play right now",
+      "expired": "No answer from {name}",
+      "gone": "{name} is no longer available"
+    },
+    "battleTitle": "Friend battle",
+    "battleOnline": "Friends online",
+    "battleNone": "No friends online right now.",
+    "battleLink": "Private battle link",
+    "battleLinkText": "Whoever opens it first plays you. It works once, for {n} minutes.",
+    "battleSend": "Send on WhatsApp",
+    "battleCopy": "Copy link",
+    "battleWait": "Keep this open. The battle starts when your friend joins.",
+    "joinTitle": "{name} wants to battle you",
+    "joinText": "Private battle. Your own deck, equal card levels.",
+    "joinWait": "{name} isn't ready yet. Try again in a moment.",
+    "join": "Join battle",
+    "newBattleLink": "Create battle link"
+  },
+  "profile": {
+    "title": "Your profile",
+    "name": "Name",
+    "save": "Save",
+    "record": "Online record",
+    "recordLine": "{w} wins, {l} losses, {d} draws",
+    "history": "Last battles",
+    "noHistory": "No online battles yet.",
+    "key": "Move to another phone",
+    "keyText": "Make a key and type it on the other phone. Keep it private: whoever has it can use your account.",
+    "makeKey": "Make a key",
+    "useKey": "I have a key",
+    "useKeyHint": "Paste your key",
+    "use": "Use key",
+    "outcome": {
+      "win": "Win",
+      "lose": "Loss",
+      "draw": "Draw"
+    }
+  },
+  "install": {
+    "button": "Install the app",
+    "title": "Put the game on your home screen",
+    "ios1": "In Safari, tap Share",
+    "ios2": "Tap Add to Home Screen",
+    "ios3": "Tap Add, then open it from your home screen",
+    "and1": "Open the browser menu",
+    "and2": "Tap Install app or Add to home screen",
+    "and3": "Confirm, then open it from your home screen",
+    "insecure": "On this address the shortcut still needs the computer running the game. From an https address the game also opens offline.",
+    "ok": "Got it"
+  },
+  "targets": {
+    "title": "Attacks",
+    "all": "Ground and air",
+    "ground": "Ground only",
+    "air": "Air only",
+    "units": "Characters only",
+    "buildings": "Buildings only",
+    "friends": "Your characters",
+    "rule": {
+      "all": "Goes for the closest enemy, on the ground or in the air.",
+      "ground": "Goes for the closest enemy on the ground. Never attacks flyers.",
+      "air": "Only attacks flyers. Ignores everyone on the ground.",
+      "units": "Only attacks characters. Ignores buildings and towers.",
+      "buildings": "Walks past characters and only attacks buildings and towers.",
+      "spell": "Works on everyone it can hit inside the circle.",
+      "friends": "Works on your own characters inside the circle."
+    },
+    "keep": "Stays on one target until it falls or gets away.",
+    "none": "Does not attack"
+  },
+  "google": {
+    "button": "Continue with Google",
+    "title": "Google account",
+    "why": "Keep your online rating and friends on every device.",
+    "on": "You are signed in. Sign in on another device to get the same rating and friends.",
+    "out": "Sign out",
+    "outAsk": "Sign out on this device? You can sign in again any time.",
+    "linked": "Signed in with Google",
+    "opened": "Welcome back!"
+  },
+  "versus": {
+    "wins": "{n} wins",
+    "bot": "Computer player",
+    "hidden": "Hidden deck",
+    "deck": "Your deck",
+    "fight": "Paint!",
+    "kind": {
+      "bot": "Practice battle",
+      "global": "Ranked battle",
+      "friend": "Friendly battle"
+    }
+  }
+}

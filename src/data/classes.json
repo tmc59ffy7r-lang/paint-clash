@@ -1,0 +1,52 @@
+{
+  "tank": {
+    "color": "#2f6bd0",
+    "armorVsMelee": 0.3,
+    "blocksShots": true,
+    "blockMargin": 0.3,
+    "defendAllyBonus": 2.2,
+    "groundPressure": 1.0
+  },
+  "melee": {
+    "color": "#c65500",
+    "vsRanged": 1.4,
+    "lungeMin": 0.7,
+    "lungeMax": 3.6,
+    "lungeSec": 0.55,
+    "lungeSpeed": 2.3,
+    "lungeCooldownSec": 5,
+    "lungeDamage": 1.35,
+    "chargeGround": 0.9,
+    "groundPressure": 1.1
+  },
+  "ranged": {
+    "color": "#7a3fc8",
+    "vsTank": 1.35,
+    "coverHaste": 0.3,
+    "coverMin": 0.7,
+    "coverMax": 5.5,
+    "coverWidth": 2.6,
+    "safeDistance": 2.1,
+    "retreatSpeed": 0.8,
+    "retreatSec": 1.8,
+    "retreatRegen": 0.2,
+    "pressedDistance": 0.9,
+    "pressedTempo": 0.55,
+    "followGap": 2.7,
+    "followRadius": 7,
+    "groundPressure": 2.4,
+    "grazeGround": 0.8
+  },
+  "support": {
+    "color": "#1c8f4d",
+    "groundPressure": 1.2
+  },
+  "building": {
+    "color": "#0b7285",
+    "groundPressure": 1.0
+  },
+  "spell": {
+    "color": "#a1307c",
+    "groundPressure": 1.0
+  }
+}

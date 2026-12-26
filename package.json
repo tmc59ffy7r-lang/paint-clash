@@ -1,0 +1,38 @@
+{
+  "name": "paint-clash",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "vite build && tsx server/index.ts --open",
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "balance": "tsx tools/balance.ts",
+    "counters": "tsx tools/counters.ts",
+    "audit": "tsx tools/audit.ts",
+    "skill": "tsx tools/skill.ts",
+    "serve": "tsx server/index.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/rubik": "^5.3.1",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.180.0",
+    "tsx": "^4.23.16",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.180.0",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

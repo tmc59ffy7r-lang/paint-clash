@@ -1,0 +1,41 @@
+{
+  "easy": {
+    "thinkSec": 1.9,
+    "reactionSec": 1.8,
+    "noise": 2.6,
+    "wasteChance": 0.22,
+    "useCounters": 0.35,
+    "useCombos": 0.15,
+    "trackEnergy": false,
+    "spellSkill": 0.3,
+    "placementTries": 2,
+    "hold": 1.2,
+    "towers": 0.4
+  },
+  "normal": {
+    "thinkSec": 1.0,
+    "reactionSec": 0.9,
+    "noise": 1.1,
+    "wasteChance": 0.05,
+    "useCounters": 0.8,
+    "useCombos": 0.6,
+    "trackEnergy": false,
+    "spellSkill": 0.7,
+    "placementTries": 5,
+    "hold": 0.5,
+    "towers": 0.8
+  },
+  "hard": {
+    "thinkSec": 0.45,
+    "reactionSec": 0.4,
+    "noise": 0.3,
+    "wasteChance": 0,
+    "useCounters": 1.0,
+    "useCombos": 1.0,
+    "trackEnergy": true,
+    "spellSkill": 1.0,
+    "placementTries": 9,
+    "hold": 0,
+    "towers": 1.1
+  }
+}

@@ -1,0 +1,102 @@
+import '@fontsource-variable/rubik/index.css';
+import './ui/style.css';
+import './ui/kit.css';
+import './ui/lux.css';
+import { paintCards } from './ui/cardArt';
+import { CARD_IDS, CONFIG } from './data';
+import { t } from './text';
+import { BattleScreen, getView } from './ui/battleScreen';
+import { battleTab } from './ui/battleTab';
+import { cardsTab } from './ui/cardsTab';
+import { button, coins, feedback, h, ICON, kit, modal, palettes, svg } from './ui/dom';
+import { friendsTab } from './ui/friendsTab';
+import { finishSignIn, searchGlobal, social, startNet, useLink } from './ui/online';
+import { readBack } from './ui/google';
+import { readLink } from './ui/share';
+import { canInstall, install, installChanged, startInstall } from './ui/install';
+import { versus } from './ui/versus';
+import { net } from './net/client';
+import { showResults } from './ui/results';
+import { canUpgrade, persist, resetSave, save } from './ui/save';
+import { shopTab } from './ui/shopTab';
+import { applyKit } from './ui/kit';
+import { showIntro } from './ui/intro';
+import { tutorialScript } from './ui/tutorial';
+import shop from './data/shop.json';
+
+const app = document.getElementById('app')!;
+type Tab = 'shop' | 'battle' | 'cards' | 'friends';
+const TABS: Tab[] = ['shop', 'battle', 'cards', 'friends'];
+let tab: Tab = 'battle';
+const pages: Record<Tab, HTMLElement> = { shop: h('div', 'pane'), battle: h('div', 'pane'), cards: h('div', 'pane'), friends: h('div', 'pane') };
+const track = h('div', 'track', pages.shop, pages.battle, pages.cards, pages.friends), purse = h('div', 'purse'), nav = h('nav', 'nav');
+const shell = h('div', 'shell', h('header', 'top', purse, h('span', 'rec'), button('kbtn gear', () => settings(), kit('i-gear'))), h('div', 'view', track), nav);
+
+function applySettings(): void {
+  applyKit(); feedback.volumes(save.music, save.sfx); feedback.vibration = save.vibration; document.body.classList.toggle('calm', save.reducedMotion);
+  const [a, b] = palettes(), s = document.documentElement.style; for (const [k, p] of [['you', a], ['bot', b]] as const) { s.setProperty(`--${k}`, p.base); s.setProperty(`--${k}-l`, p.light); s.setProperty(`--${k}-d`, p.dark); s.setProperty(`--${k}-floor`, p.floor); s.setProperty(`--${k}-deep`, p.deep); }
+}
+function refresh(): void {
+  const keep = Object.fromEntries(TABS.map((k) => [k, pages[k].firstElementChild?.scrollTop ?? 0]));
+  pages.shop.replaceChildren(shopTab(refresh)); pages.battle.replaceChildren(battleTab(refresh, () => play(), howToPlay)); pages.cards.replaceChildren(cardsTab(refresh)); drawFriends();
+  for (const k of TABS) pages[k].firstElementChild!.scrollTop = keep[k];
+  purse.replaceChildren(coins(save.coins)); shell.querySelector('.rec')!.textContent = save.wins + save.losses ? t('battle.record', { w: save.wins, l: save.losses }) : '';
+  go(tab);
+}
+function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; pages.friends.replaceChildren(friendsTab(refresh)); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.lastElementChild?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); }
+function go(next: Tab): void {
+  tab = next; const i = TABS.indexOf(tab); track.style.transform = `translateX(${(-i * 100) / TABS.length}%)`;
+  [...nav.children].forEach((c, k) => { c.classList.toggle('on', k === i); }); TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); });
+}
+for (const k of TABS) nav.append(button('tab', () => go(k), kit(({ shop: 'i-bucket', battle: 'i-swords', cards: 'i-brush2', friends: 'i-chat' } as const)[k]), h('span', '', t(`tabs.${k}`))));
+// Swipe between tabs.
+{ let x0 = 0, y0 = 0, on = false; track.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; on = true; });
+  window.addEventListener('pointerup', (e) => { if (!on) return; on = false; const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) { const i = TABS.indexOf(tab) + (dx < 0 ? 1 : -1); if (TABS[i]) go(TABS[i]); } });
+  window.addEventListener('pointercancel', () => (on = false)); }
+
+function show(screen: HTMLElement | null): void { if (!screen) current = null; app.querySelector('.battle')?.remove(); shell.classList.toggle('away', !!screen); shell.toggleAttribute('data-idle', !!screen); if (screen) app.append(screen); else { feedback.scene('menu'); refresh(); } }
+let current: BattleScreen | null = null;
+/** "again" is what the button after the battle does. */
+function play(again: () => void = play): void {
+  const s = current = new BattleScreen(save.difficulty, (end) => { if (!end) { show(null); return; } showResults(end, () => { if (again !== play) show(null); again(); }, () => show(null)); });
+  const v = versus({ kind: 'bot', you: { name: net.me?.name ?? t('hud.you'), sub: t('versus.wins', { n: save.wins }) }, foe: { name: t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }), sub: t('versus.bot'), bot: true }, deck: save.deck, sec: 4.6, ready: getView() });
+  // The menu stays until the doors have closed over it.
+  setTimeout(() => { if (current !== s) return; show(s.root); void s.start(v); }, save.reducedMotion ? 0 : 340);
+}
+/** The guided introduction, then a playable lesson. Runs on first launch and from "How to play". */
+function howToPlay(): void { showIntro(() => tutorial(), () => guideSeen()); }
+function guideSeen(): void { save.guide = CONFIG.guideVersion; if (!save.tutorialDone) { save.tutorialDone = true; save.coins += shop.rewards.tutorial; } persist(); show(null); }
+function tutorial(): void {
+  const done = () => guideSeen();
+  const s = current = new BattleScreen('easy', done, tutorialScript()); show(s.root); void s.start();
+}
+function settings(): void {
+  const toggle = (key: 'vibration' | 'reducedMotion' | 'colorblind', label: string) => { const b = button(`switch${save[key] ? ' on' : ''}`, () => { save[key] = !save[key]; persist(); applySettings(); b.classList.toggle('on', save[key]); b.setAttribute('aria-checked', String(save[key])); feedback.play('tap'); if (key === 'vibration') feedback.buzz(30); if (key === 'colorblind') refresh(); }, h('i')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(save[key])); b.setAttribute('aria-label', t(label)); return h('div', 'set', h('span', '', t(label)), b); };
+  const slider = (key: 'music' | 'sfx', label: string) => { const i = h('input', 'vol') as HTMLInputElement; i.type = 'range'; i.min = '0'; i.max = '100'; i.step = '5'; i.value = String(Math.round(save[key] * 100)); i.setAttribute('aria-label', t(label)); const show = () => i.style.setProperty('--p', i.value + '%'); show(); i.addEventListener('input', () => { save[key] = Number(i.value) / 100; feedback.unlock(); feedback.volumes(save.music, save.sfx); show(); }); i.addEventListener('change', () => { persist(); if (key === 'sfx') feedback.play('ready'); }); return h('div', 'set', h('span', '', t(label)), i); };
+  let sure = false; const reset = button('btn plain danger', () => { if (!sure) { sure = true; reset.textContent = t('settings.resetSure'); return; } resetSave(); applySettings(); m.close(); refresh(); }, t('settings.reset'));
+  const m = modal('small', h('div', 'sheet', button('x', () => m.close(), svg(ICON.close)), h('h2', '', t('settings.title')), slider('music', 'settings.music'), slider('sfx', 'settings.sfx'), toggle('vibration', 'settings.vibration'), toggle('reducedMotion', 'settings.motion'), toggle('colorblind', 'settings.colors'), canInstall() ? button('btn go', () => { m.close(); void install(); }, t('install.button')) : null, button('btn plain', () => { m.close(); howToPlay(); }, t('settings.tutorial')), reset));
+  m.root.addEventListener('click', (e) => { if (e.target === m.root) m.close(); });
+}
+
+async function boot(): Promise<void> {
+  document.title = CONFIG.gameName; document.documentElement.lang = t('lang'); document.documentElement.dir = t('dir');
+  applySettings(); paintCards();
+  await Promise.race([Promise.all([document.fonts.load('900 20px "Rubik Variable"'), document.fonts.load('600 20px "Rubik Variable"')]), new Promise((r) => setTimeout(r, 1500))]);
+  startInstall(); app.append(shell); refresh(); installChanged.add(() => { if (!app.querySelector('.battle')) refresh(); });
+  social.changed.add(drawFriends);
+  startNet({
+    refresh: () => { if (!app.querySelector('.battle')) refresh(); }, hold: (on) => current?.hold(on), bot: () => play(searchGlobal),
+    play: (game) => {
+      current?.abandon(); app.querySelectorAll('.modal.intro').forEach((e) => e.remove()); const kind = game.session.start.kind;
+      const s = current = new BattleScreen('normal', (end) => { if (!end) { show(null); return; } showResults(end, () => { show(null); if (kind === 'global') searchGlobal(); else go('friends'); }, () => show(null)); }, undefined, game);
+      s.root.classList.add('net'); show(s.root); void s.start();
+    },
+  });
+  // Invitation links: read the token, then take it out of the address bar.
+  const link = () => { const g = readBack(location.hash); if (g) { history.replaceState(null, '', location.pathname + location.search); finishSignIn(g); return; } const l = readLink(location.hash); if (!l) return; history.replaceState(null, '', location.pathname + location.search); useLink(l); }; window.addEventListener('hashchange', link); link();
+  window.addEventListener('pointerdown', () => feedback.unlock(), { passive: true });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  if (save.guide < CONFIG.guideVersion) howToPlay();
+}
+void boot();

@@ -1,0 +1,52 @@
+import { CARD_IDS, CARDS, RULES, type CardId, type UnitClass } from '../data';
+import { t } from '../text';
+import { cardEl, button, classTag, feedback, h, ICON, kit, svg } from './dom';
+import { showDetails } from './details';
+import { canUpgrade, owns, persist, save, upgradeNeeds } from './save';
+
+export const avgCost = (d: CardId[]) => (d.length ? d.reduce((a, c) => a + CARDS[c].cost, 0) / d.length : 0).toFixed(1);
+/** Gentle, never blocking. Returns translated lines. */
+export function deckWarnings(deck: CardId[]): string[] {
+  const d = deck.map((c) => ({ id: c, ...CARDS[c] })), out: string[] = [];
+  if (deck.length < RULES.deck.size) return [t('warnings.short', { n: RULES.deck.size - deck.length })];
+  if (!d.some((c) => c.hits === 'both' && (c.range > 1 || c.flying || (c.spell?.damage ?? 0) > 60) && c.targets !== 'units')) out.push(t('warnings.noAir'));
+  if (!d.some((c) => c.projectile?.splash || c.power?.type === 'burn' || (c.spell?.type === 'bomb' && c.targets !== 'buildings'))) out.push(t('warnings.noArea'));
+  if (d.some((c) => c.cls === 'ranged' && !c.flying) && !d.some((c) => c.cls === 'tank')) out.push(t('warnings.noTank'));
+  if (!d.some((c) => c.cls === 'ranged' && !c.flying)) out.push(t('warnings.noRanged'));
+  else if (!d.some((c) => c.cls === 'ranged' && c.targets !== 'air' && c.damage / c.interval > 50)) out.push(t('warnings.noTankKiller'));
+  if (Number(avgCost(deck)) >= 3.9) out.push(t('warnings.expensive'));
+  if (d.filter((c) => c.targets === 'buildings' || c.targets === 'air').length >= 3) out.push(t('warnings.onlyBuildings'));
+  if (d.filter((c) => c.kind === 'spell').length >= 3) out.push(t('warnings.manySpells'));
+  return out;
+}
+let swapping: CardId | null = null;
+export function cardsTab(refresh: () => void): HTMLElement {
+  const deck = save.deck, byCost = (a: CardId, b: CardId) => CARDS[a].cost - CARDS[b].cost, rest = save.owned.filter((c) => !deck.includes(c)).sort(byCost), hiddenOnes = CARD_IDS.filter((c) => !owns(c)).sort(byCost);
+  /** Under every card: how close it is to its next level. Green and hopping means it can be upgraded right now. */
+  const boxed = (c: CardId, e: HTMLElement) => {
+    const need = upgradeNeeds(c), have = save.copies[c], go = canUpgrade(c), bar = h('div', `upbar${!need ? ' max' : go ? ' go' : have >= need.copies ? ' full' : ''}`, h('i'), h('span', '', !need ? t('cards.max') : go ? t('cards.ready') : `${have}/${need.copies}`));
+    bar.style.setProperty('--p', need ? Math.min(100, (have / need.copies) * 100) + '%' : '100%'); bar.addEventListener('click', () => e.click()); if (go) { e.classList.add('upready'); e.append(kit('i-up', 'uparrow')); } return h('div', 'cardbox', e, bar);
+  };
+  const deckEls = deck.map((c, i) => {
+    const e = cardEl(c, { level: true }); if (swapping) e.classList.add('jiggle');
+    e.addEventListener('click', () => { feedback.unlock(); if (swapping) { deck[i] = swapping; swapping = null; feedback.play('deploy', { size: 3 }); persist(); refresh(); } else { feedback.play('tap'); showDetails(c, refresh, { inDeck: true, use: () => {} }); } });
+    return boxed(c, e);
+  });
+  const restEls = rest.map((c) => {
+    const e = cardEl(c, { level: true }); if (swapping === c) e.classList.add('picked');
+    e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); showDetails(c, refresh, { inDeck: false, use: () => { swapping = c; refresh(); document.querySelector('.page.cards')?.scrollTo({ top: 0, behavior: 'smooth' }); } }); });
+    return boxed(c, e);
+  });
+  /** Not found yet: a dark shape with a lock. Tapping still shows everything about it. */
+  const lockedEls = hiddenOnes.map((c) => { const e = cardEl(c); e.classList.add('locked'); e.append(svg(ICON.lock, 'lockico')); e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); showDetails(c, refresh); }); return h('div', 'cardbox', e); });
+  const classes = (['tank', 'melee', 'ranged', 'support', 'building', 'spell'] as UnitClass[]).map((k) => [k, deck.filter((c) => CARDS[c].cls === k).length] as const).filter(([, n]) => n);
+  const warn = deckWarnings(deck);
+  return h('div', `page cards${swapping ? ' swapping' : ''}`, h('h1', '', t('cards.title')),
+    h('section', 'deckbox', h('div', 'deckhead', h('h2', '', kit('i-brush'), t('cards.deck')), h('span', 'avg', kit('drop', 'dropico'), h('b', '', avgCost(deck)), h('small', '', t('cards.avg')))),
+      swapping ? h('div', 'swapbar', h('span', '', t('cards.swapHint')), button('btn mini plain', () => { swapping = null; refresh(); }, t('cards.cancel'))) : null,
+      h('div', 'grid', ...deckEls),
+      h('div', 'roles', ...classes.map(([k, n]) => { const e = classTag(k); e.prepend(h('b', '', String(n))); return e; })),
+      h('div', 'warns', ...(warn.length ? warn.map((w) => h('p', 'warn', w)) : [h('p', 'good', t('cards.good'))]))),
+    h('h2', 'coll', t('cards.collection'), h('small', '', t('cards.found', { n: save.owned.length, of: CARD_IDS.length }))), h('div', 'grid', ...restEls),
+    hiddenOnes.length ? h('h2', 'coll', t('cards.discover'), h('small', '', t('cards.lockedHint'))) : null, hiddenOnes.length ? h('div', 'grid', ...lockedEls) : null);
+}

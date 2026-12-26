@@ -1,0 +1,13 @@
+{
+  "startSec": 4.4,
+  "ticksPerMessage": 2,
+  "hashEveryTicks": 30,
+  "leaveSec": 40,
+  "challengeSec": 45,
+  "roomMinutes": 30,
+  "elo": 32,
+  "searchWindow": 100,
+  "searchWindowPerSec": 25,
+  "searchAnyAfterSec": 3,
+  "botAfterSec": 5
+}

@@ -1,0 +1,12 @@
+# The online part (accounts, friends, live battles) for render.com. The game itself is served by GitHub Pages.
+services:
+  - type: web
+    name: paint-clash-server
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip

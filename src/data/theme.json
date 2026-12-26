@@ -1,0 +1,46 @@
+{
+  "ink": "#2b1b3d",
+  "paper": "#fbf0da",
+  "pairs": {
+    "classic": [
+      {
+        "name": "green",
+        "base": "#35c25a",
+        "light": "#a4f0a8",
+        "dark": "#1c8f42",
+        "deep": "#0d5530",
+        "floor": "#58ab6a",
+        "floorDeep": "#3f8f55"
+      },
+      {
+        "name": "red",
+        "base": "#ee3f3c",
+        "light": "#ff9d8d",
+        "dark": "#bf2030",
+        "deep": "#771227",
+        "floor": "#c95d5a",
+        "floorDeep": "#a94648"
+      }
+    ],
+    "colorblind": [
+      {
+        "name": "amber",
+        "base": "#ffa31a",
+        "light": "#ffd27a",
+        "dark": "#d67a00",
+        "deep": "#7f4300",
+        "floor": "#d39a45",
+        "floorDeep": "#b57a26"
+      },
+      {
+        "name": "blue",
+        "base": "#2c6fe3",
+        "light": "#8fb8ff",
+        "dark": "#1b4cb0",
+        "deep": "#122c6e",
+        "floor": "#4f79c4",
+        "floorDeep": "#365ca3"
+      }
+    ]
+  }
+}
