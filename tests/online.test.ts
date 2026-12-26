@@ -56,7 +56,10 @@ describe('one online match', () => {
     for (let k = 0; k < 300; k++) g.tick(); expect(g.end).toBe(null); g.offline.delete('a'); g.inbox.a.length = 0; g.room.presence('a', true, g.now);
     const mine = g.room.match.players[0].hand.find((q) => CARDS[q].cost <= 5 && CARDS[q].kind === 'unit')!; expect(g.room.play('a', 7, mine, 9, 20)).toBe(null); // played in the very same tick as the return
     const s = g.room.resume('a', g.now); g.inbox.a.length = 0; g.phones.a.restart(s); expect(g.phones.a.jumped).toBe(true);
-    for (let k = 0; k < 120; k++) { g.tick(); g.read('a'); g.phones.a.advance(0.033, () => {}); } expect(g.phones.a.broken).toBe(false); expect(g.phones.a.checked).toBeGreaterThan(2); expect(g.phones.a.seat.units.some((u) => u.side === 0 && u.card === mine)).toBe(true);
+    // The unit may well fall in the fight, so what counts is that the phone saw it and ends up with exactly the server's match.
+    let seen = false; for (let k = 0; k < 120; k++) { g.tick(); g.read('a'); g.phones.a.advance(0.033, () => {}); seen ||= g.phones.a.seat.units.some((u) => u.side === 0 && u.card === mine); }
+    for (let k = 0; k < 40; k++) g.phones.a.advance(0.033, () => {}); expect(g.phones.a.broken).toBe(false); expect(g.phones.a.checked).toBeGreaterThan(2); expect(seen).toBe(true);
+    expect(g.phones.a.seat.tick).toBeGreaterThan(g.room.match.tick - 10); while (g.phones.a.seat.tick < g.room.match.tick && !g.end) { g.tick(1); g.read('a'); g.phones.a.advance(0.033, () => {}); } expect(fingerprint(g.phones.a.seat)).toBe(fingerprint(g.room.match));
   });
   it('a player who stays away loses, and if both leave it does not count', () => {
     const g = started(); g.room.presence('b', false, g.now); for (let k = 0; k < 1300 && !g.end; k++) g.tick(); expect(g.end).toEqual({ winner: 0, reason: 'left' });
