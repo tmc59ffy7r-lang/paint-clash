@@ -1,42 +1,51 @@
-import { CARDS, CONFIG, RULES, type CardId, type Difficulty } from '../data';
-import { INK, type Palette } from '../render/pen';
-import { restAnim } from '../render3/anim';
-import { t } from '../text';
-import { button, drawPortrait, h, ICON, kit, liveCanvas, palettes, svg, feedback } from './dom';
+import { CARD_IDS, CARDS, RULES, type CardId, type Difficulty } from '../data';
 import { net } from '../net/client';
+import { restAnim } from '../render3/anim';
+import { photoStand } from '../render3/portrait';
+import { t } from '../text';
+import { button, drawPortrait, feedback, h, ICON, kit, liveCanvas, modal, palettes, portrait, svg } from './dom';
+import { chestPicture } from './chestArt';
 import { canInstall, install } from './install';
 import { friendBattle, searchGlobal } from './online';
-import { persist, save, type Save } from './save';
+import { persist, save } from './save';
 
-/** Two-color painted wordmark, drawn from the configurable game name. */
-function logo(): HTMLElement {
-  const words = CONFIG.gameName.split(' '), [a, b] = palettes(), w = h('h1', 'logo'); w.setAttribute('aria-label', CONFIG.gameName);
-  words.forEach((word, i) => { const s = h('span', `w${i % 2}`); s.style.setProperty('--c', (i % 2 ? b : a).base); s.style.setProperty('--d', (i % 2 ? b : a).deep); [...word].forEach((ch, k) => { const l = h('i', '', ch); l.style.setProperty('--r', `${((k * 37 + i * 11) % 9) - 4}deg`); l.style.setProperty('--y', `${((k * 23) % 5) - 2}px`); s.append(l); }); w.append(s); });
-  return w;
-}
-function heroes(): HTMLElement {
-  const W = Math.min(430, innerWidth), H = Math.max(96, Math.min(300, innerHeight * (innerHeight < 700 ? 0.22 : 0.32))), units = save.deck.filter((c) => CARDS[c].kind !== 'spell'), l = units[0] ?? 'bristle', foe: CardId = units.includes('needle') ? 'needle' : units[1] ?? 'needle';
-  const blob = (g: CanvasRenderingContext2D, x: number, y: number, r: number, p: Palette, time: number) => { g.beginPath(); for (let i = 0; i <= 90; i++) { const q = (i / 90) * Math.PI * 2, k = r * (1 + 0.1 * Math.sin(q * 5 + time * 0.8) + 0.07 * Math.sin(q * 3 - time)); const px = x + Math.cos(q) * k * 1.25, py = y + Math.sin(q) * k * 0.62; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); g.lineWidth = r * 0.07; g.strokeStyle = INK; g.stroke(); g.fillStyle = p.floor; g.fill(); g.save(); g.clip(); g.fillStyle = p.floorDeep; g.globalAlpha = 0.45; g.beginPath(); g.ellipse(x, y + r * 0.7, r * 1.4, r * 0.45, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.globalAlpha = 0.5; g.beginPath(); g.ellipse(x - r * 0.55, y - r * 0.38, r * 0.3, r * 0.06, -0.25, 0, 7); g.fill(); g.restore(); };
-  return liveCanvas(W, H, (g, w, ht, time) => {
-    const [p0, p1] = palettes(), r = ht * 0.42; blob(g, w * 0.71, ht * 0.66, r, p1, time + 3); blob(g, w * 0.29, ht * 0.68, r, p0, time);
-    const act = (off: number, dur: number) => { const a = restAnim(); a.t = time + off; const c = (time + off) % 4.4; if (c < dur) a.wind = c / dur; else if (c < dur + 0.65) a.rel = (c - dur) / 0.65; return a; };
-    const S = ht * 1.08, at = (card: CardId, x: number, y: number, a: ReturnType<typeof act>, pal: Palette, flip: boolean) => { const c = scratch(S), q = c.getContext('2d')!; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); drawPortrait(q, card, c.width, c.height, a, pal, flip, 0.68); g.drawImage(c, x - c.width / 2, y - c.height * 0.9); };
-    at(foe, w * 0.71, ht * 0.8, act(1.7, foe === 'needle' ? 0.8 : 0.45), p1, true); at(l, w * 0.29, ht * 0.8, act(0, 0.45), p0, false);
-  });
-}
-let sc: HTMLCanvasElement | null = null;
-const scratch = (s: number) => { const n = Math.ceil(s); if (!sc || sc.width !== n) { sc = document.createElement('canvas'); sc.width = sc.height = n; } return sc; };
+export interface HomeActions { refresh(): void; play(): void; how(): void; settings(): void; go(tab: 'shop' | 'cards' | 'friends' | 'profile'): void }
+const units = (): CardId[] => save.deck.filter((c) => CARDS[c].kind !== 'spell');
 
-export function battleTab(refresh: () => void, play: () => void, how: () => void): HTMLElement {
-  const seg = h('div', 'seg', ...(['easy', 'normal', 'hard'] as Difficulty[]).map((d) => button(save.difficulty === d ? 'on' : '', () => { save.difficulty = d; persist(); refresh(); }, kit(({ easy: 'i-brush', normal: 'i-roller', hard: 'i-spray' } as const)[d]), t(`battle.difficulty.${d}`))));
-  const ready = save.deck.length === RULES.deck.size;
-  // Three ways to play. The big button starts the chosen one.
-  const online = net.state === 'on', mode: Save['mode'] = net.possible ? save.mode : 'bot', icon = { global: ICON.globe, friend: ICON.friends, bot: ICON.bot };
-  const modes = h('div', 'modes', ...(['global', 'friend', 'bot'] as const).map((k) => { const b = button(`mode${mode === k ? ' on' : ''}${k !== 'bot' && !online ? ' nonet' : ''}`, () => { save.mode = k; persist(); feedback.play('tap'); if (k !== 'bot') net.wake(); refresh(); }, svg(icon[k]), h('b', '', t(`modes.${k}.name`))); b.setAttribute('aria-pressed', String(mode === k)); return b; }));
-  const info = mode === 'bot' ? h('div', 'minfo', seg, h('p', 'hint', t(`battle.difficultyHint.${save.difficulty}`))) : h('div', 'minfo', h('p', 'mline', online ? t(`modes.${mode}.hint`) : t(net.possible && net.state === 'connecting' ? 'modes.connecting' : 'modes.offline')), h('p', 'hint', online && net.me ? (mode === 'global' ? t('modes.rating', { n: net.me.rating }) : t('online.level')) : t('friends.offlineText')));
-  const can = ready && (mode === 'bot' || online || (mode === 'global' && net.possible)), start = () => { if (!can) return; feedback.unlock(); if (mode === 'global') searchGlobal(); else if (mode === 'friend') friendBattle(); else play(); };
-  return h('div', 'page home', logo(), h('div', 'heroes', kit('splat-you', 'hs a'), kit('splat-foe', 'hs b'), heroes(), kit('vs', 'hvs')),
-    // The one thing to do here: right under the two fighters, bigger and brighter than anything else.
-    h('div', `bigplay${can ? '' : ' off'}`, h('i', 'bglow'), button(`btn play${can ? '' : ' off'}`, start, h('i', 'bshine'), kit('i-swords', 'bico'), h('span', 'btxt', h('b', '', t('modes.battle')), h('small', '', mode === 'bot' ? t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }) : t(`modes.${mode}.go`))), kit('i-swords', 'bico r'))),
-    h('div', 'versus', h('p', 'opp', t('modes.title'), button('howto', how, kit('i-play'), t('battle.how'))), modes, info), canInstall() ? button('btn mini plain getapp', () => void install(), kit('i-bucket'), t('install.button')) : null);
+/** The battlefield in small, always moving. Drawn at up to 30 pictures a second, and only while it can be seen. */
+function stand(): HTMLElement {
+  const c = h('canvas', 'stand'), px = Math.min(880, Math.round(Math.min(430, innerWidth) * 0.8 * Math.min(2, devicePixelRatio || 1))), g = c.getContext('2d')!, l = units(), you = l[0] ?? 'bristle', foe: CardId = l.includes('needle') && you !== 'needle' ? 'needle' : l[1] ?? 'needle', t0 = performance.now(); c.width = c.height = px; c.setAttribute('aria-hidden', 'true');
+  let seen = false, last = -99; const draw = (now: number) => { last = now; const [a, b] = palettes(); photoStand(g, you, foe, a, b, save.reducedMotion ? 1.4 : (now - t0) / 1000); };
+  const loop = (now: number) => { if (!c.isConnected) { if (seen) return; } else { seen = true; if (now - last > 31 && !c.closest('[data-idle]') && (last < 0 || !save.reducedMotion)) draw(now); } requestAnimationFrame(loop); }; requestAnimationFrame(loop); return c;
+}
+
+/** Which battle the big button starts. */
+function chooseMode(a: HomeActions): void {
+  const row = (on: boolean, icon: HTMLElement, name: string, text: string, set: () => void) => { const b = button(`pick${on ? ' on' : ''}`, () => { set(); persist(); feedback.play('tap'); m.close(); a.refresh(); }, icon, h('div', '', h('b', '', name), h('small', '', text))); b.setAttribute('aria-pressed', String(on)); return b; };
+  const m = modal('small modepick', h('div', 'sheet', button('x', () => m.close(), svg(ICON.close)), h('h2', '', t('home.pick')),
+    row(save.mode !== 'bot', svg(ICON.globe), t('modes.global.name'), t('modes.global.hint'), () => { save.mode = 'global'; net.wake(); }),
+    ...(['easy', 'normal', 'hard'] as Difficulty[]).map((d) => row(save.mode === 'bot' && save.difficulty === d, kit(({ easy: 'i-brush', normal: 'i-roller', hard: 'i-spray' } as const)[d]), t('hud.bot', { level: t(`battle.difficulty.${d}`) }), t(`battle.difficultyHint.${d}`), () => { save.mode = 'bot'; save.difficulty = d; }))));
+  m.root.addEventListener('click', (e) => { if (e.target === m.root) m.close(); });
+}
+
+/** The home screen. Everything fits on one screen, so it never scrolls: who you are, the battlefield, and the way into a battle. */
+export function battleTab(a: HomeActions): HTMLElement {
+  const full = save.deck.length === RULES.deck.size, on = net.state === 'on', bot = save.mode === 'bot' || !net.possible, can = full && (bot || on || net.possible), lead = units()[0] ?? 'bristle';
+  const start = () => { if (!can) return; feedback.unlock(); if (bot) a.play(); else searchGlobal(); };
+  const hero = liveCanvas(118, 118, (g, w, ht, time) => { const q = restAnim(); q.t = time; const c = time % 5; if (c < 0.5) q.wind = c / 0.5; else if (c < 1.15) q.rel = (c - 0.5) / 0.65; drawPortrait(g, lead, w, ht, q, palettes()[0], false, 0.88); });
+  const tile = (cls: string, icon: HTMLElement, label: string, go: () => void) => { const b = button(`tile ${cls}`, go, icon); b.setAttribute('aria-label', label); return b; };
+  const side = (cls: string, icon: HTMLElement, label: string, go: () => void, n = 0) => button(`hbtn ${cls}`, go, h('span', 'disc', icon), h('small', '', label), n ? h('i', 'dotn', String(n)) : null);
+  const prize = save.prizes[0], owned = save.owned.length, all = CARD_IDS.length;
+  const deck = button('deckbtn', () => a.go('cards'), h('span', 'fan', ...[2, 1, 0].map((i) => { const c = save.deck[i]; const e = h('span', `mini3 m${i}`, c && i === 0 ? portrait(c, 44, 44) : null); return e; })), h('small', '', t('home.deck')), h('i', `deckn${full ? '' : ' bad'}`, String(save.deck.length)));
+  const name = net.me?.name ?? t('hud.you');
+  return h('div', 'page home',
+    h('div', 'hhead', button('hbanner', () => a.go('profile'), h('span', 'flag'), hero, h('span', 'bname', h('b', '', name))),
+      h('div', 'tiles', tile('', svg(ICON.friends), t('home.addFriend'), () => a.go('friends')), tile('howto', kit('i-play'), t('battle.how'), a.how), tile('gear', kit('i-gear'), t('settings.title'), a.settings))),
+    h('div', 'hmid', h('div', 'glow'), stand(),
+      h('div', 'coll0', h('span', '', t('home.collection', { n: owned, m: all })), h('i', '', (() => { const f = h('b'); f.style.width = `${(owned / all) * 100}%`; return f; })())),
+      h('div', 'hsides', side('hchest', chestPicture(prize?.tier ?? 'common', 62).el, t('home.chest'), () => a.go('shop'), save.prizes.length), side('', kit('i-blot-orange'), t('home.daily'), () => a.go('shop')), canInstall() ? side('getapp', kit('i-bucket'), t('home.install'), () => void install()) : null)),
+    button(`hmode${!bot && !on ? ' nonet' : ''}`, () => chooseMode(a), h('span', 'hmh', svg(bot ? ICON.bot : ICON.globe), h('b', '', t(bot ? 'modes.bot.name' : 'modes.global.name')), h('em', '', t('home.change'))), h('span', 'hmt', !full ? t('modes.needDeck') : bot ? t(`battle.difficultyHint.${save.difficulty}`) : on ? t('modes.global.hint') : t(net.state === 'connecting' ? 'modes.connecting' : 'modes.offlineBot'))),
+    h('div', 'hrow', deck,
+      h('div', `bigplay${can ? '' : ' off'}`, h('i', 'bglow'), button(`btn play${can ? '' : ' off'}`, start, h('i', 'bshine'), h('span', 'btxt', h('b', '', t('modes.battle')), h('small', '', bot ? t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }) : t('modes.global.go'))))),
+      button('friendbtn', () => friendBattle(), svg(ICON.friends), h('small', '', t('home.friend')))));
 }

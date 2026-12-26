@@ -5,7 +5,8 @@
     "shop": "Shop",
     "battle": "Battle",
     "cards": "Cards",
-    "friends": "Friends"
+    "friends": "Friends",
+    "profile": "Profile"
   },
   "battle": {
     "play": "Battle",
@@ -753,7 +754,7 @@
     "title": "Choose a battle",
     "global": {
       "name": "Online",
-      "hint": "Real players. A bot steps in if nobody is around",
+      "hint": "Fight a real player",
       "go": "Find opponent"
     },
     "friend": {
@@ -770,7 +771,8 @@
     "offline": "Not connected",
     "connecting": "Connecting...",
     "needDeck": "Your deck needs 8 cards",
-    "battle": "Battle"
+    "battle": "Battle",
+    "offlineBot": "Not connected. A bot steps in"
   },
   "online": {
     "searching": "Finding an opponent",
@@ -836,14 +838,14 @@
     "share": "Share",
     "qr": "My QR code",
     "scan": "Scan a code",
-    "whatsapp": "Invite friends on WhatsApp",
+    "whatsapp": "Invite on WhatsApp",
     "add": "Add a friend",
-    "addHint": "Friend code",
-    "send": "Send",
+    "addHint": "Paste a link or code",
+    "send": "Add",
     "incoming": "Friend requests",
-    "outgoing": "Waiting for an answer",
+    "outgoing": "Waiting",
     "list": "Your friends",
-    "none": "No friends yet. Share your code or send an invitation.",
+    "none": "No friends yet. Send a WhatsApp invitation or let a friend scan your code.",
     "accept": "Accept",
     "decline": "Decline",
     "withdraw": "Cancel request",
@@ -858,7 +860,7 @@
       "battle": "In a battle",
       "offline": "Offline"
     },
-    "qrHint": "A friend scans this with their camera to add you.",
+    "qrHint": "Your friend scans this and you are both added.",
     "newLink": "Make a new link",
     "newLinkAsk": "Old codes and links stop working. Continue?",
     "lanHint": "This link works on your Wi-Fi only.",
@@ -866,16 +868,16 @@
     "scanPhoto": "Take a photo of the code",
     "scanFail": "No code found in the picture. Try closer.",
     "scanOther": "That's not a Paint Clash code",
-    "noCamera": "Live camera needs a secure (https) address. A photo works too.",
+    "noCamera": "No camera access. Allow the camera for this page, or take a photo of the code.",
     "invited": "{name} invites you to connect",
-    "invitedText": "Send a friend request to {name}?",
+    "invitedText": "Add {name} as a friend? Then you can battle each other.",
     "ask": "Send request",
     "later": "Not now",
     "isFriend": "You and {name} are already friends.",
     "isSent": "Your request to {name} is waiting for an answer.",
     "isMe": "This is your own invitation. Send it to a friend!",
     "acceptNow": "{name} already asked you. Accept?",
-    "message": "Hey! I'm playing {game}. Join me and let's battle! Click here to connect: {link}",
+    "message": "Hey! I'm playing {game}. Tap to add me as a friend and let's battle! {link}",
     "battleMessage": "I challenge you to a {game} battle! Tap to fight me: {link}",
     "challengeFrom": "{name} challenges you!",
     "fight": "Fight!",
@@ -901,10 +903,22 @@
     "joinText": "Private battle. Your own deck, equal card levels.",
     "joinWait": "{name} isn't ready yet. Try again in a moment.",
     "join": "Join battle",
-    "newBattleLink": "Create battle link"
+    "newBattleLink": "Create battle link",
+    "qrTap": "Tap to enlarge",
+    "copyLink": "Copy link",
+    "linkOn": "Connected",
+    "linkOff": "Offline. Tap to retry",
+    "addYes": "Add friend",
+    "playNow": "Challenge {name} now?",
+    "almost": "Almost there!",
+    "almostText": "{name}'s game is closed right now. You become friends as soon as both games are open.",
+    "soon": "Joins when their game opens",
+    "inApp": "Is the game already on your home screen? Then add friends there: copy this, open the app, go to Friends and paste.",
+    "inAppCopy": "Copy invitation",
+    "battleNoFriends": "You have no friends here yet."
   },
   "profile": {
-    "title": "Your profile",
+    "title": "Profile",
     "name": "Name",
     "save": "Save",
     "record": "Online record",
@@ -922,7 +936,12 @@
       "win": "Win",
       "lose": "Loss",
       "draw": "Draw"
-    }
+    },
+    "saved": "Saved",
+    "wins": "Wins",
+    "losses": "Losses",
+    "draws": "Draws",
+    "all": "All battles"
   },
   "install": {
     "button": "Install the app",
@@ -984,5 +1003,17 @@
       "global": "Ranked battle",
       "friend": "Friendly battle"
     }
+  },
+  "home": {
+    "chest": "Chest",
+    "daily": "Daily",
+    "install": "Install",
+    "friend": "Friend battle",
+    "deck": "Deck",
+    "change": "Change",
+    "collection": "Characters {n}/{m}",
+    "pick": "Choose a battle",
+    "addFriend": "Add a friend",
+    "rating": "Rating"
   }
 }

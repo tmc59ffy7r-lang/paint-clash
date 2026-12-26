@@ -13,12 +13,19 @@ export function startInstall(): void {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e as AskEvent; tell(); });
   window.addEventListener('appinstalled', () => { installed = true; ask = null; tell(); });
   // The service worker keeps a copy of the game on the phone, so it opens without a connection. Only on https or this computer.
-  if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => { /* the game works without it */ });
+  if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('./sw.js').then((r) => {
+    // A phone can keep the game open for days. Look for a new version on every return, and start it at a moment when nothing is going on.
+    let ready = false; r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) ready = true; }); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (ready && !document.querySelector('.battle, .modal, input:focus')) location.reload(); else void r.update().catch(() => {}); });
+  }).catch(() => { /* the game works without it */ });
 }
 const ios = (): boolean => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const running = (): boolean => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true;
 /** Worth offering: not inside the installed app already, and not a copy shown inside another page. */
 export const canInstall = (): boolean => import.meta.env.MODE !== 'single' && !installed && !running() && window === window.top;
+
+/** An iPhone browser tab: the app on the home screen, if there is one, has its own storage. */
+export const splitApp = (): boolean => ios() && canInstall();
 
 const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="#1f7bf2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 6.500L12 2.500l4 4M7 10H5v11h14V10h-2"/></svg>';
 const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="#2b1b3d" stroke-width="2.200" stroke-linecap="round"><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';

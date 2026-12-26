@@ -11,7 +11,7 @@ import { flipResult } from './session';
 type Body = Record<string, unknown>;
 type Player = PublicPlayer & { id: string };
 /** Everything this phone remembers. "token" proves to the address book that the friend code is ours. */
-interface Saved { code: string; token: string; name: string; rating: number; wins: number; losses: number; draws: number; invite: string; friends: PublicPlayer[]; incoming: PublicPlayer[]; outgoing: PublicPlayer[]; history: HistoryRow[]; room: { token: string; deck: CardId[]; until: number } | null }
+interface Saved { code: string; token: string; name: string; rating: number; wins: number; losses: number; draws: number; invite: string; friends: PublicPlayer[]; incoming: PublicPlayer[]; outgoing: PublicPlayer[]; history: HistoryRow[]; /** Invitations this player accepted while the sender's game was closed: code to token. */ owed: Record<string, string>; room: { token: string; deck: CardId[]; until: number } | null }
 export interface Memory { get(): string | null; set(v: string): void }
 const KEY = CONFIG.saveKey + '-phone';
 const storage: Memory = { get: () => { try { return localStorage.getItem(KEY); } catch { return null; } }, set: (v) => { try { localStorage.setItem(KEY, v); } catch { /* private mode: forgotten after this visit */ } } };
@@ -57,7 +57,7 @@ export class PhoneNet extends NetBase {
     super(); this.url = address; this.s = this.load(); this.me = this.mine(); if (possible) setInterval(() => this.tick(), 500);
   }
   private load(): Saved {
-    const code = random(8, LETTERS), blank: Saved = { code, token: secret(24), name: `Player ${code.slice(0, 4)}`, rating: 1000, wins: 0, losses: 0, draws: 0, invite: code + secret(22), friends: [], incoming: [], outgoing: [], history: [], room: null };
+    const code = random(8, LETTERS), blank: Saved = { code, token: secret(24), name: `Player ${code.slice(0, 4)}`, rating: 1000, wins: 0, losses: 0, draws: 0, invite: code + secret(22), friends: [], incoming: [], outgoing: [], history: [], owed: {}, room: null };
     try { const o = JSON.parse(this.memory.get() ?? 'null'); if (o && typeof o.code === 'string' && typeof o.token === 'string') return { ...blank, ...o }; } catch { /* unreadable: start fresh */ }
     this.memory.set(JSON.stringify(blank)); return blank;
   }
@@ -123,7 +123,7 @@ export class PhoneNet extends NetBase {
   private isFriend(code: string): boolean { return this.s.friends.some((p) => p.code === code); }
   private relation(code: string): Relation { return code === this.s.code ? 'me' : this.isFriend(code) ? 'friends' : this.s.outgoing.some((p) => p.code === code) ? 'sent' : this.s.incoming.some((p) => p.code === code) ? 'received' : 'none'; }
   private drop(list: 'friends' | 'incoming' | 'outgoing', code: string): boolean { const n = this.s[list].length; this.s[list] = this.s[list].filter((p) => p.code !== code); if (this.s[list].length === n) return false; this.store(); return true; }
-  private befriend(p: PublicPlayer): void { this.drop('incoming', p.code); this.drop('outgoing', p.code); if (!this.isFriend(p.code)) this.s.friends.push(open(p)); this.store(); this.push({ t: 'social' }); }
+  private befriend(p: PublicPlayer): void { delete this.s.owed[p.code]; this.drop('incoming', p.code); this.drop('outgoing', p.code); if (!this.isFriend(p.code)) this.s.friends.push(open(p)); this.store(); this.push({ t: 'social' }); }
   private roomOpen(token: unknown): Saved['room'] { const r = this.s.room; return r && r.token === token && r.until > Date.now() ? r : null; }
   private answer(w: Wire, t: string, b: Body): unknown {
     if (t === 'hi') { if (b.v !== PROTOCOL) return no('version'); this.greet(w, b); return { player: this.card, now: this.presence }; } if (!w.met) return no('auth'); const from = w.player, now = Date.now(), p = this.now;
@@ -132,12 +132,14 @@ export class PhoneNet extends NetBase {
       case 'peek': if (b.invite !== undefined && b.invite !== this.s.invite) return no('expired'); return null;
       case 'peekRoom': if (!this.roomOpen(b.token)) return no('expired'); return !p;
       case 'ask': {
-        if (b.invite !== undefined && b.invite !== this.s.invite) return no('expired'); if (this.isFriend(w.code)) return 'friends'; if (this.drop('outgoing', w.code)) { this.befriend(from); this.push({ t: 'notice', kind: 'accepted', from }); return 'friends'; }
+        if (b.invite !== undefined && b.invite !== this.s.invite) return no('expired'); if (this.isFriend(w.code)) return 'friends'; if (b.invite !== undefined && this.s.friends.length >= MAX) return no('full');
+        // Whoever made the link or showed the code wants this friend; the other one has just agreed.
+        if (b.invite !== undefined || this.drop('outgoing', w.code)) { this.befriend(from); this.push({ t: 'notice', kind: 'accepted', from }); return 'friends'; }
         if (this.s.incoming.some((q) => q.code === w.code)) return no('already'); if (this.s.incoming.length >= MAX || this.s.friends.length >= MAX) return no('full'); this.s.incoming.push(from); this.store(); this.push({ t: 'social' }); this.push({ t: 'notice', kind: 'request', from }); return 'sent';
       }
       // Only somebody I asked can say yes.
       case 'accepted': if (this.drop('outgoing', w.code)) { this.befriend(from); this.push({ t: 'notice', kind: 'accepted', from }); } else if (!this.isFriend(w.code)) return no('expired'); return null;
-      case 'over': this.drop('friends', w.code); this.drop('incoming', w.code); this.drop('outgoing', w.code); this.push({ t: 'social' }); return null;
+      case 'over': delete this.s.owed[w.code]; this.drop('friends', w.code); this.drop('incoming', w.code); this.drop('outgoing', w.code); this.push({ t: 'social' }); return null;
       case 'challenge': if (!this.isFriend(w.code)) return no('notFriends'); if (p) return no('busy'); this.askedBy.set(w.code, now + ONLINE.challengeSec * 1000); this.push({ t: 'challenge', from }); return null;
       case 'unchallenge': if (this.askedBy.delete(w.code)) this.push({ t: 'challengeOff', code: w.code, why: 'cancelled' }); return null;
       case 'answer': { const c = this.asked; if (!c || c.to !== w.code || c.until < now) return no('expired'); if (!b.yes) { this.asked = null; this.push({ t: 'challengeOff', code: w.code, why: 'declined' }); return null; } const deck = deckOf(b.deck); if (p) return no('busy'); this.host('friend', w, c.deck, deck); return null; }
@@ -192,7 +194,7 @@ export class PhoneNet extends NetBase {
     const st = this.meetingStation; this.meetingStation = null; if (st) setTimeout(() => st.close(), 4000);
     if (this.state !== 'on') { if (this.station) this.set('on', { me: this.me!, url: this.url, google: false, match: null, foeAway: false }); else this.connect(); }
   }
-  private meetingStation: Station | null = null;
+  private meetingStation: Station | null = null; private paid = 0;
 
   /** Twice a second: signs of life, silence, old invitations, friends who may have come online. */
   private tick(): void {
@@ -210,7 +212,8 @@ export class PhoneNet extends NetBase {
     }
     if (this.asked && this.asked.until < now) { const a = this.asked; this.asked = null; this.push({ t: 'challengeOff', code: a.to, why: 'expired' }); this.wire(a.to)?.ask('unchallenge').catch(() => {}); }
     for (const [c, until] of this.askedBy) if (until < now) { this.askedBy.delete(c); this.push({ t: 'challengeOff', code: c, why: 'expired' }); }
-    if (!p && !this.hiddenAt && this.state === 'on' && now - this.polled > 45000) { this.polled = now; for (const q of [...this.s.friends, ...this.s.outgoing]) void this.sync(q.code); }
+    if (!p && !this.hiddenAt && this.state === 'on' && now - this.polled > 45000) { this.polled = now; for (const q of [...this.s.friends, ...this.s.outgoing]) if (!this.s.owed[q.code]) void this.sync(q.code); }
+    if (!p && !this.hiddenAt && this.state === 'on' && now - this.paid > 8000) { this.paid = now; for (const c of Object.keys(this.s.owed)) void this.settle(c); }
   }
   /** The guest's line broke: call the host again until the battle goes on or time is up. */
   private async comeBack(p: Playing): Promise<void> {
@@ -218,6 +221,12 @@ export class PhoneNet extends NetBase {
     try { if (!this.station) { this.connect(); throw new NetError('net'); } const w = await this.call(address(p.foe.code), 6500), start = await w.ask<MatchStart | null>('resume', { match: p.id }); if (this.now !== p) return; p.unreachable = false; if (!start) { setTimeout(() => { if (this.now === p) this.finish({ winner: null, takeover: false, towers: [0, 0], overtime: false, share: 0.5, time: 0 }, 'void'); }, 800); p.wire = w; return; }
       p.wire = w; p.quiet = 0; p.asleep = false; this.set('on', { me: this.me!, url: this.url, google: false, match: { ...start, me: this.card, foe: p.foe }, foeAway: false });
     } catch (e) { p.unreachable = e instanceof NetError && e.code === 'offline'; await new Promise((r) => setTimeout(r, 1200)); } finally { p.calling = false; }
+  }
+  /** Delivers an accepted invitation as soon as the sender's game is open. */
+  private async settle(code: string): Promise<'friends' | 'later'> {
+    const invite = this.s.owed[code]; if (!invite) return 'friends';
+    try { const w = await this.reach(code); await w.ask('ask', { invite }); if (!this.s.owed[code]) return 'friends'; this.befriend(w.player); this.push({ t: 'notice', kind: 'accepted', from: w.player }); return 'friends'; }
+    catch (e) { if (!(e instanceof NetError)) throw e; if (e.code === 'expired' || e.code === 'full') { delete this.s.owed[code]; this.drop('outgoing', code); this.push({ t: 'social' }); throw e; } return 'later'; }
   }
   /** Says hello to a friend, and settles requests that were answered while this phone was away. */
   private async sync(code: string): Promise<void> {
@@ -250,14 +259,22 @@ export class PhoneNet extends NetBase {
     switch (t) {
       case 'me': return this.me; case 'history': return s.history; case 'newInvite': s.invite = s.code + secret(22); this.store(); return this.me;
       case 'rename': s.name = cleanName(m.name); this.store(); this.tellAll(); return this.me;
-      case 'social': return { friends: s.friends.map((f): Friend => { const w = this.wire(f.code); return { ...f, presence: w ? w.presence : 'offline' }; }), incoming: s.incoming.slice(), outgoing: s.outgoing.slice() } satisfies Social;
+      case 'social': return { friends: s.friends.map((f): Friend => { const w = this.wire(f.code); return { ...f, presence: w ? w.presence : 'offline' }; }), incoming: s.incoming.slice(), outgoing: s.outgoing.map((q) => (s.owed[q.code] ? { ...q, sure: true } : { ...q })) } satisfies Social;
+      // What an invitation says by itself, without calling anybody.
+      case 'known': { const c = cleanCode(String(m.invite).slice(0, 8)); if (c.length !== 8) return no('expired'); return { player: this.wire(c)?.player ?? s.friends.find((f) => f.code === c) ?? clean(c, { name: m.name }), relation: this.relation(c) }; }
+      // The invitation is the sender's yes, this is ours. If their game is closed, the friendship starts when it opens.
+      case 'befriend': {
+        const c = target(); if (c === s.code) return no('self'); const who = this.wire(c)?.player ?? clean(c, { name: m.name }); if (this.isFriend(c)) return { state: 'friends', player: who }; if (s.friends.length + Object.keys(s.owed).length >= MAX) return no('full');
+        s.owed[c] = String(m.invite); if (!s.outgoing.some((q) => q.code === c)) s.outgoing.push(who); this.store(); this.push({ t: 'social' }); this.paid = now;
+        const state = await Promise.race([this.settle(c), new Promise<'later'>((r) => setTimeout(() => r('later'), 7000))]); return { state, player: s.friends.find((f) => f.code === c) ?? who };
+      }
       case 'peek': { const c = target(); if (c === s.code) return { player: this.card, relation: 'me' }; const w = await this.reach(c); await w.ask('peek', { invite: m.invite }); return { player: w.player, relation: this.relation(c) }; }
       case 'ask': {
         const c = target(); if (c === s.code) return no('self'); if (this.isFriend(c) || this.relation(c) === 'sent') return no('already'); if (s.friends.length >= MAX) return no('full'); const w = await this.reach(c); if (this.relation(c) === 'received') { await w.ask('accepted'); this.befriend(w.player); return { state: 'friends', player: w.player }; }
         const r = await w.ask<string>('ask', { invite: m.invite }); if (r === 'friends') this.befriend(w.player); else { s.outgoing.push(open(w.player)); this.store(); this.push({ t: 'social' }); } return { state: r === 'friends' ? 'friends' : 'sent', player: w.player };
       }
       case 'accept': { const q = s.incoming.find((x) => x.code === code); if (!q) return no('expired'); this.befriend(q); tell('accepted'); return null; }
-      case 'decline': this.drop('incoming', code); tell('over'); return null; case 'withdraw': this.drop('outgoing', code); tell('over'); return null; case 'unfriend': this.drop('friends', code); tell('over'); return null;
+      case 'decline': this.drop('incoming', code); tell('over'); return null; case 'withdraw': delete s.owed[code]; this.drop('outgoing', code); tell('over'); return null; case 'unfriend': this.drop('friends', code); tell('over'); return null;
       case 'queue': { free(); const deck = deckOf(m.deck); this.halt(); const n = this.search; this.meeting = this.seek(deck, n).catch((e) => { if (!(e instanceof NetError)) console.error(e); }); return { online: 0, searching: 1 }; }
       // Somebody may have been found in this very moment.
       case 'unqueue': { if (this.lobby || this.now) { if (!this.now) this.halt(); return null; } const busy = this.meeting; await Promise.race([busy, new Promise((r) => setTimeout(r, 3500))]); if (!this.now) this.halt(); return null; }

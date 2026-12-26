@@ -9,7 +9,9 @@ export type Presence = 'online' | 'battle' | 'offline';
 export interface PublicPlayer { code: string; name: string; rating: number }
 export interface Me extends PublicPlayer { wins: number; losses: number; draws: number; invite: string; /** Tied to a Google account. */ google: boolean }
 export interface Friend extends PublicPlayer { presence: Presence }
-export interface Social { friends: Friend[]; incoming: PublicPlayer[]; outgoing: PublicPlayer[] }
+/** "sure": the other one already agreed by sending the invitation; the friendship starts when both games are open. */
+export interface Outgoing extends PublicPlayer { sure?: boolean }
+export interface Social { friends: Friend[]; incoming: PublicPlayer[]; outgoing: Outgoing[] }
 export type Relation = 'me' | 'friends' | 'sent' | 'received' | 'none';
 export type MatchKind = 'global' | 'friend';
 export type EndReason = 'time' | 'takeover' | 'surrender' | 'left' | 'void';

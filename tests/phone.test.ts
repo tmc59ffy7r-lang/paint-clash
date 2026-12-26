@@ -39,17 +39,29 @@ const same = (a: P, b: P) => { expect(a.session!.broken).toBe(false); expect(b.s
 
 describe('online battles without a server', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('BroadcastChannel', undefined); }); afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
-  const friends = async (w = world()) => { const a = phone(w, 'Anna'), b = phone(w, 'Ben'); await run(300); await quietly(a.net.ask('ask', { invite: b.net.me!.invite })); await run(200); await quietly(b.net.ask('accept', { code: a.code })); await run(500); return { w, a, b }; };
+  const friends = async (w = world()) => { const a = phone(w, 'Anna'), b = phone(w, 'Ben'); await run(300); expect(await quietly(a.net.ask<any>('befriend', { invite: b.net.me!.invite }))).toMatchObject({ state: 'friends', player: { name: 'Ben' } }); await run(500); return { w, a, b }; };
   const battle = async () => { const f = await friends(); await quietly(f.a.net.ask('challenge', { code: f.b.code, deck })); await run(100); expect(f.b.last('challenge').from.name).toBe('Anna'); await quietly(f.b.net.ask('answer', { code: f.a.code, yes: true, deck: other })); await run(6500); return f; };
 
   it('makes friends only when the other one agrees, and only with the right link', async () => {
     const w = world(), a = phone(w, 'Anna'), b = phone(w, 'Ben'); await run(300);
     await expect(quietly(a.net.ask('ask', { invite: b.code + 'x'.repeat(22) }))).rejects.toThrow('expired'); await expect(quietly(a.net.ask('ask', { code: 'ZZZZZZZZ' }))).rejects.toThrow('offline'); await expect(quietly(a.net.ask('challenge', { code: b.code, deck }))).rejects.toThrow('notFriends');
-    await quietly(a.net.ask('ask', { invite: b.net.me!.invite })); await run(200); let s: any = await quietly(b.net.ask('social')); expect(s.incoming.map((p: any) => p.name)).toEqual(['Anna']); expect(s.friends).toEqual([]);
+    await quietly(a.net.ask('ask', { code: b.code })); await run(200); let s: any = await quietly(b.net.ask('social')); expect(s.incoming.map((p: any) => p.name)).toEqual(['Anna']); expect(s.friends).toEqual([]);
     // Saying "accepted" without having been asked changes nothing.
     const c = phone(w, 'Cheat'); await run(300); const line = await quietly((c.net as any).reach(b.code)) as any; await expect(quietly(line.ask('accepted'))).rejects.toThrow('expired'); expect((await quietly(b.net.ask<any>('social'))).friends).toEqual([]);
     await quietly(b.net.ask('accept', { code: a.code })); await run(300); for (const p of [a, b]) { s = await quietly(p.net.ask('social')); expect(s.friends).toHaveLength(1); expect(s.friends[0].presence).toBe('online'); }
     await quietly(b.net.ask('unfriend', { code: a.code })); await run(300); expect((await quietly(a.net.ask<any>('social'))).friends).toEqual([]);
+  });
+  it('an invitation makes friends with one tap, even while the sender is away', async () => {
+    const w = world(), a = phone(w, 'Anna'), b = phone(w, 'Ben'); await run(300); const invite = a.net.me!.invite, list = async (p: P) => (await quietly(p.net.ask<any>('social'))); a.net.hidden(true); w.book.get(`paintclash-${a.code}`)!.dead = true;
+    expect(await quietly(b.net.ask<any>('known', { invite, name: 'Anna' }))).toMatchObject({ player: { name: 'Anna', code: a.code }, relation: 'none' });
+    expect(await quietly(b.net.ask<any>('befriend', { invite, name: 'Anna' }))).toMatchObject({ state: 'later', player: { name: 'Anna' } }); let s = await list(b); expect(s.friends).toEqual([]); expect(s.outgoing).toMatchObject([{ name: 'Anna', sure: true }]);
+    await run(20000); expect((await list(b)).outgoing).toHaveLength(1); w.book.get(`paintclash-${a.code}`)!.dead = false; a.net.hidden(false); await run(10000);
+    for (const [p, n] of [[a, 'Ben'], [b, 'Anna']] as const) { s = await list(p); expect(s.friends).toMatchObject([{ name: n, presence: 'online' }]); expect(s.outgoing).toEqual([]); expect(s.incoming).toEqual([]); expect(p.last('notice').from.name).toBe(n); }
+    await quietly(b.net.ask('challenge', { code: a.code, deck })); await run(100); expect(a.last('challenge').from.name).toBe('Ben');
+  });
+  it('an invitation that was replaced, or never existed, makes no friends', async () => {
+    const w = world(), a = phone(w, 'Anna'), b = phone(w, 'Ben'); await run(300); const old = a.net.me!.invite; await quietly(a.net.ask('newInvite')); await expect(quietly(b.net.ask('befriend', { invite: old }))).rejects.toThrow('expired'); await expect(quietly(b.net.ask('befriend', { invite: a.code + 'z'.repeat(22) }))).rejects.toThrow('expired');
+    await expect(quietly(a.net.ask('befriend', { invite: a.net.me!.invite }))).rejects.toThrow('self'); for (const p of [a, b]) { const s = await quietly(p.net.ask<any>('social')); expect([s.friends, s.incoming, s.outgoing]).toEqual([[], [], []]); }
   });
   it('plays a whole battle: both phones agree, one runs it, both keep score', async () => {
     const { a, b } = await battle(); expect((a.net as any).now.room).toBeTruthy(); expect((b.net as any).now.room).toBe(null); expect(b.session!.start.foe.name).toBe('Anna'); expect(new Set([a.session!.start.side, b.session!.start.side]).size).toBe(2);

@@ -18,6 +18,7 @@ import { versus } from './ui/versus';
 import { net } from './net/client';
 import { showResults } from './ui/results';
 import { canUpgrade, persist, resetSave, save } from './ui/save';
+import { profileTab } from './ui/profileTab';
 import { shopTab } from './ui/shopTab';
 import { applyKit } from './ui/kit';
 import { showIntro } from './ui/intro';
@@ -25,12 +26,12 @@ import { tutorialScript } from './ui/tutorial';
 import shop from './data/shop.json';
 
 const app = document.getElementById('app')!;
-type Tab = 'shop' | 'battle' | 'cards' | 'friends';
-const TABS: Tab[] = ['shop', 'battle', 'cards', 'friends'];
+type Tab = 'shop' | 'cards' | 'battle' | 'friends' | 'profile';
+const TABS: Tab[] = ['shop', 'cards', 'battle', 'friends', 'profile'];
 let tab: Tab = 'battle';
-const pages: Record<Tab, HTMLElement> = { shop: h('div', 'pane'), battle: h('div', 'pane'), cards: h('div', 'pane'), friends: h('div', 'pane') };
-const track = h('div', 'track', pages.shop, pages.battle, pages.cards, pages.friends), purse = h('div', 'purse'), nav = h('nav', 'nav');
-const shell = h('div', 'shell', h('header', 'top', purse, h('span', 'rec'), button('kbtn gear', () => settings(), kit('i-gear'))), h('div', 'view', track), nav);
+const pages: Record<Tab, HTMLElement> = { shop: h('div', 'pane'), cards: h('div', 'pane'), battle: h('div', 'pane'), friends: h('div', 'pane'), profile: h('div', 'pane') };
+const track = h('div', 'track', ...TABS.map((k) => pages[k])), purse = button('purse', () => go('shop')), rate = button('purse rate', () => go('profile')), nav = h('nav', 'nav');
+const shell = h('div', 'shell', h('header', 'top', purse, rate), h('div', 'view', track), nav);
 
 function applySettings(): void {
   applyKit(); feedback.volumes(save.music, save.sfx); feedback.vibration = save.vibration; document.body.classList.toggle('calm', save.reducedMotion);
@@ -38,17 +39,17 @@ function applySettings(): void {
 }
 function refresh(): void {
   const keep = Object.fromEntries(TABS.map((k) => [k, pages[k].firstElementChild?.scrollTop ?? 0]));
-  pages.shop.replaceChildren(shopTab(refresh)); pages.battle.replaceChildren(battleTab(refresh, () => play(), howToPlay)); pages.cards.replaceChildren(cardsTab(refresh)); drawFriends();
+  pages.shop.replaceChildren(shopTab(refresh)); pages.battle.replaceChildren(battleTab({ refresh, play: () => play(), how: howToPlay, settings, go })); pages.cards.replaceChildren(cardsTab(refresh)); drawFriends();
   for (const k of TABS) pages[k].firstElementChild!.scrollTop = keep[k];
-  purse.replaceChildren(coins(save.coins)); shell.querySelector('.rec')!.textContent = save.wins + save.losses ? t('battle.record', { w: save.wins, l: save.losses }) : '';
+  purse.replaceChildren(coins(save.coins), h('i', 'plus', '+')); purse.setAttribute('aria-label', t('tabs.shop')); rate.replaceChildren(svg(ICON.trophy), h('b', '', String(net.me?.rating ?? 1000))); rate.setAttribute('aria-label', t('home.rating'));
   go(tab);
 }
-function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; pages.friends.replaceChildren(friendsTab(refresh)); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.lastElementChild?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); }
+function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; if (!pages.profile.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') pages.profile.replaceChildren(profileTab(refresh, settings, howToPlay)); pages.friends.replaceChildren(friendsTab()); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.children[TABS.indexOf('friends')]?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); }
 function go(next: Tab): void {
   tab = next; const i = TABS.indexOf(tab); track.style.transform = `translateX(${(-i * 100) / TABS.length}%)`;
   [...nav.children].forEach((c, k) => { c.classList.toggle('on', k === i); }); TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); });
 }
-for (const k of TABS) nav.append(button('tab', () => go(k), kit(({ shop: 'i-bucket', battle: 'i-swords', cards: 'i-brush2', friends: 'i-chat' } as const)[k]), h('span', '', t(`tabs.${k}`))));
+for (const k of TABS) nav.append(button('tab', () => go(k), k === 'profile' ? svg(ICON.me, 'kit') : kit(({ shop: 'i-bucket', battle: 'i-swords', cards: 'i-brush2', friends: 'i-chat' } as const)[k]), h('span', '', t(`tabs.${k}`))));
 // Swipe between tabs.
 { let x0 = 0, y0 = 0, on = false; track.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; on = true; });
   window.addEventListener('pointerup', (e) => { if (!on) return; on = false; const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) { const i = TABS.indexOf(tab) + (dx < 0 ? 1 : -1); if (TABS[i]) go(TABS[i]); } });
@@ -86,7 +87,7 @@ async function boot(): Promise<void> {
   document.body.append(h('div', 'turn', t('install.turn'))); startInstall(); app.append(shell); refresh(); installChanged.add(() => { if (!app.querySelector('.battle')) refresh(); });
   social.changed.add(drawFriends);
   startNet({
-    refresh: () => { if (!app.querySelector('.battle')) refresh(); }, hold: (on) => current?.hold(on), bot: () => play(searchGlobal),
+    refresh: () => { if (!app.querySelector('.battle')) refresh(); }, hold: (on) => current?.hold(on), bot: () => play(searchGlobal), friends: () => go('friends'),
     play: (game) => {
       current?.abandon(); app.querySelectorAll('.modal.intro').forEach((e) => e.remove()); const kind = game.session.start.kind;
       const s = current = new BattleScreen('normal', (end) => { if (!end) { show(null); return; } showResults(end, () => { show(null); if (kind === 'global') searchGlobal(); else go('friends'); }, () => show(null)); }, undefined, game);

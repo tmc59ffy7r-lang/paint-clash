@@ -9,19 +9,21 @@ import { type Back } from './google';
 import { button, drawPortrait, feedback, h, ICON, kit, liveCanvas, modal, palettes, svg, toast } from './dom';
 import { save } from './save';
 import { versus } from './versus';
-import { copy, isLocal, linkFor, type Link, whatsappButton } from './share';
+import { splitApp } from './install';
+import { copy, isLocal, linkFor, linkRaw, type Link, whatsappButton } from './share';
 
 export const errorText = (e: unknown): string => t(`online.err.${e instanceof NetError ? e.code : 'bad'}`);
 export const fail = (e: unknown): void => { if (!(e instanceof NetError)) console.error(e); feedback.play('deny'); toast(errorText(e)); };
 /** Small round badge with the first letter of a name. */
 export const face = (p: { name: string; code: string }): HTMLElement => { const f = h('span', 'face0', [...p.name][0]?.toUpperCase() ?? '?'); f.style.setProperty('--h', String([...p.code].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360)); return f; };
+export const pretty = (c: string) => `${c.slice(0, 4)}-${c.slice(4)}`;
 export const playerLine = (p: PublicPlayer, ...more: (Node | null)[]): HTMLElement => h('div', 'pline', face(p), h('div', 'pwho', h('b', '', p.name), h('small', '', t('modes.rating', { n: p.rating }))), ...more);
 
 /** Friends and requests, refreshed whenever the server says something changed. */
 export const social: Social & { changed: Set<() => void> } = { friends: [], incoming: [], outgoing: [], changed: new Set() };
 export async function loadSocial(): Promise<void> { try { Object.assign(social, await net.ask<Social>('social')); } catch (e) { if (!(e instanceof NetError)) throw e; } for (const f of social.changed) f(); }
 
-interface Host { play(game: OnlineGame): void; /** Nobody was found: a battle against a bot, said openly. */ bot(): void; /** Freezes or resumes a practice battle behind a question. */ hold(on: boolean): void; refresh(): void }
+interface Host { /** Opens the Friends screen. */ friends(): void; play(game: OnlineGame): void; /** Nobody was found: a battle against a bot, said openly. */ bot(): void; /** Freezes or resumes a practice battle behind a question. */ hold(on: boolean): void; refresh(): void }
 let host: Host; const open: Record<string, { root: HTMLElement; close: () => void } | undefined> = {};
 const put = (key: string, m: { root: HTMLElement; close: () => void }) => { open[key]?.close(); open[key] = m; return m; };
 const shut = (key: string) => { open[key]?.close(); open[key] = undefined; };
@@ -59,17 +61,31 @@ function challenged(from: PublicPlayer): void {
 /** Friend battle: pick somebody who is online, or send a private link. */
 export function friendBattle(): void {
   if (net.state !== 'on') { fail(new NetError('net')); return; } const list = h('div', 'plist'), room = h('div', 'roombox');
-  const draw = () => { const on = social.friends.filter((f) => f.presence !== 'offline'); list.replaceChildren(...(on.length ? on.map((f) => friendRow(f)) : [h('p', 'none', t('friends.battleNone'))])); };
+  const draw = () => { const on = social.friends.filter((f) => f.presence !== 'offline'); list.replaceChildren(...(on.length ? on.map((f) => friendRow(f)) : [h('p', 'none', t(social.friends.length ? 'friends.battleNone' : 'friends.battleNoFriends')), social.friends.length ? null : button('btn mini plain', () => { close(); host.friends(); }, t('friends.add'))].filter((e) => e !== null))); };
   const close = () => { social.changed.delete(draw); shut('friend'); net.ask('uninvite').catch(() => {}); }; draw(); social.changed.add(draw); void loadSocial();
   const make = button('btn go', () => { net.ask<{ token: string; minutes: number }>('invite', { deck: save.deck }).then((r) => { const url = linkFor({ kind: 'battle', token: r.token }); room.replaceChildren(h('p', 'linkbox', url), h('div', 'btns2', button('btn plain', () => void copy(url), t('friends.battleCopy')), whatsappButton(t('friends.battleSend'), t('friends.battleMessage', { game: CONFIG.gameName, link: url }))), h('p', 'small', t(net.phone ? 'friends.battleWaitPhone' : 'friends.battleWait')), isLocal() ? h('p', 'small lan', t('friends.lanHint')) : ''); room.dataset.url = url; }).catch(fail); }, t('friends.newBattleLink'));
   room.append(make);
   const m = put('friend', modal('sheetup', h('div', 'sheet', button('x', close, svg(ICON.close)), h('h2', '', t('friends.battleTitle')), h('h3', '', t('friends.battleOnline')), list, h('h3', '', t('friends.battleLink')), h('p', 'small', t('friends.battleLinkText', { n: 30 })), room))); m.root.addEventListener('click', (e) => { if (e.target === m.root) close(); });
 }
 export function friendRow(f: Friend, more?: HTMLElement): HTMLElement {
-  const go = f.presence === 'online' ? button('btn mini go', () => challenge(f), t('friends.challenge')) : null; const row = playerLine(f, h('span', `pres ${f.presence}`, t(`friends.state.${f.presence}`)), go, more ?? null); return row;
+  const go = f.presence === 'online' ? button('btn mini go', () => challenge(f), t('friends.challenge')) : null; const row = playerLine(f, h('span', `pres is-${f.presence}`, t(`friends.state.${f.presence}`)), go, more ?? null); return row;
 }
 
 // ---------------------------------------------------------------- invitation links
+/** Without a server an invitation carries its sender's name, so it opens at once. One tap makes both friends, then the battle is one tap away. */
+async function openInvite(l: Link): Promise<void> {
+  const { player: p, relation } = await net.ask<{ player: PublicPlayer; relation: Relation }>('known', { invite: l.token, name: l.name }), n = { name: p.name }; if (relation === 'me') { shut('link'); toast(t('friends.isMe')); return; }
+  const who = () => h('div', 'pline', face(p), h('div', 'pwho', h('b', '', p.name), h('small', '', pretty(p.code)))), box = (title: string, text: string, ...more: (Node | null)[]) => put('link', modal('small ask link', h('div', 'sheet', h('h2', '', title), who(), h('p', '', text), ...more)));
+  const friends = () => { box(t('friends.now', n), t('friends.playNow', n), h('div', 'btns2', button('btn plain', () => shut('link'), t('friends.later')), button('btn go', () => { shut('link'); challenge(p); }, t('friends.challenge')))); };
+  if (relation === 'friends') { friends(); return; }
+  const yes = button('btn go', () => {
+    yes.classList.add('off'); yes.replaceChildren(h('span', 'dots', h('i'), h('i'), h('i'))); const mine = open.link; feedback.play('tap');
+    net.ask<{ state: 'friends' | 'later' }>('befriend', { invite: l.token, name: l.name }).then((r) => { void loadSocial(); if (open.link !== mine) return; feedback.play('ready'); if (r.state === 'friends') friends(); else box(t('friends.almost'), t('friends.almostText', n), button('btn go', () => shut('link'), t('shop.done0'))); }).catch((e) => { shut('link'); fail(e); });
+  }, t('friends.addYes'));
+  // On an iPhone the browser and the installed app keep separate accounts, and links always open in the browser.
+  const app = splitApp() ? h('div', 'inapp', h('p', 'small', t('friends.inApp')), button('btn mini plain', () => void copy(linkRaw(l)), t('friends.inAppCopy'))) : null;
+  box(t('friends.invited', n), t('friends.invitedText', n), h('div', 'btns2', button('btn plain', () => shut('link'), t('friends.later')), yes), app);
+}
 async function openLink(l: Link, tries = 0): Promise<void> {
   const box = (title: string, p: PublicPlayer | null, text: string, ...btns: (HTMLElement | null)[]) => put('link', modal('small ask link', h('div', 'sheet', h('h2', '', title), p && playerLine(p), h('p', '', text), h('div', 'btns2', ...btns)))), later = () => button('btn plain', () => shut('link'), t('friends.later'));
   try {
@@ -77,6 +93,7 @@ async function openLink(l: Link, tries = 0): Promise<void> {
       const r = await net.ask<{ player: PublicPlayer; relation: Relation; ready: boolean }>('peekInvite', { token: l.token }), n = { name: r.player.name }; if (r.relation === 'me') { toast(t('friends.isMe')); return; }
       box(t('friends.joinTitle', n), r.player, r.ready ? t('friends.joinText') : t('friends.joinWait', n), later(), button('btn go', () => { net.ask('join', { token: l.token, deck: save.deck }).catch(fail); }, t('friends.join'))); return;
     }
+    if (net.phone) { await openInvite(l); return; }
     const r = await net.ask<{ player: PublicPlayer; relation: Relation }>('peek', { invite: l.token }), p = r.player, n = { name: p.name }, title = t('friends.invited', n);
     if (r.relation === 'me') { toast(t('friends.isMe')); return; }
     if (r.relation === 'friends' || r.relation === 'sent') { box(title, p, t(r.relation === 'sent' ? 'friends.isSent' : 'friends.isFriend', n), button('btn go', () => shut('link'), t('shop.done0'))); return; }
@@ -89,7 +106,7 @@ async function openLink(l: Link, tries = 0): Promise<void> {
   }
 }
 let pending: Link | null = null;
-export function useLink(l: Link): void { if (net.state === 'on') void openLink(l); else { pending = l; net.wake(); } }
+export function useLink(l: Link): void { if (net.state === 'on' || (net.phone && net.possible && l.kind === 'invite')) void openLink(l); else { pending = l; net.wake(); } }
 
 /** Back from Google's page: finish as soon as the server answers. */
 let signing: Exclude<Back, string | null> | null = null;

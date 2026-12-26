@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { CardId } from '../data';
 import { restAnim, type Anim } from './anim';
+import type { Palette } from '../render/pen';
+import { Diorama } from './diorama';
 import { shootChest, type ChestKind, type ChestPose } from './chests';
 import { light, puppet, surroundings } from './library';
 import type { Puppet } from './mesh';
@@ -16,6 +18,7 @@ class Studio {
   constructor() { this.r.setClearColor(0, 0); this.scene.environment = surroundings(this.r); this.scene.environmentIntensity = 0.75; light(this.scene); }
   private room(px: number): void { if (px > this.size) { this.size = px; this.r.setSize(px + 3, px + 3, false); } this.r.setViewport(0, 0, px, px); this.r.setScissor(0, 0, px + 3, px + 3); this.r.setScissorTest(true); }
   chest(k: ChestKind, paint: string, px: number, o: ChestPose): HTMLCanvasElement { this.room(px); shootChest(this.r, k, paint, o); return this.r.domElement; }
+  stage(px: number, f: (r: THREE.WebGLRenderer) => void): HTMLCanvasElement { this.room(px); f(this.r); return this.r.domElement; }
   /** Renders into the lower left corner of the hidden canvas and returns it; "px" is the square size in real pixels. */
   shoot(card: CardId, c: Colors, px: number, a: Anim, yaw: number, flying: boolean, building: boolean): HTMLCanvasElement {
     const key = card + c.base; let p = this.cast.get(key); if (!p) { p = puppet(card, c); this.cast.set(key, p); this.scene.add(p.root); }
@@ -36,4 +39,9 @@ export function photograph(g: CanvasRenderingContext2D, card: CardId, c: Colors,
 export function photoChest(g: CanvasRenderingContext2D, k: ChestKind, paint: string, px: number, o: ChestPose): void {
   studio ??= new Studio(); px = Math.min(1024, Math.round(px)); const cv = studio.chest(k, paint, px, o); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.drawImage(cv, 1, cv.height - px + 1, px - 2, px - 2, 0, 0, g.canvas.width, g.canvas.height);
   if (o.veil) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0d0618'; g.fillRect(0, 0, px, px); g.globalCompositeOperation = 'source-over'; }
+}
+let stand: Diorama | null = null;
+/** Draws the little battlefield of the home screen over the whole canvas. */
+export function photoStand(g: CanvasRenderingContext2D, you: CardId, foe: CardId, a: Palette, b: Palette, t: number): void {
+  studio ??= new Studio(); const px = Math.min(1024, g.canvas.width), cv = studio.stage(px, (r) => (stand ??= new Diorama(r)).shoot(r, you, foe, a, b, t)); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.drawImage(cv, 1, cv.height - px + 1, px - 2, px - 2, 0, 0, g.canvas.width, g.canvas.height);
 }

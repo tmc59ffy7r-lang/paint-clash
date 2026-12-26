@@ -1,14 +1,17 @@
 import qrcode from 'qrcode-generator';
 import { CONFIG } from '../data';
+import { cleanName } from '../net/check';
 import { net } from '../net/client';
 import { t } from '../text';
 import { button, feedback, h, ICON, modal, svg, toast } from './dom';
 
-export type Link = { kind: 'invite' | 'battle'; token: string };
+export type Link = { kind: 'invite' | 'battle'; token: string; /** Who sent it, as written in the link. */ name?: string };
 /** The secret sits after "#", so it never reaches server logs. */
-export const linkFor = (l: Link): string => `${net.url}/#${l.kind}=${l.token}`;
+export const linkFor = (l: Link): string => `${net.url}/#${l.kind}=${l.token}${net.phone && net.me ? `&from=${encodeURIComponent(net.me.name)}` : ''}`;
+/** The same invitation again, for passing it on as it came. */
+export const linkRaw = (l: Link): string => `${net.url}/#${l.kind}=${l.token}${l.name ? `&from=${encodeURIComponent(l.name)}` : ''}`;
 /** Takes only the token out of any text. Nothing found this way is ever opened as an address. */
-export function readLink(text: string): Link | null { const m = /[#&](invite|battle)=([\w-]{16,64})(?:$|[&\s])/.exec(text); return m ? { kind: m[1] as Link['kind'], token: m[2] } : null; }
+export function readLink(text: string): Link | null { const m = /[#&](invite|battle)=([\w-]{16,64})(?:$|[&\s])/.exec(text); if (!m) return null; const n = /&from=([^&\s]{1,150})/.exec(text); let name: string | undefined; try { if (n) name = cleanName(decodeURIComponent(n[1])); } catch { /* not a usable name */ } return { kind: m[1] as Link['kind'], token: m[2], name }; }
 /** Is the address one that only works at home? */
 export const isLocal = (): boolean => { try { return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(new URL(net.url).hostname); } catch { return true; } };
 
