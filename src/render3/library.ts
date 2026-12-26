@@ -8,7 +8,7 @@ const ink = outlineMaterial();
 /** A fresh living copy of a character. The shapes themselves are built once per color. */
 export function puppet(card: CardId, c: Colors, outlined = true): Puppet {
   const key = card + c.base; let e = cache.get(key);
-  if (!e) { const m = new Maker(MODELS[card].detail ?? 1); MODELS[card].build(m, c); e = { geo: m.build(), bones: m.bones }; cache.set(key, e); }
+  if (!e) { const m = new Maker(MODELS[card].detail ?? 1, MODELS[card].shape); MODELS[card].build(m, c); e = { geo: m.build(), bones: m.bones }; cache.set(key, e); }
   return new Puppet(e.geo, e.bones, outlined ? ink : null);
 }
 
@@ -33,7 +33,7 @@ export function surroundings(r: THREE.WebGLRenderer): THREE.Texture {
 }
 /** The same light everywhere: warm key from the upper left, cool fill, violet bounce. */
 export function light(scene: THREE.Scene): THREE.DirectionalLight {
-  scene.add(new THREE.HemisphereLight('#ffffff', '#a98abf', 1.7));
-  const sun = new THREE.DirectionalLight('#fff0d8', 2.7); sun.position.set(-7, 15, 6); scene.add(sun, sun.target);
-  const back = new THREE.DirectionalLight('#9d8cff', 0.8); back.position.set(6, 6, -10); scene.add(back); return sun;
+  scene.add(new THREE.HemisphereLight('#fdf6ff', '#8f74b4', 1.35));
+  const sun = new THREE.DirectionalLight('#ffeccb', 3.2); sun.position.set(-7, 15, 6); scene.add(sun, sun.target);
+  const back = new THREE.DirectionalLight('#a79aff', 1.3); back.position.set(6, 6, -10); scene.add(back); return sun;
 }

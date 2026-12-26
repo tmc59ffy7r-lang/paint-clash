@@ -1,4 +1,4 @@
-"""Cuts the painted sheets in art/src into card pictures, currency icons and the world map. Run: python3 art/cut.py"""
+"""Cuts the painted sheets in art/src into card pictures and currency icons. Run: python3 art/cut.py"""
 from PIL import Image
 import os
 S = 'art/src/'; OUT = 'src/assets/'
@@ -18,7 +18,6 @@ for n, names in SHEETS.items():
         if not name: continue
         x, y = (i % 2) * w + 7, (i // 2) * h + 7; cw = w - 14; ch = round(cw * 253 / 200); top = round((h - 14 - ch) * SHIFT.get(name, 0.3))
         im.crop((x, y + top, x + cw, y + top + ch)).resize((400, 506), Image.LANCZOS).save(f'{OUT}cards/{name}.webp', quality=80, method=6)
-m = Image.open(S + 'map.webp').convert('RGB'); m.save(OUT + 'world.webp', quality=82, method=6)
 ic = Image.open(S + 'icons.webp').convert('RGBA'); W, H = ic.size
 for i, name in enumerate(['coin', 'gem', 'cup']):
     c = ic.crop((i * W // 3, 0, (i + 1) * W // 3, H)); c = c.crop(c.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()); s = max(c.size); o = Image.new('RGBA', (s + 12, s + 12)); o.paste(c, ((s + 12 - c.width) // 2, (s + 12 - c.height) // 2)); o.resize((192, 192), Image.LANCZOS).save(f'{OUT}kit/{name}.webp', quality=92, method=6)

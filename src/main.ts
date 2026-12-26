@@ -10,7 +10,7 @@ import { paintCards } from './ui/cardArt';
 import { CARD_IDS, CONFIG } from './data';
 import { t } from './text';
 import { BattleScreen, getView } from './ui/battleScreen';
-import { worldMap } from './ui/world';
+import { vista } from './ui/vista';
 import { battleTab } from './ui/battleTab';
 import { cardsTab, unveiled } from './ui/cardsTab';
 import { button, coins, gems, feedback, h, ICON, kit, modal, palettes, short, svg } from './ui/dom';
@@ -42,10 +42,11 @@ const track = h('div', 'track', ...TABS.map((k) => pages[k])), purse = button('p
 const sky = h('div', 'sky');
 const shell = h('div', 'shell', sky, h('header', 'top', purse, jewels, rate), h('div', 'view', track), nav);
 
-sky.append(worldMap());
+function drawSky(): void { sky.replaceChildren(vista()); }
+{ let wait = 0, was = innerWidth + innerHeight; window.addEventListener('resize', () => { clearTimeout(wait); wait = window.setTimeout(() => { if (Math.abs(innerWidth + innerHeight - was) > 90) { was = innerWidth + innerHeight; drawSky(); } }, 300); }); }
 function applySettings(): void {
   applyKit(); feedback.volumes(save.music, save.sfx); feedback.vibration = save.vibration; document.body.classList.toggle('calm', save.reducedMotion);
-  const [a, b] = palettes(), s = document.documentElement.style;
+  const [a, b] = palettes(), s = document.documentElement.style; if (sky.dataset.pal !== a.base) { sky.dataset.pal = a.base; drawSky(); }
   for (const [k, p] of [['you', a], ['bot', b]] as const) { s.setProperty(`--${k}`, p.base); s.setProperty(`--${k}-l`, p.light); s.setProperty(`--${k}-d`, p.dark); s.setProperty(`--${k}-floor`, p.floor); s.setProperty(`--${k}-deep`, p.deep); }
 }
 function refresh(): void {

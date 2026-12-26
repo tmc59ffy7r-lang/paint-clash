@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { CardId } from '../data';
+import type { Palette } from '../render/pen';
 import { restAnim, type Anim } from './anim';
 import { shootChest, type ChestKind, type ChestPose } from './chests';
 import { light, puppet, surroundings } from './library';
+import { shootArena, type ArenaSpots } from './homeArena';
 import { shootPodium, type PodiumPose } from './podium';
 import type { Puppet } from './mesh';
 import { MODELS, pose, type Colors } from './models';
@@ -42,4 +44,8 @@ export function photoChest(g: CanvasRenderingContext2D, k: ChestKind, paint: str
 /** Draws a player's stand with cups and hero over the whole canvas (see PODIUM_RATIO). */
 export function photoPodium(g: CanvasRenderingContext2D, o: PodiumPose): void {
   studio ??= new Studio(); const { width: w, height: ht } = g.canvas, cv = studio.stage(w, (r) => shootPodium(r, w, ht, o)); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, ht); g.drawImage(cv, 1, cv.height - ht + 1, w - 2, ht - 2, 0, 0, w, ht);
+}
+/** Draws the arena of the home screen over the whole canvas (see ARENA_RATIO) and says where its fires and its fountain are. */
+export function photoArena(g: CanvasRenderingContext2D, a: Palette, b: Palette): ArenaSpots {
+  studio ??= new Studio(); const { width: w, height: ht } = g.canvas; let spots!: ArenaSpots; const cv = studio.stage(Math.max(w, ht), (r) => { r.setViewport(0, 0, w, ht); r.setScissor(0, 0, w, ht); spots = shootArena(r, w, ht, a, b); }); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, ht); g.drawImage(cv, 0, cv.height - ht, w, ht, 0, 0, w, ht); return spots;
 }
