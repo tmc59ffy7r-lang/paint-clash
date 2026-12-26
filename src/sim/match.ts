@@ -123,12 +123,6 @@ export class Match {
     }
     return best;
   }
-  /** The shooter that a front-liner placed here would shield. */
-  wouldProtect(side: Side, x: number, y: number): Unit | null {
-    const f = this.fwd(side);
-    for (const u of this.units) { const ahead = (y - u.y) * f; if (u.side === side && isBack(u.def) && ahead >= RANGED.coverMin && ahead <= RANGED.coverMax && Math.abs(u.x - x) <= RANGED.coverWidth) return u; }
-    return null;
-  }
   canPlay(side: Side, handIndex: number, x: number, y: number): boolean {
     const card = this.players[side].hand[handIndex];
     return !!card && !this.result && this.players[side].energy >= CARDS[card].cost && this.canPlace(side, card, x, y);

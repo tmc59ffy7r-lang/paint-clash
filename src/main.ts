@@ -2,6 +2,7 @@ import '@fontsource-variable/rubik/index.css';
 import './ui/style.css';
 import './ui/kit.css';
 import './ui/lux.css';
+import './ui/stage.css';
 import { paintCards } from './ui/cardArt';
 import { CARD_IDS, CONFIG } from './data';
 import { t } from './text';
@@ -49,7 +50,7 @@ function go(next: Tab): void {
   tab = next; const i = TABS.indexOf(tab); track.style.transform = `translateX(${(-i * 100) / TABS.length}%)`;
   [...nav.children].forEach((c, k) => { c.classList.toggle('on', k === i); }); TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); });
 }
-for (const k of TABS) nav.append(button('tab', () => go(k), k === 'profile' ? svg(ICON.me, 'kit') : kit(({ shop: 'i-bucket', battle: 'i-swords', cards: 'i-brush2', friends: 'i-chat' } as const)[k]), h('span', '', t(`tabs.${k}`))));
+for (const k of TABS) { const b = button('tab', () => { if (tab !== k) feedback.play('tap'); go(k); }, kit(`n-${k}`), h('span', '', t(`tabs.${k}`))); b.setAttribute('aria-label', t(`tabs.${k}`)); nav.append(b); }
 // Swipe between tabs.
 { let x0 = 0, y0 = 0, on = false; track.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; on = true; });
   window.addEventListener('pointerup', (e) => { if (!on) return; on = false; const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) { const i = TABS.indexOf(tab) + (dx < 0 ? 1 : -1); if (TABS[i]) go(TABS[i]); } });
@@ -60,7 +61,7 @@ let current: BattleScreen | null = null;
 /** "again" is what the button after the battle does. */
 function play(again: () => void = play): void {
   const s = current = new BattleScreen(save.difficulty, (end) => { if (!end) { show(null); return; } showResults(end, () => { if (again !== play) show(null); again(); }, () => show(null)); });
-  const v = versus({ kind: 'bot', you: { name: net.me?.name ?? t('hud.you'), sub: t('versus.wins', { n: save.wins }) }, foe: { name: t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }), sub: t('versus.bot'), bot: true }, deck: save.deck, sec: 4.6, ready: getView() });
+  const v = versus({ kind: 'bot', you: { name: net.me?.name ?? t('hud.you'), sub: t('versus.ready') }, foe: { name: t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }), sub: t('versus.bot'), bot: true }, deck: save.deck, sec: 4.6, ready: getView() });
   // The menu stays until the doors have closed over it.
   setTimeout(() => { if (current !== s) return; show(s.root); void s.start(v); }, save.reducedMotion ? 0 : 340);
 }

@@ -32,7 +32,8 @@
     "energy": "Paint",
     "comeback": "Comeback +{n}%",
     "fast": "Double energy!",
-    "overtime": "Overtime! Next tower down wins",
+    "overtime": "Overtime!",
+    "overtimeRule": "Next tower down wins",
     "go": "Fight for it!",
     "badSpot": "Your color only",
     "takeover": "Both towers down!",
@@ -41,10 +42,6 @@
     "resume": "Resume",
     "quit": "Leave match",
     "last": "{n}",
-    "covered": "Covered by {name}",
-    "exposed": "No cover",
-    "tooFar": "Too far behind {name}",
-    "protects": "Protects {name}",
     "needEnergy": "Need {n} more energy",
     "fighting": "Fighting {name}",
     "advancing": "Heading for the front",
@@ -71,9 +68,9 @@
     "left": "Time left"
   },
   "result": {
-    "win": "Victory!",
-    "lose": "Defeat",
-    "draw": "Draw",
+    "win": "VICTORY",
+    "lose": "DEFEAT",
+    "draw": "DRAW",
     "takeover": "You brought both towers down",
     "byTime": "More towers standing at the end",
     "lostTime": "They kept more towers",
@@ -835,7 +832,6 @@
     "basics": "Basics",
     "strong": "STRONG AGAINST",
     "weak": "WEAK AGAINST",
-    "wins": "{name} wins",
     "draw": "Even fight",
     "left": "{n}% health left",
     "survives": "{name} survives",
@@ -1067,7 +1063,6 @@
     "name": "Name",
     "save": "Save",
     "record": "Online record",
-    "recordLine": "{w} wins, {l} losses, {d} draws",
     "phone": "Your name, friends and rating are kept on this phone.",
     "history": "Last battles",
     "noHistory": "No online battles yet.",
@@ -1082,11 +1077,7 @@
       "lose": "Loss",
       "draw": "Draw"
     },
-    "saved": "Saved",
-    "wins": "Wins",
-    "losses": "Losses",
-    "draws": "Draws",
-    "all": "All battles"
+    "saved": "Saved"
   },
   "install": {
     "button": "Install the app",
@@ -1138,10 +1129,8 @@
     "opened": "Welcome back!"
   },
   "versus": {
-    "wins": "{n} wins",
+    "ready": "Ready!",
     "bot": "Computer player",
-    "hidden": "Hidden deck",
-    "deck": "Your deck",
     "fight": "Paint!",
     "kind": {
       "bot": "Practice battle",

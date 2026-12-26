@@ -111,7 +111,7 @@ export class BattleScreen {
   /** Shield with the number of towers still standing, the name, and a small picture of each tower. */
   private readonly alive = [h('b', 'shieldn', '2'), h('b', 'shieldn', '2')];
   private plate(side: 0 | 1, name: string): HTMLElement { const towers = this.match.hasTowers || !!this.online; return h('div', `who s${side}${side ? ' r' : ''}`, kit(side ? 'level-foe' : 'level-you', 'plate'), towers ? this.alive[side] : side && !this.online ? svg(ICON.bot, 'shieldn') : null, h('span', 'pname', name), towers ? h('span', 'ptw', ...this.tws[side]) : null); }
-  say(text: string, ms = 1400, cls = ''): void { const b = h('div', `say ${cls}`, text); this.banner.replaceChildren(b); setTimeout(() => b.classList.add('off'), ms); setTimeout(() => b.remove(), ms + 260); }
+  say(text: string, ms = 1400, cls = '', under = ''): void { const b = h('div', `say ${cls}`, text, under ? h('small', '', under) : null); this.banner.replaceChildren(b); setTimeout(() => b.classList.add('off'), ms); setTimeout(() => b.remove(), ms + 260); }
 
   // ---------------------------------------------------------------- playing cards
 
@@ -143,10 +143,9 @@ export class BattleScreen {
   private preview(card: CardId | null, px = 0, py = 0, touch = false): boolean {
     const spot = card ? this.tileAt(px, py, touch) : null;
     if (!card || !spot?.[2]) { this.view.ghost = null; this.label.classList.remove('on'); return false; }
-    const m = this.match, a = this.aim(card, spot[0], spot[1]), need = Math.ceil(CARDS[card].cost - this.energy() - 1e-6), ok = a.legal && need <= 0;
+    const a = this.aim(card, spot[0], spot[1]), need = Math.ceil(CARDS[card].cost - this.energy() - 1e-6), ok = a.legal && need <= 0;
     this.view.ghost = { card, x: a.x, y: a.y, valid: ok, waiting: a.legal && !ok, px: spot[0], py: spot[1] };
-    const d = CARDS[card], cover = d.cls === 'ranged' && !d.flying ? m.coverAt(0, a.x, a.y) : null, pal = d.cls === 'tank' || d.cls === 'melee' ? m.wouldProtect(0, a.x, a.y) : null, far = d.cls === 'ranged' && !d.flying && !cover ? m.coverAt(0, a.x, a.y, 99) : null, name = (u: Unit) => t(`card.${u.card}.name`);
-    const [text, tone] = !a.legal ? [t('hud.badSpot'), 'no'] : need > 0 ? [t('hud.waitEnergy', { n: need }), 'mid'] : cover ? [t('hud.covered', { name: name(cover) }), 'yes'] : far ? [t('hud.tooFar', { name: name(far) }), 'mid'] : d.cls === 'ranged' && !d.flying ? [t('hud.exposed'), 'mid'] : pal ? [t('hud.protects', { name: name(pal) }), 'yes'] : ['', ''];
+    const [text, tone] = !a.legal ? [t('hud.badSpot'), 'no'] : need > 0 ? [t('hud.waitEnergy', { n: need }), 'mid'] : [t(`card.${card}.name`), 'name'];
     const [lx, ly] = this.arenaPoint(a.x, a.y), r = this.host.getBoundingClientRect(), half = this.label.offsetWidth / 2 + 6;
     this.set(this.label, text); this.label.className = `glabel ${tone}${text ? ' on' : ''}`;
     const up = ly - r.top - this.view.tw * 3.4, y = up < 26 ? ly - r.top + this.view.tw * 1.6 : up;
@@ -318,7 +317,7 @@ export class BattleScreen {
   private flush(): void { if (this.match.events.length) { this.view.handle(this.match.events, this.match); this.match.events = []; } }
 
   private onEvent(e: SimEvent): void { if (e.type === 'phase') this.onPhase(e.phase); else if (e.type === 'towerDown' && e.left && !this.match.result && this.match.phase !== 'overtime' && !this.script) this.say(t(e.unit.side === 1 ? 'hud.towerWon' : 'hud.towerLost'), 1300, e.unit.side === 1 ? 'mine' : 'alert'); }
-  private onPhase(p: string): void { if (p === 'fast') { this.say(t('hud.fast'), 1500, 'ribbon'); this.energyBar.classList.add('fast'); feedback.play('fast'); feedback.scene('fast'); feedback.buzz([20, 40, 20]); } else if (p === 'overtime') { this.say(t('hud.overtime'), 2000, 'alert'); feedback.play('fast'); this.lastTick = 99; } }
+  private onPhase(p: string): void { if (p === 'fast') { this.say(t('hud.fast'), 1500, 'ribbon'); this.energyBar.classList.add('fast'); feedback.play('fast'); feedback.scene('fast'); feedback.buzz([20, 40, 20]); } else if (p === 'overtime') { this.say(t('hud.overtime'), 2000, 'glass', t('hud.overtimeRule')); feedback.play('fast'); this.lastTick = 99; } }
   private finish(r: MatchResult): void {
     this.release(false); this.select(-1); this.over = true; this.endT = 60; this.root.classList.add('over'); feedback.scene('off');
     const why = this.online?.end?.reason; if (this.leaving) this.leaving();

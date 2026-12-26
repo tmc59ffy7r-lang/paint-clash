@@ -416,7 +416,7 @@ if (e.type === 'death' || e.unit.def.kind === 'building' || big) { v.flashT = 0.
       this.bar(bx - 1.5, by - 1.5, w + 3, h + 3, v.flashT > 0 ? 0xffffff : 0x1d1130); this.bar(bx, by, w, h, 0x54426e); this.bar(bx, by, w * v.barHp, h, 0xfff4dd); this.bar(bx, by, w * hp, h, this.color(u.side)); this.bar(bx, by, w * hp, h * 0.4, 0xffffff, 0.32);
       if (u.def.count === 1) {
         const s = Math.max(12, Math.min(22, tw * 0.74)), cls = u.def.cls; if (cls === 'tank' || cls === 'melee' || cls === 'ranged') this.icon(cls, bx - s * 0.36, by + h / 2, s);
-        const state: FxName | null = u.state === 'defending' ? 'block' : u.pressed && u.combat ? 'pressed' : u.cover ? 'cover' : null; if (state) this.icon(state, bx + w + s * 0.36, by + h / 2, s);
+        const state: FxName | null = u.state === 'defending' ? 'block' : u.pressed && u.combat ? 'pressed' : null; if (state) this.icon(state, bx + w + s * 0.36, by + h / 2, s);
       }
       if (u.def.lifetime) { this.bar(bx - 1.5, by + h + 1, w + 3, 4, 0x1d1130); this.bar(bx, by + h + 1.5, w * Math.max(0, 1 - u.age / u.def.lifetime), 2.4, 0xffc93c); }
     }

@@ -1,5 +1,5 @@
-/** Which music plays: the calm cave of the menus, the drums before a battle, the battle, its last seconds, or silence. */
-export type Mood = 'off' | 'menu' | 'versus' | 'battle' | 'fast';
+/** Which music plays: the calm cave of the menus, the drums before a battle, the battle, its last seconds, the warm or quiet time after it, or silence. */
+export type Mood = 'off' | 'menu' | 'versus' | 'battle' | 'fast' | 'glory' | 'dusk';
 type Layer = 'pad' | 'harp' | 'bass' | 'drums' | 'lead' | 'strings' | 'brass' | 'choir';
 
 /**
@@ -10,11 +10,13 @@ type Layer = 'pad' | 'harp' | 'bass' | 'drums' | 'lead' | 'strings' | 'brass' | 
 const CHORDS = [[38, 57, 62, 65], [38, 57, 62, 65], [39, 58, 63, 67], [38, 57, 62, 65], [34, 58, 62, 65], [36, 55, 60, 64], [39, 58, 63, 67], [33, 57, 61, 64]];
 /** Melody of the second half: [step in the bar, note]. 0 = rest. */
 const TUNE = [[[0, 74], [6, 77], [8, 76], [12, 74]], [[0, 69], [8, 72], [12, 74]], [[0, 75], [6, 79], [8, 77], [12, 75]], [[0, 74], [10, 69]], [[0, 70], [6, 74], [8, 77], [12, 81]], [[0, 79], [6, 76], [8, 72], [12, 76]], [[0, 75], [4, 77], [8, 79], [12, 82]], [[0, 81], [6, 79], [10, 76], [14, 73]]];
+const GLORY = [[38, 57, 62, 66], [45, 57, 61, 64], [35, 59, 62, 66], [43, 55, 59, 62], [38, 57, 62, 66], [40, 55, 59, 64], [43, 59, 62, 67], [45, 57, 61, 64]], DUSK = [[38, 57, 62, 65], [34, 58, 62, 65], [31, 55, 58, 62], [33, 57, 61, 64], [38, 57, 62, 65], [36, 55, 60, 64], [34, 58, 62, 65], [33, 57, 61, 64]];
+const ANTHEM = [[[0, 78], [6, 76], [8, 74]], [[0, 76], [8, 73], [12, 69]], [[0, 74], [6, 76], [8, 78]], [[0, 79], [8, 78], [12, 76]], [[0, 81], [6, 79], [8, 78]], [[0, 79], [6, 78], [8, 76]], [[0, 74], [4, 76], [8, 78], [12, 79]], [[0, 76]]], SIGH = [[], [[0, 74], [8, 70]], [], [[0, 73], [8, 69]], [], [[0, 72], [8, 67]], [], [[0, 69]]];
 const HARP = [0, 2, 3, 2, 1, 3, 2, 1, 0, 3, 2, 3, 1, 2, 3, 1];
 /** Which notes of the chord the strings saw through, sixteen to a bar. */
 const SAW = [0, 0, 1, 0, 2, 0, 1, 0, 0, 0, 1, 2, 3, 2, 1, 0];
 const TAIKO = [1, 0, 0, 0.55, 0, 0, 0.8, 0, 0, 0, 0.7, 0, 1, 0, 0.5, 0.6];
-const TEMPO: Record<Mood, number> = { off: 84, menu: 84, versus: 118, battle: 118, fast: 138 };
+const TEMPO: Record<Mood, number> = { off: 84, menu: 84, versus: 118, battle: 118, fast: 138, glory: 92, dusk: 66 };
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
 export class Music {
@@ -40,7 +42,8 @@ export class Music {
   private balance(ease: number): void {
     const v = this.hot, t = this.c.currentTime, mix: Record<Mood, number[]> = { // pad, harp, bass, drums, lead, strings, brass, choir
       off: [0, 0, 0, 0, 0, 0, 0, 0], menu: [0.9, 0.8, 0, 0, 0.45, 0, 0, 0], versus: [0.3, 0, 0.7, 1, 0, 0.7, 0.9, 0.7],
-      battle: [0.5, 0.25 - v * 0.15, 0.85, 0.7 + v * 0.3, 0.45 + v * 0.35, 0.45 + v * 0.45, 0.45 + v * 0.5, v * 0.75], fast: [0.4, 0.1, 1, 1, 0.9, 1, 1, 0.55 + v * 0.45] };
+      battle: [0.5, 0.25 - v * 0.15, 0.85, 0.7 + v * 0.3, 0.45 + v * 0.35, 0.45 + v * 0.45, 0.45 + v * 0.5, v * 0.75], fast: [0.4, 0.1, 1, 1, 0.9, 1, 1, 0.55 + v * 0.45],
+      glory: [0.8, 0.95, 0.4, 0.5, 0.9, 0, 0.55, 0.45], dusk: [0.9, 0.6, 0, 0, 0.4, 0, 0, 0.18] };
     (Object.keys(this.layers) as Layer[]).forEach((k, i) => this.layers[k].gain.setTargetAtTime(mix[this.mood][i], t, ease));
   }
   /** Plans the notes a moment early, so a busy frame can never make the music stumble. */
@@ -56,7 +59,16 @@ export class Music {
   private hit(t: number, type: BiquadFilterType, f: number, dur: number, gain: number): void {
     const c = this.c, s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; q.type = type; q.frequency.value = f; g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0004, t + dur); s.connect(q); q.connect(g); g.connect(this.layers.drums); s.start(t, Math.random() * 0.6, dur + 0.05);
   }
+  /** After a battle: a warm, proud walk in D major for a win, a quiet one in D minor otherwise. */
+  private after(t: number, n: number, proud: boolean): void {
+    const bar = Math.floor(n / 16), s = n % 16, ch = (proud ? GLORY : DUSK)[bar % 8], sec = 60 / TEMPO[this.mood], { pad, harp, bass, drums, lead, brass } = this.layers;
+    if (s === 0) { for (const [i, m] of ch.slice(1).entries()) for (const c of [-6, 6]) this.tone(pad, 'sawtooth', hz(m) * Math.pow(2, c / 1200), t, sec * 4.7, 0.03, sec * (0.5 + i * 0.2), proud ? 1100 : 600); this.tone(pad, 'sine', hz(ch[0]), t, sec * 4.6, 0.15, 0.3); }
+    if (s % (proud ? 2 : 4) === 0) { const m = ch[1 + [0, 1, 2, 1, 2, 0, 1, 2][(s / 2) % 8]] + 12 + (proud && s >= 8 ? 12 : 0); this.tone(harp, 'triangle', hz(m), t, 1.2, s % 8 ? 0.05 : 0.075, 0.004); this.tone(harp, 'sine', hz(m) * 2, t, 0.7, 0.018, 0.003); }
+    if (proud) { if (s === 0 || s === 6 || s === 8) this.tone(bass, 'triangle', hz(ch[0] + (s === 6 ? 7 : 0)), t, sec * 1.4, 0.2, 0.01, 500); if (s === 0 || s === 10) this.tone(drums, 'sine', 84, t, 0.45, 0.32, 0.004, 0, 0.6); if (s % 4 === 2) this.hit(t, 'highpass', 7200, 0.05, 0.05); if (s === 0 && bar % 2 === 0) for (const m of [ch[0] + 12, ch[1], ch[3]]) this.tone(brass, 'sawtooth', hz(m), t, sec * 3.4, 0.045, 0.16, 760); }
+    if (proud || bar % 2) for (const [at, m] of (proud ? ANTHEM : SIGH)[bar % 8]) if (at === s) { this.tone(lead, 'triangle', hz(m), t, sec * 2, 0.085, 0.03); this.tone(lead, 'sawtooth', hz(m), t, sec * 1.8, 0.022, 0.06, 1500); }
+  }
   private note(t: number, n: number): void {
+    if (this.mood === 'glory' || this.mood === 'dusk') { this.after(t, n, this.mood === 'glory'); return; }
     const bar = Math.floor(n / 16), s = n % 16, ch = CHORDS[bar % 8], half = bar >= 8, { pad, harp, bass, drums, lead, strings, brass, choir } = this.layers, fast = this.mood === 'fast', v = this.hot, calm = this.mood === 'menu', sec = 60 / TEMPO[this.mood], spare = Math.random();
     if (s === 0) for (const [i, m] of ch.slice(1).entries()) for (const cents of [-6, 6]) this.tone(pad, 'sawtooth', hz(m) * Math.pow(2, cents / 1200), t, sec * 4.6, 0.028, sec * (0.8 + i * 0.3), 620);
     if (s === 0) this.tone(pad, 'sine', hz(ch[0]), t, sec * 4.6, 0.15, 0.5);

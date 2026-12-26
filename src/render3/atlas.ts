@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INK, Pen } from '../render/pen';
 
 export type FxName = 'dot' | 'drop' | 'ring' | 'star' | 'flake' | 'puff' | 'white' | 'splat0' | 'splat1' | 'splat2' | 'shadow' | 'glow' | 'spark'
-  | 'baseA' | 'baseB' | 'arrow' | 'reticle' | 'slash' | 'bang' | 'tank' | 'melee' | 'ranged' | 'cover' | 'pressed' | 'block' | 'crack' | 'tongue' | 'chev' | 'ghost' | 'disc' | 'line' | 'dash' | 'cross' | 'bolt' | 'heart' | 'swirl' | 'leaf' | Digit;
+  | 'baseA' | 'baseB' | 'arrow' | 'reticle' | 'slash' | 'bang' | 'tank' | 'melee' | 'ranged' | 'pressed' | 'block' | 'crack' | 'tongue' | 'chev' | 'ghost' | 'disc' | 'line' | 'dash' | 'cross' | 'bolt' | 'heart' | 'swirl' | 'leaf' | Digit;
 type Digit = `n${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`;
 
 export interface Cut { u: number; v: number; du: number; dv: number; /** Height divided by width. */ asp: number }
@@ -46,7 +46,6 @@ export class Atlas {
     icon('tank', (g) => { g.fillStyle = '#fff'; shield(g, 0.95); g.fill(); });
     icon('melee', (g) => { g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(-5, 5); g.lineTo(9, -9); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(-9, 0); g.lineTo(0, 9); g.moveTo(-5, 5); g.lineTo(-10, 10); g.stroke(); });
     icon('ranged', (g) => { g.strokeStyle = '#fff'; g.lineWidth = 3.6; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { const q = (i * Math.PI) / 2; g.beginPath(); g.moveTo(Math.cos(q) * 7, Math.sin(q) * 7); g.lineTo(Math.cos(q) * 13, Math.sin(q) * 13); g.stroke(); } });
-    icon('cover', (g) => { g.strokeStyle = INK; g.lineWidth = 5; for (const y of [4, -4]) { g.beginPath(); g.moveTo(-8, y + 4); g.lineTo(0, y - 4); g.lineTo(8, y + 4); g.stroke(); } }, '#7be35c');
     icon('pressed', (g) => { g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, -10); g.lineTo(0, 1); g.moveTo(0, 9.5); g.lineTo(0, 10); g.stroke(); }, '#e0263c');
     make('bang', 30, 52, (g) => { for (const [w, c] of [[17, INK], [9, '#fff']] as const) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -15); g.lineTo(0, 3); g.moveTo(0, 15.5); g.lineTo(0, 16); g.stroke(); } });
     make('block', 60, 60, (g) => { shield(g, 1.9); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 9; g.stroke(); g.fillStyle = '#dfe9ff'; g.fill(); g.strokeStyle = '#8fb8ff'; g.lineWidth = 4; g.beginPath(); g.moveTo(-8, 0); g.lineTo(-2, 7); g.lineTo(9, -7); g.stroke(); });

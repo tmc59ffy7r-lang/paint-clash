@@ -1,3 +1,4 @@
+import { fanfare } from './fanfare';
 import { Music, type Mood } from './music';
 
 export type SoundName = 'icy' | 'breath' | 'wisp' | 'quake' | 'whirl' | 'rally' | 'zap' | 'heal' | 'drum' | 'bubble' | 'deploy' | 'hit' | 'swish' | 'sweep' | 'slam' | 'throw' | 'cannon' | 'shoot' | 'snipe' | 'charge' | 'splat' | 'dig' | 'capture' | 'boom' | 'whistle' | 'frost' | 'varnish' | 'die' | 'paint'
@@ -7,9 +8,8 @@ interface Opts { pan?: number; size?: number }
 /** Minimum gap between two sounds of the same kind, so crowded fights do not turn into noise. */
 const GAP: Partial<Record<SoundName, number>> = { hit: 0.05, paint: 0.085, swish: 0.06, shoot: 0.06, die: 0.05, heal: 0.3, drum: 0.2, wisp: 0.08, icy: 0.06, breath: 0.1, splat: 0.06, dig: 0.07, capture: 0.12 };
 
-const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 /** Moments the music steps back for, in seconds. */
-const BIG: Partial<Record<SoundName, number>> = { clash: 0.5, boom: 0.25, quake: 0.3, win: 2.2, lose: 2.4, openCommon: 0.3, openRare: 0.6, openEpic: 0.9, openLegendary: 1.6, revealEpic: 0.6, revealLegendary: 1.4, wave: 1.2, riser: 1 };
+const BIG: Partial<Record<SoundName, number>> = { clash: 0.5, boom: 0.25, quake: 0.3, openCommon: 0.3, openRare: 0.6, openEpic: 0.9, openLegendary: 1.6, revealEpic: 0.6, revealLegendary: 1.4, wave: 1.2, riser: 1 };
 /** All sounds are synthesized here from oscillators and noise. No audio files. Also drives vibration. */
 export class Feedback {
   vibration = true;
@@ -44,9 +44,14 @@ export class Feedback {
   suspend(): void { void this.ctx?.suspend().catch(() => {}); }
   buzz(p: number | number[]): void { if (this.vibration) try { navigator.vibrate?.(p); } catch { /* not supported */ } }
 
+  private ending: (() => void) | null = null;
+  /** Fades out what is left of a victory or defeat fanfare. */
+  hush(): void { this.ending?.(); this.ending = null; }
+
   play(name: SoundName, o: Opts = {}): void {
     const c = this.ctx; if (!c || this.sfx <= 0 || c.state !== 'running') return;
     const t = c.currentTime; if (t - (this.last[name] ?? -1) < (GAP[name] ?? 0.02)) return; this.last[name] = t;
+    if (name === 'win' || name === 'lose' || name === 'draw') { this.hush(); const own = c.createGain(); own.gain.value = this.songs > 0 ? 1.7 : 1.1; own.connect(this.songs > 0 ? this.musicOut : this.out); this.ending = fanfare(c, own, this.noise, name); return; }
     const bus = c.createGain(); let dest: AudioNode = this.out;
     if (o.pan !== undefined && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = (o.pan - 0.5) * 0.9; p.connect(this.out); dest = p; }
     bus.connect(dest);
@@ -98,9 +103,6 @@ export class Feedback {
       case 'tick': tone('triangle', 980, 820, 0.06, 0.24); break;
       case 'fast': chord([67, 72, 76, 79], 0.07, 0.22, 0.18, 'square'); break;
       case 'start': chord([60, 67, 72], 0.1, 0.3, 0.24); hiss('bandpass', 500, 3000, 0.4, 0.2, 0, 2); break;
-      case 'win': tone('sine', 130, 40, 0.5, 0.7); hiss('highpass', 4200, 7600, 1.3, 0.16); chord([50, 57, 62, 66], 0, 0.36, 0.17, 'sawtooth'); chord([62, 66, 69], 0, 0.3, 0.16, 'square'); [[0.3, 66], [0.45, 69], [0.6, 74]].forEach(([at, m]) => { for (const q of [0, 4, 7]) tone('sawtooth', hz(m + (q === 4 && m === 66 ? 3 : q)) / v, hz(m + (q === 4 && m === 66 ? 3 : q)) / v, at === 0.6 ? 1.7 : 0.2, 0.09, at, 0.01); tone('sine', hz(m + 12) / v, hz(m + 12) / v, at === 0.6 ? 1.6 : 0.2, 0.12, at); }); tone('sine', 110, 36, 0.6, 0.8, 0.6); chord([86, 90, 93, 98], 0.09, 0.9, 0.05); break;
-      case 'lose': [[0, 62], [0.34, 60], [0.68, 58], [1.02, 57]].forEach(([at, m], i) => { for (const q of [0, 3, 7]) tone('sawtooth', hz(m + q - 12) / v, hz(m + q - 12 - (i === 3 ? 0.4 : 0)) / v, i === 3 ? 1.7 : 0.4, 0.08, at, 0.03); tone('triangle', hz(m) / v, hz(m) / v, i === 3 ? 1.5 : 0.36, 0.12, at, 0.02); }); tone('sine', 82, 34, 1.1, 0.6, 1.02); break;
-      case 'draw': chord([64, 64, 67], 0.14, 0.4, 0.2); break;
       case 'coin': chord([88, 93], 0.06, 0.18, 0.14); tone('triangle', 2960, 2920, 0.22, 0.05, 0.06); hiss('highpass', 7000, 5000, 0.05, 0.07); break;
       // Chests: every tier has its own voice.
       case 'crystal': tone('triangle', 1900 * s, 1700 * s, 0.35, 0.14); tone('sine', 2850 * s, 2800 * s, 0.6, 0.08, 0.02); hiss('highpass', 5200, 2600, 0.12, 0.26); chord([81, 88, 93], 0.03, 0.5, 0.06); break;
