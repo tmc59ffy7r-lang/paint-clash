@@ -5,7 +5,7 @@ import { tugParts } from './tugbar';
 import { save } from './save';
 
 /** Seconds: an empty bar fills from both ends, a tense hold, then the winner sweeps the bar and the arena together. */
-const POUR = 2.2, HOLD = 0.8, SWEEP = 1.15, RISE = 1.75, REST = 0.35;
+const POUR = 2.2, HOLD = 0.8, SWEEP = 1.0, RISE = 1.15, REST = 0;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 interface Shard { x: number; y: number; vx: number; vy: number; r: number; vr: number; img: HTMLCanvasElement; sx: number; sy: number; s: number }
@@ -13,7 +13,8 @@ interface Drop { x: number; y: number; vx: number; vy: number; r: number; c: str
 
 /**
  * The moment between the battle and the results, played over the arena itself. Both colors run into an empty bar while their
- * percentages count up; then the winning color pushes the other one out, and "flood" turns the arena at the same time.
+ * percentages count up; then the winning color pushes the other one out, and "flood" turns the arena at the same time. The results
+ * follow over that same arena.
  */
 export function playFinale(host: HTMLElement, r: MatchResult, names: [string, string], headline: string, flood: () => void, done: () => void): void {
   const calm = save.reducedMotion, pal = palettes(), tie = r.winner === null, win = r.winner ?? 0, D = Math.min(2.5, window.devicePixelRatio || 1);
@@ -50,23 +51,13 @@ export function playFinale(host: HTMLElement, r: MatchResult, names: [string, st
     }
     g.beginPath(); g.roundRect(bx + 11, by + 5, bw - 22, 5.5, 3); g.fillStyle = 'rgba(255,255,255,.55)'; g.fill(); g.restore();
   };
-  /**
-   * The winner's paint takes the whole screen: from its own side, in three waves with foam on top, light breaking through, and
-   * rings of force from the bar. The bar and the numbers stay in front of it. Its last frame is the first frame of the results.
-   */
-  const waves = (q: number) => {
-    const p = pal[win], up = win === 0, edge = (x: number, i: number) => Math.sin(x * 0.011 + time * 3.1 + i * 2.1) * 20 + Math.sin(x * 0.027 - time * 4.6 + i) * 9 + Math.sin(x * 0.006 + time * 1.7 - i) * 26;
-    g.save(); if (!up) { g.translate(0, H); g.scale(1, -1); }
-    if (calm) { g.globalAlpha = clamp(q * 1.6); g.fillStyle = p.base; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.restore(); return; }
-    [[1.0, p.deep, 0.9], [0.87, p.dark, 1], [0.74, p.base, 1]].forEach(([lead, c, a], i) => {
-      const k = clamp(q * 1.34 * (lead as number)), e = k * k * (3 - 2 * k), y0 = H + 70 - e * (H + 160); g.globalAlpha = a as number; g.beginPath(); g.moveTo(-20, H + 40); for (let x = -20; x <= W + 20; x += 9) g.lineTo(x, y0 + edge(x, i)); g.lineTo(W + 20, H + 40); g.closePath();
-      if (i === 2) { const f = g.createLinearGradient(0, y0 - 30, 0, y0 + H * 0.75); f.addColorStop(0, '#ffffff'); f.addColorStop(0.035, p.light); f.addColorStop(0.2, p.base); f.addColorStop(1, p.dark); g.fillStyle = f; } else g.fillStyle = c as string; g.fill(); g.globalAlpha = 1; g.lineWidth = i === 2 ? 7 : 4; g.strokeStyle = i === 2 ? 'rgba(255,255,255,.95)' : INK; g.stroke();
-      if (i === 2) { for (let n = 0; n < 16; n++) { const x = ((n * 61 + time * 34) % (W + 60)) - 30, y = y0 + edge(x, i); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x, y - 5 - (n % 4) * 5, 2 + (n % 5) * 1.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(x * 1.3 % W, y0 + 80 + n * 47, 26 + (n % 3) * 18, 4, -0.08, 0, 7); g.fill(); } if (q < 0.75) spray(Math.random() * W, up ? y0 + 10 : H - y0 - 10, 2, p.light); }
-    });
+  /** The bar is full: light breaks out from behind it and a ring of force runs over the arena, which is turning at the same time. */
+  const blaze = (q: number) => {
+    const p = pal[win], cy = by + bh / 2, k = calm ? 0.4 : Math.sin(Math.min(1, q * 1.15) * Math.PI) ** 0.6; g.save(); g.globalCompositeOperation = 'lighter'; g.translate(W / 2, cy);
+    g.save(); g.scale(1, 0.42); let f = g.createRadialGradient(0, 0, 0, 0, 0, W * 0.72); f.addColorStop(0, 'rgba(255,250,215,.95)'); f.addColorStop(0.3, p.light + 'aa'); f.addColorStop(1, p.base + '00'); g.fillStyle = f; g.globalAlpha = k; g.fillRect(-W, -W, W * 2, W * 2); g.restore();
+    f = g.createLinearGradient(-W * 0.62, 0, W * 0.62, 0); f.addColorStop(0, 'rgba(255,255,255,0)'); f.addColorStop(0.5, 'rgba(255,255,240,.95)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.globalAlpha = k; g.beginPath(); g.ellipse(0, 0, W * 0.62, 5 + 7 * k, 0, 0, 7); g.fill();
+    if (!calm) for (const d of [0, 0.14]) { const n = clamp((q - d) / 0.55); if (n <= 0 || n >= 1) continue; const e = 1 - (1 - n) ** 3; g.globalAlpha = (1 - n) * 0.8; g.lineWidth = 16 * (1 - n) + 1; g.strokeStyle = d ? p.light : '#fffbe0'; g.beginPath(); g.ellipse(0, 0, W * 0.95 * e, W * 0.62 * e, 0, 0, 7); g.stroke(); }
     g.restore();
-    // Light from behind the bar grows until the results take over.
-    const lit = clamp((q - 0.35) / 0.6), cy = by + bh / 2, R = Math.hypot(W, H) * 0.7; if (lit > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.translate(W / 2, cy); g.rotate(time * 0.25); const f = g.createRadialGradient(0, 0, 0, 0, 0, R); f.addColorStop(0, 'rgba(255,255,225,.42)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; for (let i = 0; i < 27; i++) { g.rotate((Math.PI * 2) / 9 + (i === 9 ? 0.3 : i === 18 ? 0.21 : 0)); const wd = R * [0.2, 0.11, 0.05][(i / 9) | 0] * (1 + 0.2 * Math.sin(time * 2 + i)); g.globalAlpha = lit * 0.42; g.beginPath(); g.moveTo(0, 0); g.lineTo(-wd, -R); g.lineTo(wd, -R); g.fill(); } g.restore(); }
-    for (const d of [0, 0.16, 0.34]) { const k = clamp((q - d) / 0.42); if (k <= 0 || k >= 1) continue; g.globalAlpha = 1 - k; g.lineWidth = 22 * (1 - k) + 1; g.strokeStyle = d ? p.light : '#fff'; g.beginPath(); g.ellipse(W / 2, cy, H * 0.62 * Math.sqrt(k), H * 0.62 * Math.sqrt(k), 0, 0, 7); g.stroke(); } g.globalAlpha = 1;
   };
   const place = (s: number): [number, number] => [s ? bx + bw - 2 : bx + 2, by - size * 0.62];
   const print = (q: CanvasRenderingContext2D, txt: string, s: number, x: number, y: number, k: number, color: string) => { q.save(); q.font = `900 ${size * k}px "Rubik Variable", sans-serif`; q.textAlign = s ? 'right' : 'left'; q.textBaseline = 'middle'; q.lineJoin = 'round'; q.lineWidth = size * k * 0.27; q.strokeStyle = INK; q.strokeText(txt, x, y); q.fillStyle = color; q.fillText(txt, x, y); q.restore(); };
@@ -78,7 +69,7 @@ export function playFinale(host: HTMLElement, r: MatchResult, names: [string, st
     for (const q of shards) { q.s = 0; } cut = [w / n, ht / m, src.width / n, src.height / m];
   };
   let cut = [1, 1, 1, 1];
-  const spray = (x: number, y: number, n: number, c: string, dir = 0) => { for (let i = 0; i < (calm ? n * 0.3 : n); i++) drops.push({ x, y, vx: dir ? dir * (30 + Math.random() * 260) : (Math.random() - 0.5) * 480, vy: -80 - Math.random() * 330, r: 2.5 + Math.random() * 5.5, c, life: 0.5 + Math.random() * 0.6 }); };
+  const spray = (x: number, y: number, n: number, c: string, dir = 0) => { for (let i = 0; i < (calm ? n * 0.3 : n); i++) drops.push({ x, y, vx: dir ? dir * (30 + Math.random() * 260) : (Math.random() - 0.5) * 480, vy: -80 - Math.random() * 330, r: 1.6 + Math.random() * 2.6, c, life: 0.3 + Math.random() * 0.45 }); };
 
   const frame = (now: number) => {
     if (over || !root.isConnected) return; requestAnimationFrame(frame);
@@ -91,16 +82,16 @@ export function playFinale(host: HTMLElement, r: MatchResult, names: [string, st
     if (run >= 1) once('meet', () => { feedback.play('splat'); feedback.buzz(20); shake = 7; spray(bx + bw * share[0], by + bh / 2, 9, pal[0].base); spray(bx + bw * share[0], by + bh / 2, 9, pal[1].base); if (tie) { title.classList.add('gone'); } else feedback.play('rise', { size: 0.5 }); });
     if (k0 > 0) once('sweep', () => { feedback.play('flood'); feedback.buzz([20, 30, 60]); flood(); });
     const rise = tie ? 0 : clamp((time - POUR - HOLD - SWEEP) / RISE);
-    if (k0 >= 1) once('full', () => { feedback.play('boom'); feedback.buzz(r.winner === 0 ? [40, 60, 40, 60, 90] : 60); shake = 15; shatter(lose, pct(lose)); spray(win ? bx : bx + bw, by + bh / 2, 26, pal[lose].base); spray(win ? bx : bx + bw, by + bh / 2, 14, pal[win].base); foot.children[lose].classList.add('lost'); title.classList.add('gone'); feedback.play('wave'); });
-    if (rise > 0.5) once('peak', () => { feedback.buzz(win === 0 ? [30, 40, 30, 40, 120] : 40); shake = 9; });
+    if (k0 >= 1) once('full', () => { feedback.play('boom'); feedback.buzz(r.winner === 0 ? [40, 60, 40, 60, 90] : 60); shake = 15; shatter(lose, pct(lose)); spray(win ? bx : bx + bw, by + bh / 2, 26, pal[lose].base); spray(win ? bx : bx + bw, by + bh / 2, 14, pal[win].base); foot.children[lose].classList.add('lost'); title.classList.add('gone'); });
+    if (rise > 0.6) once('leave', () => root.classList.add('leave'));
     let a = at[0], b = at[1]; if (k0 > 0) { if (win === 0) { a = share[0] + (1 - share[0]) * k; b = 1 - a; } else { b = share[1] + (1 - share[1]) * k; a = 1 - b; } const x = bx + bw * a; if (k0 < 1 && !calm) spray(x, by + Math.random() * bh, 3, pal[Math.random() < 0.6 ? lose : win].base, win ? 1 : -1); }
     shake *= Math.exp(-dt * 7); const q = calm ? 0 : shake + tense * tense * 3;
-    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); if (rise > 0) waves(rise); g.save(); g.translate((Math.random() - 0.5) * q, (Math.random() - 0.5) * q);
+    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); if (rise > 0) blaze(rise); g.save(); g.translate((Math.random() - 0.5) * q, (Math.random() - 0.5) * q);
     const pop = clamp(time / 0.28), grow = (pop < 1 ? 0.6 + 0.4 * (1 + 2.7 * (pop - 1) ** 3 + 1.7 * (pop - 1) ** 2) : 1) * (k0 >= 1 ? 1 + 0.1 * Math.exp(-(time - POUR - HOLD - SWEEP) * 7) : 1 + tense * 0.025); g.translate(W / 2, by + bh / 2); g.scale(grow, grow); g.translate(-W / 2, -by - bh / 2); g.globalAlpha = Math.min(1, pop * 2);
     bar(a, b, k0 > 0 && k0 < 1 ? 1 : 0.15 + tense * 0.5);
     for (const s of [0, 1]) { if (k0 >= 1 && s === lose) continue; const [x, y] = place(s), lead = run >= 1 && share[s] > low + 1e-6 ? 1.1 : 1, val = run >= 1 ? pct(s) : (at[s] * 100).toFixed(1) + '%'; print(g, val, s, x, y, lead * (k0 >= 1 ? 1.14 : 1), k0 >= 1 ? '#fff' : pal[s].base); }
     g.restore();
-    for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.life -= dt; if (d.life <= 0) { drops.splice(i, 1); continue; } d.vy += 820 * dt; d.x += d.vx * dt; d.y += d.vy * dt; g.beginPath(); g.arc(d.x, d.y, d.r * Math.min(1, d.life * 3), 0, 7); g.fillStyle = d.c; g.fill(); g.lineWidth = 1.6; g.strokeStyle = INK; g.stroke(); }
+    for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.life -= dt; if (d.life <= 0) { drops.splice(i, 1); continue; } d.vy += 820 * dt; d.x += d.vx * dt; d.y += d.vy * dt; const v = Math.hypot(d.vx, d.vy) || 1, l = Math.min(20, v * 0.045); g.globalAlpha = Math.min(1, d.life * 3); g.lineCap = 'round'; for (const [lw, c] of [[d.r, d.c], [d.r * 0.4, '#fff']] as const) { g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x - (d.vx / v) * l, d.y - (d.vy / v) * l); g.stroke(); } g.globalAlpha = 1; }
     for (const d of shards) { d.vy += 900 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.r += d.vr * dt; if (d.y > by + bh * 0.2 && d.vy > 0 && d.s === 0 && d.x > bx && d.x < bx + bw) { d.s = 1; d.vy *= -0.45; d.vx *= 0.8; } g.save(); g.translate(d.x, d.y); g.rotate(d.r); g.drawImage(d.img, d.sx, d.sy, cut[2], cut[3], -cut[0] / 2, -cut[1] / 2, cut[0], cut[1]); g.restore(); }
     if (time > total) finish();
   };

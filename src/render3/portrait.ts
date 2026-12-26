@@ -5,6 +5,7 @@ import type { Palette } from '../render/pen';
 import { Diorama } from './diorama';
 import { shootChest, type ChestKind, type ChestPose } from './chests';
 import { light, puppet, surroundings } from './library';
+import { shootPodium, type PodiumPose } from './podium';
 import type { Puppet } from './mesh';
 import { MODELS, pose, type Colors } from './models';
 
@@ -44,4 +45,8 @@ let stand: Diorama | null = null;
 /** Draws the little battlefield of the home screen over the whole canvas. */
 export function photoStand(g: CanvasRenderingContext2D, you: CardId, foe: CardId, a: Palette, b: Palette, t: number): void {
   studio ??= new Studio(); const px = Math.min(1024, g.canvas.width), cv = studio.stage(px, (r) => (stand ??= new Diorama(r)).shoot(r, you, foe, a, b, t)); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.drawImage(cv, 1, cv.height - px + 1, px - 2, px - 2, 0, 0, g.canvas.width, g.canvas.height);
+}
+/** Draws a player's stand with cups and hero over the whole canvas (see PODIUM_RATIO). */
+export function photoPodium(g: CanvasRenderingContext2D, o: PodiumPose): void {
+  studio ??= new Studio(); const { width: w, height: ht } = g.canvas, cv = studio.stage(w, (r) => shootPodium(r, w, ht, o)); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, ht); g.drawImage(cv, 1, cv.height - ht + 1, w - 2, ht - 2, 0, 0, w, ht);
 }

@@ -3,6 +3,7 @@ import { restAnim } from '../render3/anim';
 import { t } from '../text';
 import { button, cardEl, classTag, CLASS_ICON, coins, drawPortrait, feedback, h, ICON, kit, liveCanvas, modal, palettes, svg } from './dom';
 import { demoSection } from './demoStage';
+import { playLevelUp } from './levelUp';
 import { aimText, cardStats, powerText, statIcon } from './stats';
 import { canUpgrade, owns, save, upgrade, upgradeNeeds } from './save';
 
@@ -30,7 +31,7 @@ export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck:
   const classBox = h('div', 'classbox', svg(CLASS_ICON[d.cls]), h('div', '', h('h3', '', `${t(`classes.${d.cls}.name`)}: ${t(`classes.${d.cls}.short`)}`), h('p', '', t(`classes.${d.cls}.rule`)), duel));
   classBox.style.setProperty('--cls', CLASSES[d.cls].color);
   const have = h('i'); have.style.width = need ? Math.min(100, (save.copies[card] / need.copies) * 100) + '%' : '100%';
-  const have0 = owns(card), up = !have0 ? h('span', 'maxed', t('cards.lockedBtn')) : need ? button('btn gold up', () => { if (upgrade(card)) { feedback.play('upgrade'); feedback.buzz([15, 30, 15]); m.close(); onChange(); showDetails(card, onChange, deck); } else feedback.play('deny'); }, kit('i-up'), t('cards.upgrade'), coins(need.coins)) : h('span', 'maxed', t('cards.max'));
+  const have0 = owns(card), up = !have0 ? h('span', 'maxed', t('cards.lockedBtn')) : need ? button('btn gold up', () => { const before = cardStats(card); if (upgrade(card)) { m.close(); onChange(); playLevelUp(card, need.copies, before, () => showDetails(card, onChange, deck)); } else feedback.play('deny'); }, kit('i-up'), t('cards.upgrade'), coins(need.coins)) : h('span', 'maxed', t('cards.max'));
   if (have0 && need && !canUpgrade(card)) up.classList.add('off');
   const m = modal('details', h('div', `sheet r-${d.rarity}${d.cls === 'spell' ? ' spellcard' : ''}`, button('x', () => m.close(), svg(ICON.close)),
     h('div', 'stage', stage,  h('div', 'cost', kit('drop-big', 'dropico'), h('b', '', String(d.cost))), h('strong', 'sname', t(`card.${card}.name`))),
