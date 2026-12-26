@@ -13,7 +13,7 @@ import { friendsTab } from './ui/friendsTab';
 import { finishSignIn, searchGlobal, social, startNet, useLink } from './ui/online';
 import { readBack } from './ui/google';
 import { readLink } from './ui/share';
-import { canInstall, install, installChanged, startInstall } from './ui/install';
+import { backButton, canInstall, install, installChanged, startInstall, welcome } from './ui/install';
 import { versus } from './ui/versus';
 import { net } from './net/client';
 import { showResults } from './ui/results';
@@ -82,7 +82,7 @@ async function boot(): Promise<void> {
   document.title = CONFIG.gameName; document.documentElement.lang = t('lang'); document.documentElement.dir = t('dir');
   applySettings(); paintCards();
   await Promise.race([Promise.all([document.fonts.load('900 20px "Rubik Variable"'), document.fonts.load('600 20px "Rubik Variable"')]), new Promise((r) => setTimeout(r, 1500))]);
-  startInstall(); app.append(shell); refresh(); installChanged.add(() => { if (!app.querySelector('.battle')) refresh(); });
+  document.body.append(h('div', 'turn', t('install.turn'))); startInstall(); app.append(shell); refresh(); installChanged.add(() => { if (!app.querySelector('.battle')) refresh(); });
   social.changed.add(drawFriends);
   startNet({
     refresh: () => { if (!app.querySelector('.battle')) refresh(); }, hold: (on) => current?.hold(on), bot: () => play(searchGlobal),
@@ -97,6 +97,12 @@ async function boot(): Promise<void> {
   window.addEventListener('pointerdown', () => feedback.unlock(), { passive: true });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault());
-  if (save.guide < CONFIG.guideVersion) howToPlay();
+  welcome(() => { if (save.guide < CONFIG.guideVersion) howToPlay(); });
+  backButton(() => {
+    const top = [...app.querySelectorAll<HTMLElement>('.modal.on')].pop(); if (top) { top.querySelector<HTMLElement>('.x')?.click(); return true; }
+    if (app.querySelector('.battle')) { app.querySelector<HTMLElement>('.kpause')?.click(); return true; }
+    if (tab !== 'battle') { go('battle'); return true; } return false;
+  });
+  const splash = document.getElementById('boot'); if (splash) { splash.classList.add('gone'); setTimeout(() => splash.remove(), 400); }
 }
 void boot();

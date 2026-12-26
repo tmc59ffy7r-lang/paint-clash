@@ -922,6 +922,13 @@
   },
   "install": {
     "button": "Install the app",
+    "pitch": "Put the game on your home screen and play it as a real app.",
+    "full": "Full screen",
+    "fast": "Opens at once",
+    "offline": "Bot battles offline",
+    "browser": "Play in the browser",
+    "done": "Installed! Open the game from your home screen.",
+    "turn": "Turn your phone upright",
     "title": "Put the game on your home screen",
     "ios1": "In Safari, tap Share",
     "ios2": "Tap Add to Home Screen",
