@@ -67,3 +67,33 @@
 .card .cname.long { font-size:clamp(7px,9.6cqw,16px); }
 .purse .coins b { font-size:15px; } .purse .plus { width:20px; height:20px; font-size:17px; } .purse .coins { padding-right:3px; }
 @media (max-width:380px) { .purse .coins b { font-size:14px; } .purse .plus { width:18px; height:18px; font-size:15px; } }
+
+/* ============ the end of a battle, second version ============ */
+:root { --shout:"Luckiest Guy","Rubik Variable",sans-serif; }
+.fin-title, .rword h1, .rnum, .gpic b, .pod > b { font-family:var(--shout); font-weight:400; font-synthesis:none; }
+.fin-title { font-size:clamp(28px,9vw,44px); letter-spacing:.015em; line-height:1; background:none; filter:drop-shadow(0 .09em 0 var(--ink)); -webkit-text-stroke-width:.17em; }
+.rback { position:absolute; inset:0; width:100%; height:100%; animation:fadein .4s; } .results::before { background:#1a0d38 !important; } .results::after { display:none; }
+.win .rlight { mix-blend-mode:screen; } .lose .rlight { opacity:0; }
+.rword h1 { font-size:clamp(54px,min(20.5vw,11vh),94px); line-height:1; letter-spacing:.03em; filter:drop-shadow(0 .1em .08em rgba(10,0,26,.6)); }
+.rl i { padding:.12em 0 0; margin:-.06em 0 -.02em; }
+.rl.ink { -webkit-text-stroke:.21em var(--ink); } .rl.ink i { text-shadow:0 .03em 0 var(--ink), 0 .06em 0 var(--ink), 0 .09em 0 var(--ink), 0 .12em 0 var(--ink); }
+.rl.deep { color:#7a2606; -webkit-text-stroke:.095em #7a2606; paint-order:stroke fill; } .rl.deep i { text-shadow:0 .02em 0 #7a2606, 0 .04em 0 #7a2606, 0 .06em 0 #7a2606, 0 .08em 0 #7a2606; }
+.rl.rim { color:#ffb42a; -webkit-text-stroke:.085em #ffb42a; } .rl.face i { background-image:linear-gradient(#fffdf0 24%, #ffef9a 40%, #ffd42f 55%, #ff9d12 57%, #ffc840 84%); }
+.lose .rl.deep { color:#1c2547; -webkit-text-stroke-color:#1c2547; } .lose .rl.deep i { text-shadow:0 .02em 0 #1c2547, 0 .04em 0 #1c2547, 0 .06em 0 #1c2547, 0 .08em 0 #1c2547; } .lose .rl.rim { color:#7385bd; -webkit-text-stroke-color:#7385bd; } .lose .rl.face i { background-image:linear-gradient(#fff 24%, #dfe8ff 40%, #aebce6 55%, #7383b8 57%, #a3b2e0 84%); }
+.draw .rl.deep { color:#12306a; -webkit-text-stroke-color:#12306a; } .draw .rl.deep i { text-shadow:0 .02em 0 #12306a, 0 .04em 0 #12306a, 0 .06em 0 #12306a, 0 .08em 0 #12306a; } .draw .rl.rim { color:#4f9df0; -webkit-text-stroke-color:#4f9df0; } .draw .rl.face i { background-image:linear-gradient(#fff 24%, #d5f1ff 40%, #8bd2ff 55%, #4aa3ee 57%, #86ceff 84%); }
+/* The line under the word sits on a cloth ribbon with folded ends. */
+.rword p { margin:0; padding:0 21px; filter:drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 5px 4px rgba(8,0,20,.45)); } .rword p::before, .rword p::after { content:''; position:absolute; top:7px; width:34px; height:100%; background:linear-gradient(#a81f3c, #6d1030); clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%); left:0; } .rword p::after { left:auto; right:0; transform:scaleX(-1); }
+.rword p span { position:relative; z-index:1; padding:5px 18px 6px; border-radius:3px; font-size:14.5px; color:#fff3d2; text-shadow:0 1.5px 0 rgba(60,4,20,.7); background:linear-gradient(#f05a63, #d22f4c 48%, #b3203f); box-shadow:inset 0 0 0 2px rgba(255,214,130,.0), inset 0 2.5px 0 -1px #ffd98a, inset 0 -2.5px 0 -1px #ffc25a; }
+.lose .rword p span { color:#e9efff; text-shadow:0 1.5px 0 rgba(8,12,34,.8); background:linear-gradient(#66749f, #48547f 48%, #38436c); box-shadow:inset 0 2.5px 0 -1px #a9b7dd, inset 0 -2.5px 0 -1px #8493bf; } .lose .rword p::before, .lose .rword p::after { background:linear-gradient(#333d63, #1f2747); }
+.draw .rword p span { background:linear-gradient(#5aa6f0, #3578cf 48%, #2a61b0); } .draw .rword p::before, .draw .rword p::after { background:linear-gradient(#22519a, #15356e); }
+.pods { margin-top:-2px; } .pod { aspect-ratio:1.42; } .pod.lose canvas { filter:drop-shadow(0 9px 8px rgba(4,4,20,.6)); } .pod.win::before { inset:2% 14% 30%; }
+.pod > b { left:27%; right:27%; top:79.7%; height:12%; font-size:clamp(17px,5.4vw,25px); letter-spacing:.02em; -webkit-text-stroke:.17em var(--ink); padding-top:.16em; }
+/* The score: dark enamel in a gold frame, silver for the loser. */
+.rscore { width:min(95%,372px); margin-top:4px; padding:9px 14px 3px; border-radius:16px; background:linear-gradient(#41246f, #26124a 52%, #1b0c38); box-shadow:inset 0 2px 0 rgba(255,255,255,.16), inset 0 0 18px rgba(8,0,24,.7), 0 0 0 1.5px #6b3205, 0 0 0 4px #f3ae34, 0 0 0 5px #ffe9a0, 0 0 0 7px var(--ink), 0 12px 14px rgba(8,0,20,.5); }
+.lose .rscore { background:linear-gradient(#34406c, #1f2848 52%, #161c36); box-shadow:inset 0 2px 0 rgba(255,255,255,.16), inset 0 0 18px rgba(4,6,24,.7), 0 0 0 1.5px #232b4c, 0 0 0 4px #7f8cb4, 0 0 0 5px #c9d4f2, 0 0 0 7px var(--ink), 0 12px 14px rgba(4,4,20,.5); }
+.rnum { font-size:46px; gap:6px; padding-top:.12em; -webkit-text-stroke-width:.13em; } .rnum i { font-size:32px; } .rscore .s0.rcamp b, .rscore .s1.rcamp b { font-size:15px; }
+.gifts { margin-top:15px; } .gift { background:linear-gradient(#5d3f97, #38216a 55%, #22113f); } .gcoin { background:radial-gradient(circle at 50% 36%, #a8661c, #6b3a14 48%, #351a1c); } .lose .gcoin { background:radial-gradient(circle at 50% 36%, #6d6a86, #3d4568 50%, #1f2647); box-shadow:inset 0 0 0 2px #a9b7dd, 0 0 0 3px var(--ink), 0 7px 10px rgba(4,4,20,.5); }
+.gpic .kit { width:46px; height:46px; background-size:contain; background-position:center; background-repeat:no-repeat; filter:drop-shadow(0 3px 2px rgba(8,0,20,.55)); } .gpic b { font-size:25px; padding-top:.1em; -webkit-text-stroke-width:.17em; }
+@media (max-height:700px) { .rword h1 { font-size:clamp(46px,min(17vw,9.4vh),70px); } .rword p span { font-size:13px; padding-block:3px 4px; } .rnum { font-size:34px; } .rscore { padding-top:4px; } .gifts { margin-top:11px; min-height:84px; } .gpic .kit { width:34px; height:34px; } .gpic b { font-size:21px; } .pod > b { font-size:15px; } }
+.fin-title, .pod > b { text-transform:uppercase; } .fin-title { font-size:clamp(26px,8.4vw,42px); }
+.fin-side { background:linear-gradient(#41246f, #1f0f3e); border-radius:12px; padding:5px 11px 5px; box-shadow:inset 0 1.5px 0 rgba(255,255,255,.2), 0 0 0 2.5px #f3ae34, 0 0 0 4.5px var(--ink), 0 6px 8px rgba(8,0,20,.45); } .fin-side.s0 b { color:var(--you-l); } .fin-side.s1 b { color:var(--bot-l); }

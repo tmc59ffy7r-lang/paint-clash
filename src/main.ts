@@ -1,4 +1,5 @@
 import '@fontsource-variable/rubik/index.css';
+import '@fontsource/luckiest-guy/latin-400.css';
 import './ui/style.css';
 import './ui/kit.css';
 import './ui/lux.css';

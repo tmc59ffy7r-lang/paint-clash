@@ -6,6 +6,8 @@ import { save } from './save';
 
 /** Seconds: an empty bar fills from both ends, a tense hold, then the winner sweeps the bar and the arena together. */
 const POUR = 2.2, HOLD = 0.8, SWEEP = 1.0, RISE = 1.15, REST = 0;
+/** The lettering of everything that is shouted at the end of a battle. */
+const SHOUT = '"Luckiest Guy", "Rubik Variable", sans-serif';
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 interface Shard { x: number; y: number; vx: number; vy: number; r: number; vr: number; img: HTMLCanvasElement; sx: number; sy: number; s: number }
@@ -23,7 +25,7 @@ export function playFinale(host: HTMLElement, r: MatchResult, names: [string, st
   const seen = new Set<string>(), shards: Shard[] = [], drops: Drop[] = []; let time = 0, last = performance.now(), shake = 0, over = false, tick = 0;
   const once = (k: string, fn: () => void) => { if (!seen.has(k)) { seen.add(k); fn(); } };
   const bw = Math.min(W - 44, 460), bx = (W - bw) / 2, bh = 34, by = Math.round(H * 0.47), size = Math.min(44, bw * 0.12);
-  const title = h('div', 'fin-title', headline);
+  const title = h('div', 'fin-title', headline); void document.fonts?.load(`40px ${SHOUT}`, '0123456789.%');
   const side = (s: 0 | 1) => h('div', `fin-side s${s}`, h('b', '', names[s]), h('span', 'fin-tw', ...[0, 1].map((i) => svg(ICON.tower, `tw s${s}${i < r.towers[s] ? '' : ' down'}`))));
   const foot = h('div', 'fin-row', side(0), side(1)); foot.style.cssText = `top:${by + bh + 12}px;left:${bx}px;width:${bw}px`; title.style.bottom = `${H - by + size + 26}px`;
   const root = h('div', 'finale', canvas, title, foot);
@@ -60,7 +62,7 @@ export function playFinale(host: HTMLElement, r: MatchResult, names: [string, st
     g.restore();
   };
   const place = (s: number): [number, number] => [s ? bx + bw - 2 : bx + 2, by - size * 0.62];
-  const print = (q: CanvasRenderingContext2D, txt: string, s: number, x: number, y: number, k: number, color: string) => { q.save(); q.font = `900 ${size * k}px "Rubik Variable", sans-serif`; q.textAlign = s ? 'right' : 'left'; q.textBaseline = 'middle'; q.lineJoin = 'round'; q.lineWidth = size * k * 0.27; q.strokeStyle = INK; q.strokeText(txt, x, y); q.fillStyle = color; q.fillText(txt, x, y); q.restore(); };
+  const print = (q: CanvasRenderingContext2D, txt: string, s: number, x: number, y: number, k: number, color: string) => { q.save(); q.font = `400 ${size * k}px ${SHOUT}`; q.textAlign = s ? 'right' : 'left'; q.textBaseline = 'middle'; q.lineJoin = 'round'; q.lineWidth = size * k * 0.27; q.strokeStyle = INK; q.strokeText(txt, x, y); q.fillStyle = color; q.fillText(txt, x, y); q.restore(); };
   /** The loser's number breaks into the pieces it is really made of. */
   const shatter = (s: number, txt: string) => {
     const w = size * 3.6, ht = size * 1.5, src = h('canvas'); src.width = Math.ceil(w * D); src.height = Math.ceil(ht * D); const q = src.getContext('2d')!; q.scale(D, D); print(q, txt, s, s ? w - 8 : 8, ht / 2, 1, pal[s].base);
