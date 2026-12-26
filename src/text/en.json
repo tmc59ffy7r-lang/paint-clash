@@ -219,7 +219,7 @@
   "shop": {
     "title": "Shop",
     "chests": "Chests",
-    "daily": "Today's cards",
+    "daily": "Daily deals",
     "dailyHint": "New offers every day",
     "odds": "Chance per card",
     "sold": "Sold",
@@ -286,7 +286,49 @@
     "winText": "Chances for each win:",
     "waiting1": "Won in battle, ready to open",
     "waiting": "{n} chests won in battle are waiting",
-    "newCards": "New cards appear first"
+    "newCards": "New cards appear first",
+    "dailyIn": "New deals in {time}",
+    "hours": "{h}h {m}min",
+    "minutes": "{m}min",
+    "dailyChest": "Daily chest",
+    "free": "FREE!",
+    "tomorrow": "Back tomorrow",
+    "gifts": "Free gifts",
+    "giftsHint": "Watch a short ad, get a small gift",
+    "watch": "Watch",
+    "left": "{n} left today",
+    "adsDone": "Back tomorrow",
+    "currency": "Treasury",
+    "gems": "Diamonds",
+    "coins": "Coins",
+    "gemPrice": "Open for",
+    "contentsTitle": "What's inside",
+    "cardsRow": "{n} cards, {lo}-{hi} copies each",
+    "oddsHint": "Chance for each card",
+    "pack": {
+      "gems1": "Handful",
+      "gems2": "Pouch",
+      "gems3": "Paint can",
+      "gems4": "Barrel",
+      "gems5": "Mine cart",
+      "gems6": "Hoard",
+      "coins1": "Pouch",
+      "coins2": "Paint can",
+      "coins3": "Mine cart"
+    },
+    "closedTitle": "Opening soon",
+    "closedText": "Buying with real money is not open yet. Nothing was charged.",
+    "closedOk": "Got it",
+    "paying": "One moment...",
+    "payFailed": "The purchase did not go through. Nothing was added.",
+    "thanks": "Thank you!",
+    "ad": {
+      "label": "Ad from Paint Clash",
+      "wait": "Gift in {n}",
+      "claim": "Collect",
+      "ready": "Your gift is ready!",
+      "meet": "Meet {name}"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -1150,6 +1192,7 @@
     "collection": "Characters {n}/{m}",
     "pick": "Choose a battle",
     "addFriend": "Add a friend",
-    "rating": "Rating"
+    "rating": "Rating",
+    "free": "Free!"
   }
 }

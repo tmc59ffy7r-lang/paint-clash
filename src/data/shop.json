@@ -124,7 +124,7 @@
     }
   },
   "daily": {
-    "offers": 3,
+    "offers": 5,
     "copies": {
       "uncommon": 4,
       "common": 3,
@@ -148,5 +148,95 @@
       "legendary": 0.03
     }
   },
-  "newCardFirst": 0.75
+  "newCardFirst": 0.75,
+  "dailyChest": {
+    "look": "rare",
+    "picks": 3,
+    "copies": [
+      1,
+      3
+    ],
+    "coins": [
+      20,
+      45
+    ],
+    "gems": [
+      1,
+      3
+    ],
+    "odds": {
+      "uncommon": 0.45,
+      "common": 0.35,
+      "rare": 0.16,
+      "epic": 0.035,
+      "legendary": 0.005
+    },
+    "guarantee": null
+  },
+  "ads": {
+    "provider": "house",
+    "seconds": 12,
+    "gems": {
+      "amount": 2,
+      "perDay": 3
+    },
+    "coins": {
+      "amount": 25,
+      "perDay": 3
+    }
+  },
+  "packs": {
+    "provider": null,
+    "currency": "ILS",
+    "symbol": "₪",
+    "gems": [
+      {
+        "id": "gems1",
+        "amount": 60,
+        "price": 3.9
+      },
+      {
+        "id": "gems2",
+        "amount": 320,
+        "price": 17.9
+      },
+      {
+        "id": "gems3",
+        "amount": 700,
+        "price": 34.9
+      },
+      {
+        "id": "gems4",
+        "amount": 1500,
+        "price": 69.9
+      },
+      {
+        "id": "gems5",
+        "amount": 4000,
+        "price": 169.9
+      },
+      {
+        "id": "gems6",
+        "amount": 9000,
+        "price": 349.9
+      }
+    ],
+    "coins": [
+      {
+        "id": "coins1",
+        "amount": 1000,
+        "price": 4.9
+      },
+      {
+        "id": "coins2",
+        "amount": 6000,
+        "price": 24.9
+      },
+      {
+        "id": "coins3",
+        "amount": 25000,
+        "price": 89.9
+      }
+    ]
+  }
 }

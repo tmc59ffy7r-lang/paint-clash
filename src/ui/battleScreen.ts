@@ -46,7 +46,7 @@ export class BattleScreen {
   /** Two small towers per side that empty together with the real ones. */
   private readonly tws = [0, 1].map((s) => [0, 1].map(() => svg(ICON.tower, `tw s${s}`))); private twHp = [[1, 1], [1, 1]];
   private readonly clock = h('div', 'clock');
-  private readonly liquid = h('div', 'liquid', h('i', 'glint')); private readonly want = h('i', 'want'); private cellShown = -1; private whole = -1; private readonly clockSub = h('small', 'csub'); private readonly clockText = h('b', 'ctext', ''); private readonly energyNum = h('b', '', '5'); private readonly energyBar = h('div', 'energy');
+  private readonly liquid = h('div', 'liquid', h('i', 'flow'), h('i', 'glint'), h('i', 'crest')); private readonly want = h('i', 'want'); private cellShown = -1; private level = -1; private whole = -1; private readonly clockSub = h('small', 'csub'); private readonly clockText = h('b', 'ctext', ''); private readonly energyNum = h('b', '', '5'); private readonly energyBar = h('div', 'energy');
   private readonly boost = h('div', 'boost'); private readonly boostBot = h('div', 'boost foe');
   readonly banner = h('div', 'banner');
   private drag: { slot: number; card: CardId; el: HTMLElement; x: number; y: number; sx: number; sy: number; moved: boolean; out: boolean; touch: boolean; id: number; rx: number; ry: number; scale: number; tilt: number; ox: number; oy: number } | null = null;
@@ -340,8 +340,10 @@ export class BattleScreen {
     const left = m.timeLeft(), sec = Math.ceil(left - 0.001), txt = this.script ? '' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     if (txt !== this.lastClock) { this.lastClock = txt; this.clockText.textContent = txt; this.clock.classList.toggle('hot', sec <= 10 || m.phase === 'overtime'); if (sec <= 10 && sec > 0 && sec < this.lastTick && !this.over) { this.lastTick = sec; feedback.play('tick'); this.say(String(sec), 520, 'count'); } }
     this.set(this.clockSub, m.phase === 'overtime' ? t('hud.extra') : m.phase === 'fast' ? t('hud.x2') : t('hud.left'));
-    const max = RULES.energy.max, e = Math.round(p.energy * 100) / 100, whole = Math.floor(p.energy + 1e-6), cost = picked ? CARDS[picked].cost : 0;
-    if (e !== this.cellShown) { this.cellShown = e; this.energyBar.style.setProperty('--e', String(e / max)); this.energyBar.classList.toggle('dry', e < 1); this.energyBar.classList.toggle('full', p.energy >= max - 0.01); }
+    const max = RULES.energy.max, now = Math.max(0, this.energy()), whole = Math.floor(now + 1e-6), cost = picked ? CARDS[picked].cost : 0;
+    // The meter glides on every picture, between the steps of the battle: slowly while it fills, quickly when something was paid.
+    this.level = this.level < 0 || save.reducedMotion ? now : this.level + (now - this.level) * (1 - Math.exp(-dt * (now < this.level ? 13 : 9))); const e = Math.round((this.level / max) * 2000) / 2000;
+    if (e !== this.cellShown) { this.cellShown = e; this.liquid.style.transform = `translate3d(${(e - 1) * 100}%,0,0)`; } this.energyBar.classList.toggle('dry', now < 1); this.energyBar.classList.toggle('full', now >= max - 0.01);
     // A drop lands: the number hops and a light runs through the tube.
     if (whole !== this.whole) { if (whole > this.whole && this.whole >= 0 && !save.reducedMotion) { this.energyNum.animate([{ transform: 'scale(1.55)' }, { transform: 'scale(.92)', offset: 0.55 }, { transform: 'none' }], 320); this.liquid.animate([{ filter: 'brightness(1.75)' }, { filter: 'none' }], 380); this.energyBar.querySelector('.edrop:last-of-type')?.animate([{ transform: 'scale(1.2,.86)' }, { transform: 'scale(.93,1.1)', offset: 0.45 }, { transform: 'none' }], 340); } this.whole = whole; this.set(this.energyNum, String(whole)); this.energyNum.classList.toggle('two', whole >= max); }
     this.energyBar.style.setProperty('--c', String(cost / max)); this.energyBar.classList.toggle('short', cost > this.energy() + 1e-6);

@@ -72,9 +72,9 @@ export const fmt = (n: number) => String(Math.round(n * 10) / 10);
 /** Colored pill or badge for a class. */
 export function classTag(cls: UnitClass, label = true): HTMLElement { const e = h('span', `cls${label ? '' : ' only'}`, svg(CLASS_ICON[cls]), label ? t(`classes.${cls}.name`) : null); e.style.setProperty('--cls', CLASSES[cls].color); if (!label) e.setAttribute('aria-label', t(`classes.${cls}.name`)); return e; }
 
-export function coins(n: number | string, cls = ''): HTMLElement { return h('span', `coins ${cls}`, svg(ICON.coin), h('b', '', String(n))); }
+export function coins(n: number | string, cls = ''): HTMLElement { return h('span', `coins ${cls}`, kit('coin', 'ico'), h('b', '', String(n))); }
 
-export function gems(n: number | string, cls = ''): HTMLElement { return h('span', `coins gems ${cls}`, svg(ICON.gem), h('b', '', String(n))); }
+export function gems(n: number | string, cls = ''): HTMLElement { return h('span', `coins gems ${cls}`, kit('gem', 'ico'), h('b', '', String(n))); }
 
 const DPR = () => Math.min(3, window.devicePixelRatio || 1);
 /** Draws a card picture. Swarms show as a gang. "flip" looks the other way. */

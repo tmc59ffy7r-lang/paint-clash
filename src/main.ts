@@ -3,6 +3,7 @@ import './ui/style.css';
 import './ui/kit.css';
 import './ui/lux.css';
 import './ui/stage.css';
+import './ui/shop.css';
 import { paintCards } from './ui/cardArt';
 import { CARD_IDS, CONFIG } from './data';
 import { t } from './text';
@@ -18,6 +19,7 @@ import { backButton, canInstall, install, installChanged, startInstall, welcome 
 import { versus } from './ui/versus';
 import { net } from './net/client';
 import { showResults } from './ui/results';
+import { dailyReady } from './ui/rewards';
 import { canUpgrade, persist, resetSave, save } from './ui/save';
 import { profileTab } from './ui/profileTab';
 import { shopTab } from './ui/shopTab';
@@ -31,7 +33,7 @@ type Tab = 'shop' | 'cards' | 'battle' | 'friends' | 'profile';
 const TABS: Tab[] = ['shop', 'cards', 'battle', 'friends', 'profile'];
 let tab: Tab = 'battle';
 const pages: Record<Tab, HTMLElement> = { shop: h('div', 'pane'), cards: h('div', 'pane'), battle: h('div', 'pane'), friends: h('div', 'pane'), profile: h('div', 'pane') };
-const track = h('div', 'track', ...TABS.map((k) => pages[k])), purse = button('purse', () => go('shop')), jewels = button('purse', () => go('shop')), rate = button('purse rate', () => go('profile')), nav = h('nav', 'nav');
+const track = h('div', 'track', ...TABS.map((k) => pages[k])), purse = button('purse', () => toShelf('coinsat')), jewels = button('purse', () => toShelf('gemsat')), rate = button('purse rate', () => go('profile')), nav = h('nav', 'nav');
 const shell = h('div', 'shell', h('header', 'top', purse, jewels, rate), h('div', 'view', track), nav);
 
 function applySettings(): void {
@@ -45,7 +47,9 @@ function refresh(): void {
   purse.replaceChildren(coins(save.coins), h('i', 'plus', '+')); purse.setAttribute('aria-label', t('home.coins', { n: save.coins })); jewels.replaceChildren(gems(save.gems), h('i', 'plus', '+')); jewels.setAttribute('aria-label', t('home.gems', { n: save.gems })); rate.replaceChildren(svg(ICON.trophy), h('b', '', String(net.me?.rating ?? 1000))); rate.setAttribute('aria-label', t('home.rating'));
   go(tab);
 }
-function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; if (!pages.profile.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') pages.profile.replaceChildren(profileTab(refresh, settings, howToPlay)); pages.friends.replaceChildren(friendsTab()); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.children[TABS.indexOf('friends')]?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); }
+function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; if (!pages.profile.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') pages.profile.replaceChildren(profileTab(refresh, settings, howToPlay)); pages.friends.replaceChildren(friendsTab()); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.children[TABS.indexOf('friends')]?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); const free = save.prizes.length + (dailyReady() ? 1 : 0), stall = nav.children[TABS.indexOf('shop')]; stall?.classList.add('gotup'); stall?.setAttribute('data-n', free ? String(free) : ''); }
+/** Opens the shop at one of its shelves. */
+function toShelf(cls: string): void { go('shop'); const page = pages.shop.firstElementChild as HTMLElement, at = page.querySelector<HTMLElement>(`.${cls}`); if (at) page.scrollTo({ top: at.offsetTop - page.offsetTop - 6, behavior: save.reducedMotion ? 'auto' : 'smooth' }); }
 function go(next: Tab): void {
   tab = next; const i = TABS.indexOf(tab); track.style.transform = `translateX(${(-i * 100) / TABS.length}%)`;
   [...nav.children].forEach((c, k) => { c.classList.toggle('on', k === i); }); TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); });
@@ -83,7 +87,7 @@ function settings(): void {
 async function boot(): Promise<void> {
   const invited = location.hash.length > 1; // the link is taken out of the address bar further down
   document.title = CONFIG.gameName; document.documentElement.lang = t('lang'); document.documentElement.dir = t('dir');
-  applySettings(); paintCards();
+  applySettings(); paintCards(); feedback.scene('menu'); feedback.unlock();
   await Promise.race([Promise.all([document.fonts.load('900 20px "Rubik Variable"'), document.fonts.load('600 20px "Rubik Variable"')]), new Promise((r) => setTimeout(r, 1500))]);
   document.body.append(h('div', 'turn', t('install.turn'))); startInstall(); app.append(shell); refresh(); installChanged.add(() => { if (!app.querySelector('.battle')) refresh(); });
   social.changed.add(drawFriends);
@@ -97,7 +101,9 @@ async function boot(): Promise<void> {
   });
   // Invitation links: read the token, then take it out of the address bar.
   const link = () => { const g = readBack(location.hash); if (g) { history.replaceState(null, '', location.pathname + location.search); finishSignIn(g); return; } const l = readLink(location.hash); if (!l) return; history.replaceState(null, '', location.pathname + location.search); useLink(l); }; window.addEventListener('hashchange', link); link();
-  window.addEventListener('pointerdown', () => feedback.unlock(), { passive: true });
+  // Phones differ in which part of a touch may start sound, so every part tries. Leaving the app stops the music, coming back starts it again.
+  for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(k, () => feedback.unlock(), { passive: true, capture: true });
+  document.addEventListener('visibilitychange', () => (document.hidden ? feedback.suspend() : feedback.unlock())); window.addEventListener('pageshow', () => feedback.unlock());
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   const first = () => { if (save.guide < CONFIG.guideVersion) howToPlay(); }; if (invited) first(); else welcome(first);

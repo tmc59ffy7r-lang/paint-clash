@@ -11,13 +11,16 @@ export interface Save {
   /** 0 to 1. */ music: number; sfx: number; vibration: boolean; reducedMotion: boolean; colorblind: boolean; daily: { day: string; bought: number[] };
   /** Chests won but not opened yet, with their contents already decided. */
   prizes: Prize[];
+  /** The day the free chest was last opened. */ freeChest: string;
+  /** Gifts for watching ads, counted per day. */ ads: { day: string; gems: number; coins: number };
+  /** Real purchases already delivered, so none is ever delivered twice. */ receipts: string[];
   /** Battles that already paid their chest. */
   paid: string[];
 }
 const fresh = (): Save => ({
   v: 1, coins: shop.startCoins, gems: shop.startGems, deck: DECKS.starter.slice(), levels: Object.fromEntries(CARD_IDS.map((c) => [c, 1])) as any, copies: Object.fromEntries(CARD_IDS.map((c) => [c, 0])) as any,
   owned: STARTERS.slice(), mode: 'global', difficulty: 'easy', tutorialDone: false, guide: 0, wins: 0, losses: 0, draws: 0, music: 0.6, sfx: 0.9, vibration: true,
-  reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, colorblind: false, daily: { day: '', bought: [] }, prizes: [], paid: [],
+  reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, colorblind: false, daily: { day: '', bought: [] }, prizes: [], freeChest: '', ads: { day: '', gems: 0, coins: 0 }, receipts: [], paid: [],
 });
 function load(): Save {
   const base = fresh();

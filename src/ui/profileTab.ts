@@ -13,7 +13,7 @@ let typing: string | null = null;
 /** The player: name, record, last battles, and the way to settings and help. */
 export function profileTab(refresh: () => void, settings: () => void, how: () => void): HTMLElement {
   const me = net.me, title = h('h1', '', kit('splat-orange', 'h1splat'), t('profile.title')), more = h('div', 'btns2 pmore', button('btn mini plain', how, kit('i-play'), t('battle.how')), button('btn mini plain gear', settings, kit('i-gear'), t('settings.title')));
-  if (!me) return h('div', 'page friends profile', title, more);
+  if (!me) return h('div', 'page friends profile', title, h('div', 'offcard', svg(ICON.me), h('h2', '', t('hud.you')), h('p', '', t('friends.offlineText'))), more);
   const name = h('input'); name.value = typing ?? me.name; name.maxLength = 16; name.setAttribute('aria-label', t('profile.name')); name.addEventListener('input', () => (typing = name.value));
   const rename = () => { net.ask<Me>('rename', { name: name.value }).then((r) => { net.me = r; typing = null; name.blur(); feedback.play('ready'); toast(t('profile.saved')); refresh(); }).catch(fail); }; name.addEventListener('keydown', (e) => { if (e.key === 'Enter') rename(); });
   const log = h('div', 'hist'); net.ask<HistoryRow[]>('history').then((rows) => log.replaceChildren(...(rows.length ? rows.slice(0, 10).map((r) => h('div', `hrow ${r.outcome}`, h('b', '', t(`profile.outcome.${r.outcome}`)), h('span', '', r.name), h('i', '', `${Math.round(r.share * 100)}%`), h('em', r.delta < 0 ? 'down' : 'up', r.kind === 'global' ? `${r.delta > 0 ? '+' : ''}${r.delta}` : ''))) : [h('p', 'none', t('profile.noHistory'))]))).catch(() => log.replaceChildren(h('p', 'none', t('profile.noHistory'))));

@@ -147,9 +147,9 @@ const ENTER: Record<ChestTier, (dx: number, dy: number) => Keyframe[]> = {
 const HOLD: Record<Rarity, number> = { uncommon: 0.28, common: 0.36, rare: 0.6, epic: 1.2, legendary: 2.25 };
 
 /** Plays the opening of a chest whose contents were already decided and saved. Every tap takes it one step further; once it is awake it can be skipped. */
-export function openChest(tier: ChestTier, loot: Loot, done: () => void, /** The chest was already on screen and has just been tapped. */ awake = false): void {
+export function openChest(tier: ChestTier, loot: Loot, done: () => void, /** The chest was already on screen and has just been tapped. */ awake = false, /** Name to show instead of the tier's. */ name?: string): void {
   const show = SHOWS[tier], s = new Stage(), beam = { common: '255,214,140', rare: '170,225,255', epic: '255,140,245', legendary: '255,226,120' }[tier]; s.calm = save.reducedMotion;
-  const backCv = h('canvas', 'cv'), frontCv = h('canvas', 'cv front'), art = h('div', 'chestart big'), flash = h('div', 'cflash'), head = h('div', 'chead', h('b', '', t(`shop.chest.${tier}`)), h('small', '', t(`shop.tier.${tier}`)));
+  const backCv = h('canvas', 'cv'), frontCv = h('canvas', 'cv front'), art = h('div', 'chestart big'), flash = h('div', 'cflash'), head = h('div', 'chead', h('b', '', name ?? t(`shop.chest.${tier}`)), h('small', '', name ? '' : t(`shop.tier.${tier}`)));
   const box = chestPicture(tier, min(300, innerHeight * 0.38)), latch = [0, 0, 0]; art.append(box.el); let lift = 0;
   const hint = h('p', 'hint', t(`shop.taps.${tier}.0`)), pips = h('div', 'tapmarks', ...Array.from({ length: show.gates.length + 1 }, () => h('i'))), row = h('div', `loot n${loot.cards.length + 1}`), spot = h('div', 'spot'), foot = h('div', 'cfoot'), skip = button('btn plain skip', () => finish(), t('shop.skip'), kit('i-fwd2'));
   const m = modal(`chestopen t-${tier}`, backCv, art, frontCv, head, spot, row, hint, pips, foot, flash, skip); skip.hidden = true; m.root.dataset.stage = 'arrive';

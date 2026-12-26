@@ -1,20 +1,22 @@
 import { CARD_IDS, CARDS, RARITIES, type CardId, type Rarity } from '../data';
 import shop from '../data/shop.json';
-import { collect, persist, save, type Prize } from './save';
+import { collect, persist, save, today, type Prize } from './save';
 
 /** The whole reward system. It decides what is inside a chest; the opening animation only shows the result. */
 export type ChestTier = keyof typeof shop.chests;
-export interface ChestDef { /** In diamonds. */ gemPrice: number; picks: number; copies: [number, number]; coins: [number, number]; gems: [number, number]; odds: Record<Rarity, number>; guarantee: Rarity | null }
+export interface ChestDef { /** In diamonds. */ gemPrice?: number; picks: number; copies: [number, number]; coins: [number, number]; gems: [number, number]; odds: Record<Rarity, number>; guarantee: Rarity | null }
 export interface Loot { cards: { card: CardId; copies: number; rarity: Rarity; /** Never owned before. Decided when it enters the collection. */ isNew?: boolean }[]; coins: number; gems: number }
 
-export const CHESTS = shop.chests as unknown as Record<ChestTier, ChestDef>;
+export const CHESTS = shop.chests as unknown as Record<ChestTier, ChestDef & { gemPrice: number }>;
+/** The free chest of the day. It borrows the look of a tier but has its own, modest contents. */
+export const DAILY = shop.dailyChest as unknown as ChestDef & { look: ChestTier };
 export const TIERS = Object.keys(shop.chests) as ChestTier[];
 const RANK = Object.fromEntries(RARITIES.map((r, i) => [r, i])) as Record<Rarity, number>;
 const byRarity = (r: Rarity) => CARD_IDS.filter((c) => CARDS[c].rarity === r);
 
 /** Rolls the contents with exactly the odds shown in the shop. If the promised rarity has not come up, the last card is drawn from it or better. */
-export function rollChest(tier: ChestTier, rnd: () => number = Math.random, owned: readonly CardId[] = save.owned): Loot {
-  const c = CHESTS[tier], cards: Loot['cards'] = [], span = ([lo, hi]: [number, number]) => lo + Math.floor(rnd() * (hi - lo + 1));
+export function rollChest(tier: ChestTier | ChestDef, rnd: () => number = Math.random, owned: readonly CardId[] = save.owned): Loot {
+  const c = typeof tier === 'string' ? CHESTS[tier] : tier, cards: Loot['cards'] = [], span = ([lo, hi]: [number, number]) => lo + Math.floor(rnd() * (hi - lo + 1));
   for (let i = 0; i < c.picks; i++) {
     const min = c.guarantee && i === c.picks - 1 && !cards.some((q) => RANK[q.rarity] >= RANK[c.guarantee!]) ? RANK[c.guarantee] : 0;
     const allowed = [...RARITIES].reverse().filter((r) => RANK[r] >= min), total = allowed.reduce((a, r) => a + c.odds[r], 0);
@@ -51,3 +53,14 @@ export function claimPrize(id: string): Prize | null {
   const i = save.prizes.findIndex((p) => p.id === id); if (i < 0) return null;
   const [prize] = save.prizes.splice(i, 1); grant(prize.loot); return prize;
 }
+
+export const dailyReady = (): boolean => save.freeChest !== today();
+/** Opens the free chest, once a day. Marked and granted before anything is shown. */
+export function claimDaily(rnd: () => number = Math.random): Loot | null {
+  if (!dailyReady()) return null; save.freeChest = today(); const loot = rollChest(DAILY, rnd); grant(loot); return loot;
+}
+export type Money = 'gems' | 'coins';
+/** How many ad gifts of this kind are left today. */
+export function adsLeft(kind: Money): number { if (save.ads.day !== today()) save.ads = { day: today(), gems: 0, coins: 0 }; return Math.max(0, shop.ads[kind].perDay - save.ads[kind]); }
+/** The gift for an ad that was watched to its end. Returns the amount, or 0 when today's gifts are used up. */
+export function adGift(kind: Money): number { if (!adsLeft(kind)) return 0; save.ads[kind]++; save[kind] += shop.ads[kind].amount; persist(); return shop.ads[kind].amount; }
