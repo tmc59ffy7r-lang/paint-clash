@@ -4,7 +4,8 @@ import { Rng } from '../sim/rng';
 import { t } from '../text';
 import { openChest } from './chest';
 import { chestPicture } from './chestArt';
-import { button, cardEl, coins, feedback, h, kit, toast } from './dom';
+import { button, cardEl, coins, feedback, gems, h, ICON, kit, svg, toast } from './dom';
+import { showDetails } from './details';
 import { CHESTS, claimPrize, grant, rollChest, TIERS, WIN_ODDS, type ChestTier } from './rewards';
 import { collect, owns, persist, save, today } from './save';
 
@@ -23,17 +24,20 @@ function prizeStrip(refresh: () => void): HTMLElement {
 }
 
 export function shopTab(refresh: () => void): HTMLElement {
-  const buy = (price: number, then: () => void) => { if (save.coins < price) { feedback.play('deny'); toast(t('shop.poor')); return; } save.coins -= price; persist(); feedback.play('coin'); then(); };
+  const buy = (money: 'coins' | 'gems', price: number, then: () => void) => { if (save[money] < price) { feedback.play('deny'); toast(t(money === 'gems' ? 'shop.poorGems' : 'shop.poor')); return false; } save[money] -= price; persist(); feedback.play(money === 'gems' ? 'crystal' : 'coin'); then(); return true; };
   /** Rolled and saved first, shown second. */
   const open = (tier: ChestTier) => { const loot = rollChest(tier); grant(loot); openChest(tier, loot, refresh); };
   const chest = (tier: ChestTier) => {
     const c = CHESTS[tier], art = h('div', 'chestart', chestPicture(tier, 150).el);
     const odds = h('div', 'odds', h('span', 'ot', t('shop.odds')), ...(['common', 'rare', 'epic', 'legendary'] as Rarity[]).map((r) => h('span', `o r-${r}`, kit(({ common: 'i-blot-orange', rare: 'i-blot-blue', epic: 'i-blot-purple', legendary: 'i-blot-orange' } as const)[r]), `${t(`rarity.${r}`)} ${Math.round(c.odds[r] * 100)}%`)), c.guarantee ? h('span', 'sure', t(`shop.sure.${c.guarantee}`)) : null);
-    return h('div', `offer chest t-${tier}`, h('span', 'tier', t(`shop.tier.${tier}`)), art, h('h3', '', t(`shop.chest.${tier}`)), h('p', 'inside', t('shop.contains', { n: c.picks, lo: c.copies[0], hi: c.copies[1] })), h('p', 'inside', t('shop.coinsIn', { lo: c.coins[0], hi: c.coins[1] })), odds, button('btn gold price', () => buy(c.price, () => open(tier)), coins(c.price)));
+    return h('div', `offer chest t-${tier}`, h('span', 'tier', t(`shop.tier.${tier}`)), art, h('h3', '', t(`shop.chest.${tier}`)), h('p', 'inside', t('shop.contains', { n: c.picks, lo: c.copies[0], hi: c.copies[1] })), h('p', 'inside', t('shop.coinsIn', { lo: c.coins[0], hi: c.coins[1] })), h('p', 'inside gemsin', svg(ICON.gem), t('shop.gemsIn', { lo: c.gems[0], hi: c.gems[1] })), odds, button('btn gold price', () => buy('gems', c.gemPrice, () => open(tier)), gems(c.gemPrice)));
   };
   const daily = offers().map((o, i) => {
     const sold = save.daily.bought.includes(i);
-    return h('div', `offer day${sold ? ' sold' : ''}`, cardEl(o.card), owns(o.card) ? null : h('span', 'newtag', t('cards.newTag')), h('span', 'qty', t('shop.copies', { n: o.copies })), sold ? h('span', 'soldtag', t('shop.sold')) : button('btn gold price', () => buy(o.price, () => { save.daily.bought.push(i); collect(o.card, o.copies); persist(); feedback.play('reveal'); refresh(); }), coins(o.price)));
+    const take = () => buy('coins', o.price, () => { save.daily.bought.push(i); collect(o.card, o.copies); persist(); feedback.play('reveal'); refresh(); });
+    // A tap on the card tells what it is and does; it can be bought from there as well.
+    const look = button('look', () => showDetails(o.card, refresh, undefined, sold ? undefined : { copies: o.copies, price: o.price, take }), cardEl(o.card), h('i', 'ibadge', 'i')); look.setAttribute('aria-label', t('shop.look', { card: t(`card.${o.card}.name`) }));
+    return h('div', `offer day${sold ? ' sold' : ''}`, look, owns(o.card) ? null : h('span', 'newtag', t('cards.newTag')), h('span', 'qty', t('shop.copies', { n: o.copies })), sold ? h('span', 'soldtag', t('shop.sold')) : button('btn gold price', take, coins(o.price)));
   });
-  return h('div', 'page shop', h('h1', '', kit('splat-orange', 'h1splat'), t('shop.title')), prizeStrip(refresh), h('h2', '', kit('i-bucket'), t('shop.chests')), h('div', 'chests', ...TIERS.map(chest)), h('h2', '', kit('i-messy'), t('shop.daily'), h('small', '', t('shop.dailyHint'))), h('div', 'daily', ...daily));
+  return h('div', 'page shop', h('h1', '', kit('splat-orange', 'h1splat'), t('shop.title')), prizeStrip(refresh), h('h2', '', kit('i-bucket'), t('shop.chests'), h('small', '', t('shop.chestsHint'))), h('div', 'chests', ...TIERS.map(chest)), h('h2', '', kit('i-messy'), t('shop.daily'), h('small', '', t('shop.dailyHint'))), h('div', 'daily', ...daily));
 }

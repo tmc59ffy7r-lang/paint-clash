@@ -1,7 +1,7 @@
 import type { Rarity } from '../data';
 import { t } from '../text';
 import { chestPicture } from './chestArt';
-import { button, cardEl, coins, feedback, frames, h, kit, modal } from './dom';
+import { button, cardEl, coins, feedback, frames, gems, h, kit, modal } from './dom';
 import type { ChestTier, Loot } from './rewards';
 import { save, upgradeNeeds } from './save';
 
@@ -169,7 +169,7 @@ export function openChest(tier: ChestTier, loot: Loot, done: () => void, /** The
     const bar = h('div', `cbar${full ? ' full' : ''}`, h('i'), h('span', '', need ? (full ? t('shop.ready') : t('shop.need', { have, need: need.copies })) : t('shop.maxed'))); (bar.firstChild as HTMLElement).style.width = need ? min(100, (have / need.copies) * 100) + '%' : '100%';
     return { rarity: l.rarity, el: h('div', `lootcard r-${l.rarity} wait`, flip, h('b', '', t('shop.copies', { n: l.copies })), bar, l.isNew ? h('span', 'newtag', t('cards.newTag')) : null) };
   });
-  const purse = h('div', 'lootcard money wait', coins(`+${loot.coins}`, 'huge')); row.append(...items.map((i) => i.el), purse);
+  const purse = h('div', 'lootcard money wait', coins(`+${loot.coins}`, 'huge'), loot.gems ? gems(`+${loot.gems}`, 'huge') : null); row.append(...items.map((i) => i.el), purse);
 
   const show1 = (i: number, fast: boolean) => {
     const it = items[i], el = it?.el ?? purse; el.classList.remove('wait'); el.classList.add('got');

@@ -4,8 +4,8 @@ import { collect, persist, save, type Prize } from './save';
 
 /** The whole reward system. It decides what is inside a chest; the opening animation only shows the result. */
 export type ChestTier = keyof typeof shop.chests;
-export interface ChestDef { price: number; picks: number; copies: [number, number]; coins: [number, number]; odds: Record<Rarity, number>; guarantee: Rarity | null }
-export interface Loot { cards: { card: CardId; copies: number; rarity: Rarity; /** Never owned before. Decided when it enters the collection. */ isNew?: boolean }[]; coins: number }
+export interface ChestDef { /** In diamonds. */ gemPrice: number; picks: number; copies: [number, number]; coins: [number, number]; gems: [number, number]; odds: Record<Rarity, number>; guarantee: Rarity | null }
+export interface Loot { cards: { card: CardId; copies: number; rarity: Rarity; /** Never owned before. Decided when it enters the collection. */ isNew?: boolean }[]; coins: number; gems: number }
 
 export const CHESTS = shop.chests as unknown as Record<ChestTier, ChestDef>;
 export const TIERS = Object.keys(shop.chests) as ChestTier[];
@@ -25,10 +25,10 @@ export function rollChest(tier: ChestTier, rnd: () => number = Math.random, owne
   }
   // Best cards last, so the reveal builds up. The order changes nothing about the contents.
   cards.sort((a, b) => RANK[a.rarity] - RANK[b.rarity]);
-  return { cards, coins: span(c.coins) };
+  return { cards, coins: span(c.coins), gems: span(c.gems) };
 }
 /** Puts the contents into the collection. Called before the animation starts, so closing the game cannot lose anything. */
-export function grant(loot: Loot): void { for (const l of loot.cards) l.isNew = collect(l.card, l.copies); save.coins += loot.coins; persist(); }
+export function grant(loot: Loot): void { for (const l of loot.cards) l.isNew = collect(l.card, l.copies); save.coins += loot.coins; save.gems += loot.gems; persist(); }
 
 /** Chances of each chest after a win, from shop.json. They always add up to exactly 1 (a test checks it). */
 export const WIN_ODDS = shop.winChest.odds as Record<ChestTier, number>;

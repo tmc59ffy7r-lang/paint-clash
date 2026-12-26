@@ -10,7 +10,7 @@ import { chestPicture } from './chestArt';
 import { photoPodium } from '../render3/portrait';
 import { PODIUM_RATIO } from '../render3/podium';
 import { drawTug } from './tugbar';
-import { button, cardEl, feedback, frames, h, ICON, kit, liveCanvas, modal, palettes, portrait, STAT_ICON, svg } from './dom';
+import { button, cardEl, coins, gems, feedback, frames, h, ICON, kit, liveCanvas, modal, palettes, portrait, STAT_ICON, svg } from './dom';
 import { persist, save } from './save';
 
 /** Territory graph: one line around the 50% mark. Above it you lead, below it the bot leads. Drag a finger over it for exact values. */
@@ -103,7 +103,7 @@ export function showResults(end: BattleEnd, again: () => void, home: () => void)
   const glory = () => { m.root.classList.add('lit'); show.light(); if (w === 0) { feedback.play('boom', { size: 0.6 }); feedback.buzz([40, 50, 90]); show.shake(9); } else if (w === 1) feedback.play('thud'); };
   const finish = () => { if (at !== 'cheer') return; timers.forEach(clearTimeout); timers = []; if (!m.root.classList.contains('lit')) { skip = Math.max(skip, 99); m.root.classList.add('quick'); glory(); } m.root.classList.add('gifted'); go('ready'); feedback.scene('menu'); if (prize) { const glow = GLOW[prize.tier]; feedback.play(({ common: 'reveal', rare: 'revealRare', epic: 'revealEpic', legendary: 'openLegendary' } as const)[prize.tier]); if (!calm) requestAnimationFrame(() => { const b = chest!.getBoundingClientRect(); show.sparks(b.left + b.width / 2, b.top + b.height * 0.4, glow.c[0], 10 + glow.rays * 40, glow.c); }); foot.replaceChildren(button('btn plain', leave(home), t('result.later')), button('btn go', open, t('result.openChest'))); } else finalButtons(); };
   const open = () => { if (at !== 'ready' || !prize) return; const got = claimPrize(prize.id); go('open'); if (!got) { finalButtons(); return; } openChest(got.tier, got.loot, () => received(got.loot), true); };
-  const received = (loot: Loot) => { go('done'); feedback.play('coin'); gifts.classList.add('got'); gifts.replaceChildren(...loot.cards.map((l, i) => { const e = h('div', 'wl', cardEl(l.card), h('b', '', t('shop.copies', { n: l.copies }))); e.style.setProperty('--i', String(i)); return e; }), h('div', 'wl coinsw', svg(ICON.coin), h('b', '', `+${loot.coins + earn}`))); finalButtons(); };
+  const received = (loot: Loot) => { go('done'); feedback.play('coin'); gifts.classList.add('got'); gifts.replaceChildren(...loot.cards.map((l, i) => { const e = h('div', 'wl', cardEl(l.card), h('b', '', t('shop.copies', { n: l.copies }))); e.style.setProperty('--i', String(i)); return e; }), h('div', 'wl coinsw', coins(`+${loot.coins + earn}`), gems(`+${loot.gems}`))); finalButtons(); };
   chest?.addEventListener('click', open); first.addEventListener('pointerdown', (e) => { if (at === 'cheer' && now() > 0.5 && !(e.target as HTMLElement).closest('button')) finish(); });
 
   go('cheer'); feedback.play(w === 0 ? 'win' : w === 1 ? 'lose' : 'draw'); feedback.buzz(w === 0 ? [40, 60, 40, 60, 90] : 60); foot.append(button('btn plain', finish, t('shop.skip'), kit('i-fwd2')));

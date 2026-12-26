@@ -220,6 +220,13 @@
     "odds": "Chance per card",
     "sold": "Sold",
     "poor": "Not enough coins. Play battles to earn more",
+    "poorGems": "Not enough diamonds. You find them inside chests",
+    "chestsHint": "Diamonds are found inside chests",
+    "gemsIn": "{lo}-{hi} diamonds",
+    "look": "About {card}",
+    "buy": "Buy",
+    "youHave": "You have {n}",
+    "newCard": "New for you",
     "tapOpen": "Tap to open",
     "done": "Collect",
     "copies": "x{n}",
@@ -1009,6 +1016,8 @@
     }
   },
   "home": {
+    "coins": "{n} coins. Open the shop",
+    "gems": "{n} diamonds. Open the shop",
     "chest": "Chest",
     "daily": "Daily",
     "install": "Install",

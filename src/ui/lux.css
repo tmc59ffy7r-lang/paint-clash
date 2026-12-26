@@ -179,3 +179,10 @@ body { -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
 .lufoot { min-height:60px; width:min(100%,250px); display:grid; } .lufoot .btn { animation:popin .3s cubic-bezier(.2,1.4,.4,1); }
 .calm .luflip, .calm .burst .luflip, .calm .charge .lucard, .calm .burst .lvl, .calm .luhead h1 { animation:none !important; }
 @media (max-height:700px) { .gifts { min-height:88px; margin-top:4px; } .gpic .ico { width:32px; height:32px; } .gpic .portrait { width:62px; height:62px; } .gchest { width:100px; } .gchest .chcv { width:92px; height:92px; } .rword p { font-size:13px; } .lust { padding:4px 11px 5px; } .lustats { min-height:112px; } }
+
+/* ---- diamonds and the card sheet in the shop */
+.top { gap:8px; } .purse { min-width:0; } .purse.rate { flex:.8; padding:0 6px; } .gems .ico { filter:drop-shadow(0 0 3px rgba(90,215,255,.55)); } .shop h2 { flex-wrap:wrap; }
+.gemsin { display:flex; align-items:center; justify-content:center; gap:4px; font-weight:800; } .gemsin .ico { width:17px; height:17px; }
+.look { position:relative; display:block; width:86%; padding:0; background:none; border:0; } .day .look .card { width:100%; } .look .ibadge { position:absolute; z-index:5; right:-7px; top:36%; width:23px; height:23px; display:grid; place-items:center; border-radius:50%; background:#2f7fe0; border:2.5px solid #fff; color:#fff; font:italic 900 14px/1 Georgia, serif; box-shadow:0 2px 3px rgba(30,10,40,.5); }
+.dfoot.sale { gap:10px; } .dfoot.sale > b { font-size:24px; font-weight:900; } .dfoot.sale .have { flex:1; font-size:14px; font-weight:700; } .dfoot.sale .btn { flex:1.4; font-size:18px; gap:8px; } .dfoot.sale .btn .coins { color:#fff; }
+.lootcard.money { flex-direction:column; gap:7px; } .gifts.got .coinsw { gap:5px; } .coinsw .coins { font-size:17px; } .gifts.got .coinsw .coins .ico { width:23px; height:23px; }

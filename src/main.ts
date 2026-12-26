@@ -8,7 +8,7 @@ import { t } from './text';
 import { BattleScreen, getView } from './ui/battleScreen';
 import { battleTab } from './ui/battleTab';
 import { cardsTab } from './ui/cardsTab';
-import { button, coins, feedback, h, ICON, kit, modal, palettes, svg } from './ui/dom';
+import { button, coins, gems, feedback, h, ICON, kit, modal, palettes, svg } from './ui/dom';
 import { friendsTab } from './ui/friendsTab';
 import { finishSignIn, searchGlobal, social, startNet, useLink } from './ui/online';
 import { readBack } from './ui/google';
@@ -30,8 +30,8 @@ type Tab = 'shop' | 'cards' | 'battle' | 'friends' | 'profile';
 const TABS: Tab[] = ['shop', 'cards', 'battle', 'friends', 'profile'];
 let tab: Tab = 'battle';
 const pages: Record<Tab, HTMLElement> = { shop: h('div', 'pane'), cards: h('div', 'pane'), battle: h('div', 'pane'), friends: h('div', 'pane'), profile: h('div', 'pane') };
-const track = h('div', 'track', ...TABS.map((k) => pages[k])), purse = button('purse', () => go('shop')), rate = button('purse rate', () => go('profile')), nav = h('nav', 'nav');
-const shell = h('div', 'shell', h('header', 'top', purse, rate), h('div', 'view', track), nav);
+const track = h('div', 'track', ...TABS.map((k) => pages[k])), purse = button('purse', () => go('shop')), jewels = button('purse', () => go('shop')), rate = button('purse rate', () => go('profile')), nav = h('nav', 'nav');
+const shell = h('div', 'shell', h('header', 'top', purse, jewels, rate), h('div', 'view', track), nav);
 
 function applySettings(): void {
   applyKit(); feedback.volumes(save.music, save.sfx); feedback.vibration = save.vibration; document.body.classList.toggle('calm', save.reducedMotion);
@@ -41,7 +41,7 @@ function refresh(): void {
   const keep = Object.fromEntries(TABS.map((k) => [k, pages[k].firstElementChild?.scrollTop ?? 0]));
   pages.shop.replaceChildren(shopTab(refresh)); pages.battle.replaceChildren(battleTab({ refresh, play: () => play(), how: howToPlay, settings, go })); pages.cards.replaceChildren(cardsTab(refresh)); drawFriends();
   for (const k of TABS) pages[k].firstElementChild!.scrollTop = keep[k];
-  purse.replaceChildren(coins(save.coins), h('i', 'plus', '+')); purse.setAttribute('aria-label', t('tabs.shop')); rate.replaceChildren(svg(ICON.trophy), h('b', '', String(net.me?.rating ?? 1000))); rate.setAttribute('aria-label', t('home.rating'));
+  purse.replaceChildren(coins(save.coins), h('i', 'plus', '+')); purse.setAttribute('aria-label', t('home.coins', { n: save.coins })); jewels.replaceChildren(gems(save.gems), h('i', 'plus', '+')); jewels.setAttribute('aria-label', t('home.gems', { n: save.gems })); rate.replaceChildren(svg(ICON.trophy), h('b', '', String(net.me?.rating ?? 1000))); rate.setAttribute('aria-label', t('home.rating'));
   go(tab);
 }
 function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; if (!pages.profile.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') pages.profile.replaceChildren(profileTab(refresh, settings, howToPlay)); pages.friends.replaceChildren(friendsTab()); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.children[TABS.indexOf('friends')]?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); }

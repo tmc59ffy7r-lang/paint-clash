@@ -1,5 +1,6 @@
 {
   "startCoins": 300,
+  "startGems": 15,
   "rewards": {
     "win": 60,
     "takeoverBonus": 30,
@@ -26,7 +27,7 @@
   ],
   "chests": {
     "common": {
-      "price": 80,
+      "gemPrice": 15,
       "picks": 3,
       "copies": [
         1,
@@ -35,6 +36,10 @@
       "coins": [
         5,
         15
+      ],
+      "gems": [
+        1,
+        3
       ],
       "odds": {
         "common": 0.72,
@@ -45,7 +50,7 @@
       "guarantee": null
     },
     "rare": {
-      "price": 190,
+      "gemPrice": 35,
       "picks": 4,
       "copies": [
         2,
@@ -54,6 +59,10 @@
       "coins": [
         20,
         40
+      ],
+      "gems": [
+        4,
+        7
       ],
       "odds": {
         "common": 0.52,
@@ -64,7 +73,7 @@
       "guarantee": "rare"
     },
     "epic": {
-      "price": 420,
+      "gemPrice": 80,
       "picks": 5,
       "copies": [
         3,
@@ -73,6 +82,10 @@
       "coins": [
         50,
         90
+      ],
+      "gems": [
+        10,
+        16
       ],
       "odds": {
         "common": 0.33,
@@ -83,7 +96,7 @@
       "guarantee": "epic"
     },
     "legendary": {
-      "price": 900,
+      "gemPrice": 160,
       "picks": 6,
       "copies": [
         4,
@@ -92,6 +105,10 @@
       "coins": [
         120,
         220
+      ],
+      "gems": [
+        25,
+        40
       ],
       "odds": {
         "common": 0.15,

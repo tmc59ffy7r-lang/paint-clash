@@ -8,7 +8,7 @@ import { aimText, cardStats, powerText, statIcon } from './stats';
 import { canUpgrade, owns, save, upgrade, upgradeNeeds } from './save';
 
 /** Card details. "deck" adds the add/remove action used by the deck builder. */
-export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck: boolean; use: () => void }): void {
+export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck: boolean; use: () => void }, /** On sale today: the sheet sells it instead of upgrading it. "take" returns whether it was paid for. */ offer?: { copies: number; price: number; take: () => boolean }): void {
   const d = CARDS[card], pal = palettes()[0];
   const stage = liveCanvas(300, 190, (g, w, ht, time) => {
     const a = restAnim(); a.t = time; const c = time % 6.4, un = w / 300;
@@ -37,7 +37,7 @@ export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck:
     h('div', 'stage', stage,  h('div', 'cost', kit('drop-big', 'dropico'), h('b', '', String(d.cost))), h('strong', 'sname', t(`card.${card}.name`))),
     h('div', 'dbody', h('div', 'dhead', h('h2', '', t(`card.${card}.name`)), h('div', `lvplate${need ? '' : ' max'}`, kit(need ? 'level-blue' : 'level-foe', 'plate'), h('b', 'shieldn', String(lv)), h('span', 'pname', t('cards.levelWord')))), h('p', 'tags', classTag(d.cls), d.cls !== 'building' && d.cls !== 'spell' ? h('span', '', t(`roles.${d.role}`)) : null, h('span', 'rar', t(`rarity.${d.rarity}`)), null),
       h('p', 'desc', t(`card.${card}.desc`)), h('div', 'how', h('h3', '', t('cards.how')), h('p', '', t(`card.${card}.tip`))), statBox, h('div', 'aimbox', svg(ICON.aim), h('div', '', h('h3', '', `${t('targets.title')}: ${aimText(card).name}`), h('p', '', aimText(card).rule))), classBox, h('div', 'power', h('h3', '', t('cards.power')), h('p', '', powerText(card))), list('strong'), list('weak'), list('partners'), demo.root),
-    h('div', deck && !deck.inDeck ? 'dfoot two' : 'dfoot', have0 && need ? h('div', 'copies', h('div', 'cbar gauge', have), h('span', '', t('cards.copies', { have: save.copies[card], need: need.copies }))) : null, up, deck && !deck.inDeck ? button('btn go', () => { m.close(); deck.use(); }, t('cards.use')) : null)));
+    offer ? h('div', 'dfoot sale', h('b', '', t('shop.copies', { n: offer.copies })), h('span', 'have', t(have0 ? 'shop.youHave' : 'shop.newCard', { n: save.copies[card] })), button('btn gold', () => { if (offer.take()) m.close(); }, t('shop.buy'), coins(offer.price))) : h('div', deck && !deck.inDeck ? 'dfoot two' : 'dfoot', have0 && need ? h('div', 'copies', h('div', 'cbar gauge', have), h('span', '', t('cards.copies', { have: save.copies[card], need: need.copies }))) : null, up, deck && !deck.inDeck ? button('btn go', () => { m.close(); deck.use(); }, t('cards.use')) : null)));
   demo.start(m.root);
   m.root.addEventListener('click', (e) => { if (e.target === m.root) m.close(); });
 }

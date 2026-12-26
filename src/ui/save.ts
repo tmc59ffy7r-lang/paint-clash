@@ -4,7 +4,7 @@ import type { ChestTier, Loot } from './rewards';
 
 export interface Prize { id: string; tier: ChestTier; loot: Loot }
 export interface Save {
-  v: 1; coins: number; deck: CardId[]; levels: Record<CardId, number>; copies: Record<CardId, number>;
+  v: 1; coins: number; /** Diamonds: found in chests, spent on chests. */ gems: number; deck: CardId[]; levels: Record<CardId, number>; copies: Record<CardId, number>;
   /** Cards already found. Only these can go into a deck. */ owned: CardId[];
   /** Which kind of battle the big button starts. */ mode: 'global' | 'friend' | 'bot';
   difficulty: Difficulty; tutorialDone: boolean; /** Which version of the how-to-play guide was seen. */ guide: number; wins: number; losses: number; draws: number;
@@ -15,7 +15,7 @@ export interface Save {
   paid: string[];
 }
 const fresh = (): Save => ({
-  v: 1, coins: shop.startCoins, deck: DECKS.starter.slice(), levels: Object.fromEntries(CARD_IDS.map((c) => [c, 1])) as any, copies: Object.fromEntries(CARD_IDS.map((c) => [c, 0])) as any,
+  v: 1, coins: shop.startCoins, gems: shop.startGems, deck: DECKS.starter.slice(), levels: Object.fromEntries(CARD_IDS.map((c) => [c, 1])) as any, copies: Object.fromEntries(CARD_IDS.map((c) => [c, 0])) as any,
   owned: STARTERS.slice(), mode: 'global', difficulty: 'easy', tutorialDone: false, guide: 0, wins: 0, losses: 0, draws: 0, music: 0.6, sfx: 0.9, vibration: true,
   reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, colorblind: false, daily: { day: '', bought: [] }, prizes: [], paid: [],
 });
@@ -28,6 +28,8 @@ function load(): Save {
       s.owned = [...new Set([...STARTERS, ...s.owned])].filter((c) => CARD_IDS.includes(c)); if (raw.sound === false) s.music = s.sfx = 0; delete (s as any).sound;
       s.deck = [...new Set(s.deck)].filter((c) => s.owned.includes(c)).slice(0, RULES.deck.size);
       for (const c of s.owned) if (s.deck.length < RULES.deck.size && !s.deck.includes(c)) s.deck.push(c);
+      // Chests won before diamonds existed.
+      s.prizes = s.prizes.map((p) => ({ ...p, loot: { ...p.loot, gems: p.loot.gems ?? shop.chests[p.tier].gems[0] } }));
       return s;
     }
   } catch { /* damaged or blocked storage: start fresh */ }

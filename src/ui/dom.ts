@@ -24,6 +24,7 @@ const S = 'stroke="#2b1b3d" stroke-width="2.4" stroke-linejoin="round" stroke-li
 export const ICON = {
   aim: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="currentColor" stroke-width="2.6"/></svg>',
   lock: '<svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/><circle cx="12" cy="15.5" r="2" fill="#2b1b3d"/></svg>',
+  gem: `<svg viewBox="0 0 24 24"><path d="M6.4 3.6h11.2l4.6 6L12 21.4 1.8 9.6z" fill="#35c9ff" ${S}/><path d="M6.4 3.6 8 9.6h8l1.6-6z" fill="#c9f6ff"/><path d="M1.8 9.6H8l4 11.8z" fill="#1c9fe6"/><path d="M22.2 9.6H16l-4 11.8z" fill="#1577c4"/><path d="m6.4 3.6-4.6 6H8z" fill="#7fe4ff"/><path d="m5.6 7.4 1.6-2.2" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M6.4 3.6h11.2l4.6 6L12 21.4 1.8 9.6z" fill="none" ${S}/></svg>`,
   coin: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#ffc93c" ${S}/><path d="M12 6.5c1.4 2.4 4 3.6 4 6.4a4 4 0 0 1-8 0c0-2.8 2.6-4 4-6.4z" fill="#e09a1c"/></svg>`,
   gear: `<svg viewBox="0 0 24 24"><path d="M10.3 2.5h3.4l.6 2.7 2 .9 2.4-1.5 2.4 2.4-1.5 2.4.9 2 2.7.6v3.400l-2.7.6-.9 2 1.5 2.4-2.4 2.4-2.4-1.5-2 .9-.6 2.700h-3.400l-.6-2.7-2-.9-2.4 1.5-2.4-2.4 1.5-2.4-.9-2-2.7-.6v-3.400l2.7-.6.9-2-1.5-2.4 2.4-2.4 2.4 1.5 2-.9z" transform="translate(1.3 .4) scale(.89)" fill="#fff4dd" ${S}/><circle cx="12" cy="12.3" r="3.2" fill="#b79bff" ${S}/></svg>`,
   bot: `<svg viewBox="0 0 24 24"><path d="M12 6V3" ${S}/><circle cx="12" cy="2.8" r="1.6" fill="#ffc93c"/><rect x="3.5" y="6.5" width="17" height="13" rx="4" fill="#dfe4ee" ${S}/><circle cx="9" cy="12.5" r="1.9" fill="#2b1b3d"/><circle cx="15" cy="12.5" r="1.9" fill="#2b1b3d"/><path d="M9.5 16.300h5" ${S}/></svg>`,
@@ -72,6 +73,8 @@ export const fmt = (n: number) => String(Math.round(n * 10) / 10);
 export function classTag(cls: UnitClass, label = true): HTMLElement { const e = h('span', `cls${label ? '' : ' only'}`, svg(CLASS_ICON[cls]), label ? t(`classes.${cls}.name`) : null); e.style.setProperty('--cls', CLASSES[cls].color); if (!label) e.setAttribute('aria-label', t(`classes.${cls}.name`)); return e; }
 
 export function coins(n: number | string, cls = ''): HTMLElement { return h('span', `coins ${cls}`, svg(ICON.coin), h('b', '', String(n))); }
+
+export function gems(n: number | string, cls = ''): HTMLElement { return h('span', `coins gems ${cls}`, svg(ICON.gem), h('b', '', String(n))); }
 
 const DPR = () => Math.min(3, window.devicePixelRatio || 1);
 /** Draws a card picture. Swarms show as a gang. "flip" looks the other way. */
