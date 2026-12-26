@@ -1,7 +1,6 @@
 import { CARDS, RULES, type CardId } from '../data';
-import { restAnim } from '../render3/anim';
 import { t } from '../text';
-import { button, cardEl, classTag, coins, drawPortrait, feedback, h, ICON, kit, liveCanvas, modal, palettes, svg, toast } from './dom';
+import { artUrl, button, cardEl, classTag, coins, feedback, h, ICON, kit, modal, svg, toast } from './dom';
 import { demoSection } from './demoStage';
 import { playLevelUp } from './levelUp';
 import { aimText, cardStats, gains, powerText, statIcon } from './stats';
@@ -9,20 +8,7 @@ import { canUpgrade, owns, save, upgrade, upgradeNeeds } from './save';
 
 /** Card details. "deck" adds the add/remove action used by the deck builder. */
 export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck: boolean; use: () => void }, /** On sale today: the sheet sells it instead of upgrading it. "take" returns whether it was paid for. */ offer?: { copies: number; price: number; take: () => boolean }): void {
-  const d = CARDS[card], pal = palettes()[0];
-  const stage = liveCanvas(300, 190, (g, w, ht, time) => {
-    const a = restAnim(); a.t = time; const c = time % 6.4, un = w / 300;
-    if (time < 0.65) a.spawn = time / 0.65;
-    if (d.kind !== 'spell') {
-      if (d.kind === 'unit' && c < 2.4) { a.walk = Math.min(1, c * 5, (2.4 - c) * 5); a.step = time * (card === 'droplets' ? 7 : card === 'bigBucket' ? 4 : 8); }
-      const u = c > 2.7 ? (c - 2.7) % 1.75 : -1; const wd = card === 'needle' ? 0.8 : 0.45;
-      if (u >= 0 && u < wd) a.wind = u / wd; else if (u >= wd && u < wd + 0.65) a.rel = (u - wd) / 0.65;
-      if (card === 'bristle' && c > 5.0 && c < 5.5) { a.special = 1 - (c - 5.0) / 0.5; a.wind = 0; a.rel = 1; }
-      a.swell = card === 'sponge' ? Math.min(1, c / 5) : card === 'fountain' ? Math.min(1, c / 5) : 0;
-    }
-    g.fillStyle = 'rgba(10,2,30,.45)'; g.beginPath(); g.ellipse(w / 2, ht * 0.89, 78 * un, 11 * un, 0, 0, 7); g.fill();
-    drawPortrait(g, card, w, ht, a, pal, false, 0.82);
-  });
+  const d = CARDS[card], hero = cardEl(card), back = h('i', 'cback0'); back.style.backgroundImage = `url("${artUrl(card)}")`;
   const lv = save.levels[card], need = upgradeNeeds(card), mine = owns(card), plus = mine && !offer ? gains(card) : {};
   const list = (key: 'strong' | 'weak' | 'partners') => h('div', `rel ${key}`, h('h3', '', t(`cards.${key}`)), h('div', 'minis', ...d[key].slice(0, 3).map((c) => { const e = cardEl(c); e.addEventListener('click', () => { feedback.play('tap'); m.close(); showDetails(c, onChange); }); return e; })));
   const demo = demoSection(card);
@@ -52,7 +38,7 @@ export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck:
   const foot = offer ? h('div', 'cfoot2 sale', h('div', 'have', h('b', '', t('shop.copies', { n: offer.copies })), h('small', '', t(mine ? 'shop.youHave' : 'shop.newCard', { n: save.copies[card] }))), button('btn gold', () => { if (offer.take()) m.close(); }, h('span', '', t('shop.buy')), coins(offer.price)))
     : h('div', 'cfoot2', gain.length ? h('div', 'gain', h('em', '', t('cards.nextLevel', { n: lv + 1 })), ...gain) : null, h('div', 'cbtns', use, up));
   const m = modal('cinfo', h('div', `csheet r-${d.rarity}${mine ? '' : ' notyet'}`,
-    h('div', 'chero', h('i', 'cglow'), stage),
+    h('div', 'chero', back, h('i', 'cglow'), hero),
     h('div', 'cpanel', button('x', () => m.close(), svg(ICON.close)), h('div', 'cost', kit('drop-big', 'dropico'), h('b', '', String(d.cost))),
       h('h2', '', t(`card.${card}.name`)), h('p', 'ckind', h('span', 'rar', t(`rarity.${d.rarity}`)), classTag(d.cls)),
       mine ? h('div', 'clevel', h('div', 'lvs', ...steps), h('div', 'cbar', have, h('span', '', need ? `${save.copies[card]}/${need.copies}` : t('cards.max')))) : null,

@@ -1,0 +1,70 @@
+/* ============ painted cards ============
+   The painting fills the whole window of the frame. "rich" cards (collection, deck, shop, chests) have a tall picture, the name low
+   down and two numbers; cards in battle keep their old layout and only get the painting. */
+.card .portrait.art { left:6.5%; top:5.1%; width:87%; height:90%; aspect-ratio:auto; object-fit:cover; object-position:50% 0; border-radius:4cqw; filter:none; }
+.card.plain .portrait.art { height:66%; object-position:50% 12%; }
+.card .face { overflow:visible; }
+.card.rich.r-uncommon::after { background-image:var(--cg-uncommon); } .card.rich.r-common::after { background-image:var(--cg-common); } .card.rich.r-rare::after { background-image:var(--cg-rare); } .card.rich.r-epic::after { background-image:var(--cg-epic); } .card.rich.r-legendary::after { background-image:var(--cg-legendary); }
+.card .sheen { inset:5.5% 7% 8%; }
+.rich .cname { top:71.6%; height:11.4%; font-size:clamp(7.5px,11cqw,19px); font-weight:800; letter-spacing:.005em; }
+.card.rich .cls.only { bottom:2.3%; width:14.5cqw; height:14.5cqw; }
+.cnum { position:absolute; z-index:2; bottom:5.6%; width:31%; height:9.5%; display:flex; align-items:center; justify-content:center; gap:1.2cqw; color:#fff; font-size:9.2cqw; line-height:1; font-variant-numeric:tabular-nums; pointer-events:none; }
+.cnum b { font-weight:800; text-shadow:0 1px 1.5px rgba(5,0,15,.9); } .cnum .ico { width:7.6cqw; height:7.6cqw; flex:none; display:block; } .cnum .ico svg { width:100%; height:100%; display:block; } .cnum.l { left:8.5%; } .cnum.r { right:8.5%; }
+.s-hp .ico { color:#ff6d78; } .s-damage .ico { color:#ffc04a; } .s-duration .ico { color:#8fd6ff; } .s-radius .ico { color:#a5f0a0; }
+.gain .sico.s-duration, .gain .sico.s-radius { color:#8fd6ff; } .gain .sico.s-heal { color:#7dee72; } .gain .sico.s-haste { color:#ffd24a; }
+@container (max-width:84px) { .cnum { display:none; } }
+.dpic .cnum, .vcard .cnum { display:none; }
+.mist { inset:5.1% 6.5% 27%; } .card.locked .cnum { opacity:.75; filter:grayscale(1); }
+.tray .art, .dragging .art { transition:none; }
+.levelup .luflip .card .portrait.art { animation:lubreath 5s ease-in-out infinite; transform-origin:50% 40%; } .levelup .luflip .card .face { clip-path:inset(5% 6.5% 5% round 4cqw); } @keyframes lubreath { 50% { transform:scale(1.05); } } .calm .levelup .luflip .card .portrait.art { animation:none; }
+.medal .portrait.art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 12%; } .mini3 .portrait.art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 20%; }
+.portrait.art.soon { opacity:0; } .portrait.art { transition:opacity .2s; }
+
+/* the card sheet: the card itself, in front of its own painting */
+.chero { height:clamp(104px, 17.5vh, 176px); margin-top:14px; align-items:center; overflow:visible; isolation:isolate; margin-bottom:-22px; padding-bottom:16px; }
+.chero .card { height:100%; width:auto; aspect-ratio:.79; flex:none; pointer-events:none; animation:herocard 6s ease-in-out infinite; } .chero .card .cost { display:none; } @keyframes herocard { 0%, 100% { transform:perspective(600px) rotateY(-7deg) rotateX(2deg); } 50% { transform:perspective(600px) rotateY(7deg) rotateX(-1deg); } } .calm .chero .card { animation:none; }
+.cback0 { position:absolute; inset:-6px 0 0; z-index:-1; border-radius:20px 20px 0 0; background-size:cover; background-position:50% 26%; filter:blur(7px) saturate(1.15) brightness(.62); -webkit-mask:linear-gradient(#000 60%, transparent); mask:linear-gradient(#000 60%, transparent); }
+.notyet .chero .card .portrait, .notyet .chero .card::after, .notyet .cback0 { filter:grayscale(1) brightness(.85); } .notyet .cback0 { filter:grayscale(1) blur(7px) brightness(.5); }
+
+/* ============ the collection, one shelf per rarity ============ */
+.sh-uncommon { --rc:#c3cad8; --rd:#3b4152; } .sh-common { --rc:#56b0ff; --rd:#123a78; } .sh-rare { --rc:#ff9c38; --rd:#7a3108; } .sh-epic { --rc:#cf6bff; --rd:#4a1590; } .sh-legendary { --rc:#ffd24a; --rd:#5c3c06; }
+.sjump { position:sticky; top:-1px; z-index:6; display:grid; grid-template-columns:repeat(5,auto); gap:5px; margin:8px -4px 12px; padding:6px; border-radius:13px; background:rgba(16,7,38,.94); box-shadow:inset 0 0 0 1px rgba(255,255,255,.12), 0 6px 12px rgba(5,0,15,.35); }
+.sj { min-height:36px; padding:0 2px; display:grid; justify-items:center; align-content:center; gap:4px; border-radius:9px; font-size:clamp(10.5px,2.95vw,13px); font-weight:800; color:#fff; background:linear-gradient(rgba(255,255,255,.12), transparent), var(--rd); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--rc) 55%, transparent); } .sj i { width:7px; height:7px; transform:rotate(45deg); border-radius:1.5px; background:var(--rc); }
+.shelf { position:relative; margin:0 -6px 20px; padding:0 8px 16px; border-radius:18px; scroll-margin-top:62px; background:linear-gradient(color-mix(in srgb, var(--rd) 82%, transparent), color-mix(in srgb, var(--rd) 26%, #120822) 190px); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--rc) 45%, transparent), 0 8px 18px rgba(5,0,15,.3); }
+.shead { display:flex; align-items:center; gap:9px; margin:0 -8px; padding:10px 13px 9px; border-radius:18px 18px 0 0; background:linear-gradient(90deg, color-mix(in srgb, var(--rc) 34%, transparent), transparent 75%); border-bottom:1.5px solid color-mix(in srgb, var(--rc) 55%, transparent); color:#fff; }
+.shead h3 { flex:1; margin:0; font-size:20px; line-height:1.1; font-weight:900; color:color-mix(in srgb, var(--rc) 35%, #fff); } .sgem { display:flex; gap:4px; padding:0 2px; } .sgem i { width:9px; height:9px; transform:rotate(45deg); border-radius:2px; background:linear-gradient(135deg, #fff, var(--rc) 45%, var(--rd)); box-shadow:0 0 0 1px rgba(10,2,24,.6); }
+.scount { display:grid; justify-items:end; gap:4px; } .scount b { font-size:14px; line-height:1; font-weight:800; font-variant-numeric:tabular-nums; } .scount em { display:block; width:62px; height:5px; border-radius:3px; overflow:hidden; background:rgba(8,2,20,.6); } .scount em i { display:block; height:100%; border-radius:3px; background:var(--rc); }
+.grid.big { grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px 17px; padding:19px 7px 2px; } .sh-legendary .grid.big, .sh-epic .grid.big { gap:26px 21px; padding:22px 10px 4px; }
+.sall { margin:14px 6px 2px; text-align:center; font-weight:700; font-size:14px; color:color-mix(in srgb, var(--rc) 45%, #fff); }
+.page.cards .deckbox .grid { gap:17px 13px; padding:13px 7px 4px; }
+
+/* ============ what the player owns ============ */
+.top { gap:9px; padding:calc(var(--st) + 8px) 10px 7px; }
+.purse, .purse.rate { margin-top:0; margin-bottom:0; }
+.purse { position:relative; flex:1 1 0; min-width:0; height:34px; margin-left:12px; padding:0 4px 0 21px; display:flex; align-items:center; justify-content:center; border:0; border-radius:10px; color:#fff; background:linear-gradient(#33235c, #1c1139); box-shadow:inset 0 0 0 1.5px #d7ab5a, inset 0 2.5px 0 1.5px rgba(255,255,255,.1), 0 0 0 1.5px #12081f, 0 3px 6px rgba(5,0,15,.45); transition:transform .08s; }
+.purse:active { transform:scale(.96); } .purse.rate { flex:.86 1 0; padding-right:8px; }
+.purse .coins { flex:1; min-width:0; justify-content:center; gap:0; } .purse .coins .ico.kit { position:absolute; left:-15px; top:50%; width:38px; height:38px; margin:-19px 0 0; background-size:contain; background-position:center; background-repeat:no-repeat; }
+.purse .coins b { font-size:16px; line-height:1; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:0; color:#fff; text-shadow:0 1px 0 rgba(8,2,20,.8); }
+.purse .plus { flex:none; width:22px; height:22px; display:grid; place-items:center; border-radius:7px; font-style:normal; font-size:18px; line-height:1; font-weight:800; color:#fff; background:linear-gradient(#5fd35a, #2c9a3b); box-shadow:inset 0 1px 0 rgba(255,255,255,.5); }
+@media (max-width:380px) { .top { gap:6px; padding-left:7px; padding-right:7px; } .purse { height:32px; padding-left:20px; } .purse .coins b { font-size:14.5px; } .purse .coins .ico.kit { width:34px; height:34px; margin-top:-17px; left:-13px; } .purse .plus { width:19px; height:19px; font-size:16px; } }
+
+/* ============ the world on the home screen ============ */
+.sky { background:#0f2a33; } .shell:not([data-tab=battle]) .sky { opacity:.16; } .shell { background:#140a2c; }
+.world { position:absolute; inset:0; overflow:hidden; contain:strict; } .wbox { position:absolute; left:50%; top:0; width:max(118%, 56dvh); aspect-ratio:2/3; transform:translateX(-50%); } .wpic { position:absolute; inset:0; width:100%; height:100%; opacity:0; transition:opacity .5s; } .wpic.in { opacity:1; }
+.wshade { position:absolute; inset:0; background:linear-gradient(rgba(16,8,40,.62), rgba(16,8,40,.22) 11%, transparent 18%, transparent 62%, rgba(10,24,34,.45) 76%, #0c1a26 92%); }
+.wbox > i, .wbox > span { position:absolute; pointer-events:none; will-change:transform, opacity; }
+.wglint { width:7%; height:1.1%; margin:-.5% 0 0 -3.5%; border-radius:50%; background:radial-gradient(closest-side, #fff, rgba(210,250,255,.6) 45%, transparent); opacity:0; animation:wglint 5.5s var(--d) ease-in-out infinite; } @keyframes wglint { 0%, 55%, 100% { opacity:0; transform:translateY(-40%) scaleX(.3); } 75% { opacity:.85; transform:none; } }
+.wsmoke { width:6%; aspect-ratio:1; margin:-5% 0 0 -3%; border-radius:50%; background:radial-gradient(closest-side, rgba(255,250,240,.6), transparent); opacity:0; animation:wsmoke 6s var(--d) linear infinite; } @keyframes wsmoke { 0% { opacity:0; transform:scale(.25); } 25% { opacity:.75; } 100% { opacity:0; transform:translate(45%,-150%) scale(1.5); } }
+.wspray { width:17%; height:4.5%; margin:-2% 0 0 -8.5%; border-radius:50%; background:radial-gradient(closest-side, rgba(255,255,255,.75), transparent); animation:wspray 3.2s var(--d) ease-in-out infinite; } @keyframes wspray { 0%, 100% { opacity:.25; transform:scale(.8); } 50% { opacity:.8; transform:translateY(-12%) scale(1.12); } }
+.wfall { width:7%; height:7%; margin:-5% 0 0 -3.5%; background:linear-gradient(transparent, rgba(255,255,255,.55), transparent); animation:wfall 1.7s linear infinite; } @keyframes wfall { from { opacity:0; transform:translateY(-35%); } 50% { opacity:.8; } to { opacity:0; transform:translateY(45%); } }
+.wbirds { width:16px; height:12px; animation:wfly 34s var(--d) linear infinite; } .wbirds i { position:absolute; margin-left:16px; width:9px; height:4px; background:radial-gradient(ellipse at 0 100%, transparent 55%, #2a3140 58% 78%, transparent 80%) 0 0/50% 100% no-repeat, radial-gradient(ellipse at 100% 100%, transparent 55%, #2a3140 58% 78%, transparent 80%) 100% 0/50% 100% no-repeat; animation:wflap .7s var(--d) ease-in-out infinite; } @keyframes wflap { 50% { transform:scaleY(.35); } } @keyframes wfly { 0% { transform:translate(-30px, 20px); opacity:1; } 60%, 100% { transform:translate(120vw, -70px); opacity:1; } }
+.wcloud { position:absolute; left:0; width:78%; height:15%; will-change:transform; background:radial-gradient(28% 42% at 28% 58%, rgba(255,255,255,.75), transparent), radial-gradient(34% 52% at 54% 46%, rgba(255,255,255,.7), transparent), radial-gradient(24% 34% at 78% 62%, rgba(255,255,255,.6), transparent); animation:wdrift 62s linear infinite; } .wcloud.a { top:9%; } .wcloud.b { top:52%; opacity:.5; animation-duration:88s; animation-delay:-50s; } @keyframes wdrift { from { transform:translateX(-110%); } to { transform:translateX(140%); } }
+.shell:not([data-tab=battle]) .world *, .shell.away .world *, .calm .world * { animation-play-state:paused; } .calm .wglint, .calm .wsmoke, .calm .wbirds, .calm .wfall { display:none; }
+/* The map stays free: the chests stand at its lower edge, left and right of the waterfall. */
+.hmid { margin:0 -12px; display:block; } .hsides { left:12px; right:12px; top:auto; bottom:12px; transform:none; display:flex; justify-content:space-between; align-items:flex-end; gap:8px; } .hsides .hbtn:only-child { margin-left:0; }
+.gain { flex-wrap:nowrap; gap:3px 9px; white-space:nowrap; } .gain b { font-size:16px; } .gain small { font-size:12px; }
+@media (max-height:700px) { .chero { height:88px; margin-top:10px; } }
+.card .cname.long { font-size:clamp(7px,9.6cqw,16px); }
+.wpic { -webkit-mask:linear-gradient(#000 86%, transparent); mask:linear-gradient(#000 86%, transparent); }
+.purse .coins b { font-size:15px; } .purse .plus { width:20px; height:20px; font-size:17px; } .purse .coins { padding-right:3px; }
+@media (max-width:380px) { .purse .coins b { font-size:14px; } .purse .plus { width:18px; height:18px; font-size:15px; } }

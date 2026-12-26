@@ -125,6 +125,7 @@ export class BattleView {
         const u = e.unit, v = this.addView(u); v.anim.spawn = u.def.power?.type === 'burrow' ? 0.2 : u.side === 0 && !this.fromSky ? 0.3 : 0; /* your own card was already standing there as a preview, so it only has to land */ break;
       }
       case 'play': {
+        if (CARDS[e.card].power?.type === 'trap' && e.side === 1) break; // hidden
         if (CARDS[e.card].kind !== 'spell') { fx.splat(e.x, e.y, 1.3, this.color(e.side), 0.6); fx.splash(e.x, e.y, this.color(e.side), 2.6, 9); fx.ring(e.x, e.y, 1.5, 0xffffff); fx.ring(e.x, e.y, 2.6, this.color(e.side), 0.45); this.arrive(e.card, e.x, e.y, e.side); fx.puff(e.x, e.y, CARDS[e.card].heavy ? 12 : 5, CARDS[e.card].heavy ? 1.3 : 0.8); if (CARDS[e.card].heavy) { fx.crack(e.x, e.y, 1.9); this.bump(3); } fb.play('deploy', { size: CARDS[e.card].cost, pan: e.x / COLS }); if (e.side === 0) fb.buzz(18); }
         break;
       }
@@ -222,13 +223,15 @@ if (e.type === 'death' || e.unit.def.kind === 'building' || big) { v.flashT = 0.
       }
       case 'spellLand': case 'spellPulse': {
         const m = this.spellMarks.find((q) => q.id === e.spell.id), { x, y, card } = e.spell, d = CARDS[card].spell!, col = this.color(e.spell.side), first = e.type === 'spellLand';
-        if (m && first) m.done = (d.pulses ?? 1) > 1 ? d.pulses! * d.pulseSec! + 0.3 : d.type === 'frost' || d.type === 'rally' || d.type === 'lock' ? 0.7 : 0.001; if (m) m.beat = 1;
+        if (m && first) m.done = (d.pulses ?? 1) > 1 ? d.pulses! * d.pulseSec! + 0.3 : d.type === 'frost' || d.type === 'rally' || d.type === 'lock' || d.type === 'jam' || d.type === 'fortify' ? 0.7 : 0.001; if (m) m.beat = 1;
         if (card === 'rumble') { fx.crack(x, y, d.radius * 1.5); fx.ring(x, y, d.radius, 0xffffff, 0.35); fx.ring(x, y, d.radius * 0.7, col, 0.5); fx.splat(x, y, d.radius, col, 0.7); for (let i = 0; i < 16 * fx.density; i++) { const a = Math.random() * 6.3, q = Math.random() * d.radius; fx.add('white', x + Math.cos(a) * q, y + Math.sin(a) * q, { vz: 3 + Math.random() * 5, g: 18, size: 0.18 + Math.random() * 0.25, spin: 8, life: 1, tint: i % 3 ? 0x9d93b8 : col }); } this.bump(6, first ? 0.04 : 0); fb.play('quake', { pan: x / COLS }); fb.buzz(40); }
         else if (card === 'inkCloud') { fx.ring(x, y, d.radius, col, 0.4); for (let i = 0; i < 16 * fx.density; i++) { const a = Math.random() * 6.3, q = Math.sqrt(Math.random()) * d.radius, dx = x + Math.cos(a) * q, dy = y + Math.sin(a) * q; fx.add('drop', dx, dy, { z: 3.2 + Math.random(), vz: -11, size: 0.34, life: 0.3, tint: i & 1 ? col : 0x5b4694 }); if (i < 5) fx.splat(dx, dy, 0.5, 0x4a3b72, 0.35); } fb.play('splat', { pan: x / COLS, size: 0.6 }); }
         else if (d.type === 'bomb') { const star = card === 'fallingStar', hard = card === 'sinker' || star; if (star) { fx.stars(x, y, d.radius, 24, 0xffe27a); fx.ring(x, y, d.radius * 1.5, 0xffd84d, 0.6); fx.add('glow', x, y, { z: 1, size: 9, grow: 8, life: 0.35, fade: 1, tint: 0xffe08a }); } fx.add('glow', x, y, { z: 0.8, size: 4, grow: 12, life: 0.2, fade: 1, tint: 0xfff0c0 }); fx.splat(x, y, d.radius * 1.35, col, 1.1); fx.splash(x, y, col, 6.5, 34); fx.ring(x, y, d.radius * 1.1, 0xffffff, 0.3); fx.ring(x, y, d.radius * 0.8, col, 0.45); fx.puff(x, y, hard ? 18 : 12, 1.8); if (hard) { fx.crack(x, y, 3.6); for (let i = 0; i < 14 * fx.density; i++) { const a = Math.random() * 6.3, q = 2 + Math.random() * 5; fx.add('white', x, y, { z: 0.4, vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: 4 + Math.random() * 6, g: 18, size: 0.3, spin: 9, life: 1.4, fade: 0.3, tint: 0x9d93b8 }); } } this.bump(hard ? 9 : 7, 0.07); fb.play('boom', { pan: x / COLS, size: hard ? 1.4 : 1 }); fb.buzz([30, 30, 20]); }
         else if (d.type === 'frost') { fx.ring(x, y, d.radius, 0xdff6ff, 0.4); fx.puff(x, y, 16, 1.7, 0xdff6ff); for (let i = 0; i < 22 * fx.density; i++) { const a = Math.random() * 6.3, v = 2 + Math.random() * 7; fx.add('flake', x, y, { z: 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 2 + Math.random() * 3, g: 6, size: 0.3 + Math.random() * 0.35, life: 0.9, spin: 3, drag: 2, tint: 0xffffff }); } fb.play('frost', { pan: x / COLS }); }
         else if (d.type === 'pull') { if (first) { fx.ring(x, y, d.radius, 0xffffff, 0.4); fb.play('whirl', { pan: x / COLS }); } for (let i = 0; i < 3; i++) { const a = Math.random() * 6.3; fx.add('drop', x + Math.cos(a) * d.radius * 0.9, y + Math.sin(a) * d.radius * 0.9, { z: 0.3, vx: -Math.cos(a) * 6 - Math.sin(a) * 3, vy: -Math.sin(a) * 6 + Math.cos(a) * 3, vz: 0.6, size: 0.3, life: 0.5, tint: i ? col : 0xffffff }); } }
         else if (d.type === 'rally') { fx.ring(x, y, d.radius, col, 0.6); fx.ring(x, y, d.radius * 0.6, 0xffffff, 0.4); fx.splash(x, y, col, 4, 16); for (let i = 0; i < 12 * fx.density; i++) { const a = Math.random() * 6.3, q = Math.random() * d.radius; fx.add('chev', x + Math.cos(a) * q, y + Math.sin(a) * q, { z: 0.2, vz: 2.6, size: 0.5, life: 0.7, fade: 0.5, tint: i % 2 ? 0xffffff : 0xffd84d }); } fb.play('rally', { pan: x / COLS }); }
+        else if (d.type === 'jam') { fx.ring(x, y, d.radius, 0xff6fa5, 0.45); fx.splat(x, y, d.radius * 0.9, 0xd62a6e, 0.9); fx.splash(x, y, 0xd62a6e, 4.5, 18); fb.play('splat', { pan: x / COLS }); fb.play('bubble', { pan: x / COLS }); }
+        else if (d.type === 'fortify') { fx.ring(x, y, d.radius, 0xffd977, 0.5); fx.puff(x, y, 10, 1.3); for (let i = 0; i < 14 * fx.density; i++) { const a = Math.random() * 6.3, q = d.radius * (0.5 + Math.random() * 0.5); fx.add('white', x + Math.cos(a) * q, y + Math.sin(a) * q, { z: 0.2, vx: -Math.cos(a) * 3, vy: -Math.sin(a) * 3, vz: 4, g: 12, size: 0.3, spin: 5, life: 0.6, tint: 0xb3acc6 }); } fb.play('slam', { pan: x / COLS, size: 0.6 }); }
         else if (d.type === 'lock') { fx.ring(x, y, d.radius, 0xffe9a8, 0.45); fx.stars(x, y, d.radius * 0.9, 16, 0xffffff); fb.play('varnish', { pan: x / COLS }); }
         break;
       }
@@ -242,12 +245,21 @@ if (e.type === 'death' || e.unit.def.kind === 'building' || big) { v.flashT = 0.
         fb.play('zap', { pan: e.path[0].x / COLS, size: 0.5 }); break;
       }
       case 'reel': { const n = 9; for (let i = 0; i <= n; i++) fx.add('dot', e.by.x + ((e.unit.x - e.by.x) * i) / n, e.by.y + ((e.unit.y - e.by.y) * i) / n, { z: 0.9, size: 0.16, life: 0.25, tint: 0xf3f6ff }); fx.puff(e.unit.x, e.unit.y, 6, 0.9); fb.play('sweep', { pan: e.unit.x / COLS }); break; }
+      case 'gust': {
+        const { x, y } = e.unit, a0 = Math.atan2(e.dy, e.dx); for (let i = 0; i < 18 * fx.density; i++) { const q = a0 + (Math.random() - 0.5) * 1.3, v = 7 + Math.random() * 6; fx.add(i % 3 ? 'puff' : 'dot', x + Math.cos(q), y + Math.sin(q), { z: 0.4 + Math.random() * 0.9, vx: Math.cos(q) * v, vy: Math.sin(q) * v, size: 0.5, grow: 1.6, drag: 3, life: 0.42, fade: 1, tint: i % 3 ? 0xffffff : this.color(e.unit.side) }); }
+        for (const u of e.hit) fx.puff(u.x, u.y, 4, 0.8); fb.play('sweep', { pan: x / COLS }); break;
+      }
+      case 'snap': { const { x, y } = e.unit, v = this.units.get(e.unit.id); if (v) v.puppet.root.visible = true; fx.ring(x, y, e.r, 0xffffff, 0.3); fx.crack(x, y, e.r); fx.stars(x, y, e.r * 0.8, 10, 0xffe27a); fx.splat(x, y, e.r, this.color(e.unit.side), 0.7); this.bump(3.5, 0.04); fb.play('slam', { pan: x / COLS, size: 1 }); fb.buzz(20); break; }
       case 'aura': {
         const v = this.units.get(e.unit.id), p = e.unit.def.power!.type, { x, y } = e.unit; if (v) v.anim.special = 1;
         if (p === 'heal') { fx.ring(x, y, e.r, 0x9cff7a, 0.55); fb.play('heal', { pan: x / COLS }); }
         else if (p === 'avenge') { fx.ring(x, y, 1.6, 0xff5a4a, 0.4); fx.stars(x, y, 0.8, 6, 0xffb03a); fb.play('drum', { pan: x / COLS }); }
         else if (p === 'haste') { fx.ring(x, y, e.r, 0xffd84d, 0.45); fx.ring(x, y, e.r * 0.6, 0xffffff, 0.3); fb.play('drum', { pan: x / COLS }); }
         else if (p === 'burn') { fx.ring(x, y, e.r, 0xff8a2a, 0.4); for (let i = 0; i < 6 * fx.density; i++) { const a = Math.random() * 6.3; fx.add('dot', x + Math.cos(a) * e.r * 0.8, y + Math.sin(a) * e.r * 0.8, { z: 0.1, vz: 2.4, size: 0.3, grow: -0.4, life: 0.5, tint: i & 1 ? 0xffc53a : 0xff6a2a }); } }
+        else if (p === 'repair') { fx.ring(x, y, e.r, 0xffd84d, 0.4); for (let i = 0; i < 6 * fx.density; i++) fx.add('dot', x + Math.random() - 0.5, y + Math.random() - 0.5, { z: 0.8, vx: Math.random() * 5 - 2.5, vy: Math.random() * 5 - 2.5, vz: 2 + Math.random() * 2, g: 12, size: 0.16, life: 0.4, tint: 0xffe27a }); fb.play('hit', { pan: x / COLS, size: 0.5 }); }
+        else if (p === 'bell') { fx.ring(x, y, e.r, 0xffd84d, 0.8); fx.ring(x, y, e.r * 0.66, 0xffe9a8, 0.6); fx.ring(x, y, e.r * 0.33, 0xffffff, 0.4); fb.play('heal', { pan: x / COLS }); }
+        else if (p === 'taunt') { fx.ring(x, y, e.r, 0xff5a4a, 0.5); fx.add('bang', x, y, { z: 2.3, vz: 1, size: 0.6, life: 0.6, fade: 0.4, tint: 0xffd0c8 }); fb.play('drum', { pan: x / COLS }); }
+        else if (p === 'carry') { fx.puff(x, y, 12, 1.4, 0xe8b45a); fx.ring(x, y, 1.6, 0xffffff, 0.3); for (let i = 0; i < 12 * fx.density; i++) fx.add('white', x, y, { z: 0.8, vx: Math.random() * 8 - 4, vy: Math.random() * 8 - 4, vz: 3 + Math.random() * 4, g: 16, size: 0.24, spin: 8, life: 0.8, tint: i & 1 ? 0xf2bb35 : 0x9c6136 }); fb.play('slam', { pan: x / COLS, size: 0.8 }); }
         else if (p === 'summon') { fx.splash(x, y, this.color(e.unit.side), 3, 12); fx.ring(x, y, 1.4, 0xffffff); fb.play('bubble', { pan: x / COLS }); }
         break;
       }
@@ -367,6 +379,8 @@ if (e.type === 'death' || e.unit.def.kind === 'building' || big) { v.flashT = 0.
     const v = this.units.get(u.id)!; v.missing = false; const a = v.anim, def = u.def, building = def.kind === 'building', fx = this.fx;
     const x = u.px + (u.x - u.px) * alpha, y = u.py + (u.y - u.py) * alpha, moved = v.fresh ? 0 : Math.hypot(x - v.prevX, y - v.prevY), speed = dt > 0 ? moved / dt : 0; v.fresh = false;
     const under = u.deploy > 0 && def.power?.type === 'burrow'; if (under) { v.puppet.root.visible = false; v.prevX = x; v.prevY = y; a.spawn = 0.35; if (Math.random() < 0.5 && dt > 0) { fx.add('white', x + Math.random() - 0.5, y + Math.random() - 0.5, { vz: 2 + Math.random() * 3, g: 14, size: 0.2, spin: 6, life: 0.8, tint: 0x9a7a5c }); fx.puff(x, y, 1, 0.5, 0xc9a98a); } this.decal('crack', x, y, 1.6, 1.6, 0xffffff, 0.8, this.time * 0.2); return; }
+    // Somebody else's trap is nobody's business until it snaps.
+    const trap = def.power?.type === 'trap'; if (trap && u.side === 1) { v.puppet.root.visible = false; a.spawn = 1; v.prevX = x; v.prevY = y; return; }
     a.t += dt; if (a.spawn < 1) a.spawn = Math.min(1, a.spawn + dt / 0.65);
     const frozen = match.time < u.slowUntil, stunned = match.time < u.stunUntil, hasty = match.time < u.hasteUntil; if (v.holdT > 0) v.holdT -= dt; const go = v.holdT > 0 ? 0 : dt; // contact pause
     a.walk += ((u.moving && speed > 0.12 ? 1 : 0) - a.walk) * Math.min(1, dt * 11); if (dt > 0) a.step += Math.min(moved, 0.3) * v.pace;
@@ -397,11 +411,14 @@ if (e.type === 'death' || e.unit.def.kind === 'building' || big) { v.flashT = 0.
     if (def.power?.type === 'chillAura' || def.power?.type === 'burn') { const r = def.power.radius! + def.radius; this.circle(x, y, r * pop, def.power.type === 'burn' ? 0xff8a2a : 0xbfeaff, 0.16 + Math.sin(this.time * 3) * 0.03, 0.3, def.power.type === 'burn' ? 0xffb03a : 0xffffff); }
     // On the move: a chevron runs ahead of the feet, so you can read where everyone is going.
     if (u.moving && speed > 0.25 && !u.combat && def.count === 1) { const q = Math.atan2(u.vy, u.vx), r = def.radius + 0.75 + ((this.time * 1.6 + u.id * 0.37) % 1) * 0.35; this.decal('chev', x + Math.cos(q) * r, y + Math.sin(q) * r, 0.62, 0.5, u.state === 'approaching' || u.state === 'defending' ? 0xffe27a : 0xffffff, 0.8, q + Math.PI / 2); }
+    if (building && u.stunUntil > match.time) { this.circle(x, y, def.radius + 0.75, 0xd62a6e, 0.5, 0.9, 0xff9cc2); if (Math.random() < dt * 5) fx.add('drop', x + (Math.random() - 0.5) * def.radius * 2, y + def.radius * 0.6, { z: v.tall * (0.3 + Math.random() * 0.6), vz: -0.7, size: 0.34, life: 0.8, tint: 0xd62a6e }); }
+    if (u.rustUntil > match.time && Math.random() < dt * 9) fx.add('dot', x + (Math.random() - 0.5) * def.radius * 2, y, { z: v.tall * Math.random(), vz: -0.5, size: 0.2, life: 0.7, fade: 1, tint: i2(Math.random()) });
+    if (u.coatUntil > match.time) { const n = 7, R = def.radius + 0.55; for (let i = 0; i < n; i++) { const q = this.time * 0.9 + (i / n) * Math.PI * 2; fx.air.put('white', wx(x + Math.cos(q) * R), 0.55 + (i % 3) * 0.4 + Math.sin(this.time * 2 + i) * 0.08, wz(y + Math.sin(q) * R), 0.46, 0.32, i & 1 ? 0xb3acc6 : 0xd8d2e4); } this.decal('baseA', x, y, R * 2.4, R * 2.4, 0xffe9a8, 0.8); }
     if (u.shieldUntil > match.time) { const q = (ring || 3) * 1.3; this.decal('baseA', x, y, q, q, 0xffe9a8, 0.9); if (Math.random() < dt * 4) fx.stars(x, y - 0.4, 0.6, 1, 0xffe9a8); }
     // Close fighters throw themselves at the target and recoil when hit, so both sides of a fight move together.
     let sx = x + v.kickX, sy = y + v.kickY; if ((foe || busy) && !def.projectile && !building) { const reach = Math.max(-0.35, swing(a)) * (def.cls === 'tank' ? 0.25 : 0.42), l = Math.hypot(tx - x, ty - y) || 1; sx += ((tx - x) / l) * reach; sy += ((ty - y) / l) * reach; }
     // In a crowd, characters that are only walking move their limbs every other frame. Positions still update every frame.
-    v.puppet.root.visible = true; v.draw(sx, sy, v.lift, dt, a.wind > 0 || a.rel < 1 || a.hit > 0 || a.spawn < 1 || match.units.length < CROWD || ((this.frameNo + u.id) & 1) === 0);
+    v.puppet.root.visible = true; if (trap) v.fade(0.62); v.draw(sx, sy, v.lift, dt, a.wind > 0 || a.rel < 1 || a.hit > 0 || a.spawn < 1 || match.units.length < CROWD || ((this.frameNo + u.id) & 1) === 0);
     const hp = Math.max(0, u.hp / u.maxHp); v.barHp += (hp - v.barHp) * Math.min(1, dt * 6);
     if (a.spawn > 0.5 && (def.count === 1 || v.showBar)) { const p = this.cam.at(sx, sy, v.lift + v.tall * (def.tower ? 1.04 : 1.12)), w = (def.count > 1 ? 0.95 : def.tower ? 2.5 : Math.max(1.35, def.radius * 2)) * p.k, h = Math.max(3.5, this.tw * (def.count > 1 ? 0.17 : def.tower ? 0.34 : 0.23)); this.barJobs.push({ v, u, x: p.x - w / 2, y: p.y - h, w, h }); }
   }
@@ -418,7 +435,7 @@ if (e.type === 'death' || e.unit.def.kind === 'building' || big) { v.flashT = 0.
         const s = Math.max(12, Math.min(22, tw * 0.74)), cls = u.def.cls; if (cls === 'tank' || cls === 'melee' || cls === 'ranged') this.icon(cls, bx - s * 0.36, by + h / 2, s);
         const state: FxName | null = u.state === 'defending' ? 'block' : u.pressed && u.combat ? 'pressed' : null; if (state) this.icon(state, bx + w + s * 0.36, by + h / 2, s);
       }
-      if (u.def.lifetime) { this.bar(bx - 1.5, by + h + 1, w + 3, 4, 0x1d1130); this.bar(bx, by + h + 1.5, w * Math.max(0, 1 - u.age / u.def.lifetime), 2.4, 0xffc93c); }
+      if (u.def.lifetime) { this.bar(bx - 1.5, by + h + 1, w + 3, 4, 0x1d1130); this.bar(bx, by + h + 1.5, w * Math.max(0, Math.min(1, 1 - (u.age - u.extraLife) / u.def.lifetime)), 2.4, 0xffc93c); }
     }
   }
   private drawShots(match: Match, dt: number, alpha: number): void {
@@ -427,7 +444,7 @@ if (e.type === 'death' || e.unit.def.kind === 'building' || big) { v.flashT = 0.
     for (const s of match.shots) {
       const v = this.shots.get(s.id); if (!v) continue; const k = Math.min(1, (s.t + alpha / 30) / s.total), kind = v.kind, to = s.target ? (s.target.def.flying ? LIFT + 0.5 : Math.min(1, s.target.def.radius + 0.3)) : 0.2, lob = s.def.lob;
       const height = (q: number) => v.z + (to - v.z) * q + (lob ? Math.sin(q * Math.PI) * (kind === 'shell' ? 4.5 : 1.2) * (0.6 + s.total) : kind === 'blob' || kind === 'cannon' || kind === 'breath' ? Math.sin(q * Math.PI) * 0.6 : 0);
-      const gx = v.x + (s.tx - v.x) * k, gy = v.y + (s.ty - v.y) * k, gz = height(k), r = v.root; r.position.set(wx(gx), gz, wz(gy)); if (k < 0.97) { const n = k + 0.02; r.lookAt(wx(v.x + (s.tx - v.x) * n), height(n), wz(v.y + (s.ty - v.y) * n)); } if (lob) { v.spin += dt * 7; r.rotateX(v.spin); }
+      const gx = v.x + (s.tx - v.x) * k, gy = v.y + (s.ty - v.y) * k, gz = height(k), r = v.root; r.position.set(wx(gx), gz, wz(gy)); if (k < 0.97) { const n = k + 0.02; r.lookAt(wx(v.x + (s.tx - v.x) * n), height(n), wz(v.y + (s.ty - v.y) * n)); } if (kind === 'boomerang') { v.spin += dt * 20; r.rotation.set(0, v.spin, 0); } else if (lob && kind !== 'bolt') { v.spin += dt * 7; r.rotateX(v.spin); }
       this.decal('shadow', gx, gy, lob ? 0.9 : 0.6, lob ? 0.9 : 0.6, 0xffffff, 0.8); if (lob) { const q = (s.def.splash ?? 1) * (0.5 + 0.5 * k); this.circle(s.tx, s.ty, q, this.color(s.side), 0.35 * k, 0.4 + 0.5 * k); }
       if (kind === 'hook' || kind === 'lure') { const n = 10; for (let i = 0; i < n; i++) { const q = (i / n) * k; this.fx.air.put('dot', wx(v.x + (s.tx - v.x) * q), height(q), wz(v.y + (s.ty - v.y) * q), 0.14, 0.14, 0xb9c3dc); } }
       else if (kind !== 'needle' && kind !== 'nib' && Math.random() < (kind === 'cannon' || kind === 'shell' || kind === 'breath' ? 0.95 : 0.5) * this.fx.density) this.fx.add(kind === 'ice' ? 'flake' : 'dot', gx, gy, { z: gz, size: kind === 'cannon' || kind === 'shell' ? 0.42 : 0.26, grow: -0.7, life: 0.36, tint: kind === 'ice' ? 0xdff8ff : kind === 'breath' ? 0x7a5cd0 : kind === 'wisp' ? 0xfff2a8 : kind === 'spark' ? 0xffe95a : this.color(s.side) });
@@ -447,7 +464,7 @@ if (e.type === 'death' || e.unit.def.kind === 'building' || big) { v.flashT = 0.
         if (d.type === 'pull') { this.decal('swirl', m.x, m.y, m.r * 2, m.r * 2, c, 0.75 * q, -this.time * 5); this.decal('swirl', m.x, m.y, m.r * 1.2, m.r * 1.2, 0xffffff, 0.55 * q, -this.time * 8); }
         else if (m.card === 'inkCloud') { this.circle(m.x, m.y, m.r, 0x4a3b72, 0.42 * q, 0.7 * q, c); p.root.position.y = 1.7 + (m.beat ?? 0) * 0.12; p.root.scale.setScalar(1.7 * Math.max(0.01, q)); }
         else if (m.card === 'rumble') { this.circle(m.x, m.y, m.r, c, 0.4 * q, 0.8 * q); p.joints.root.y += (m.beat ?? 0) * -0.3; }
-        else { this.circle(m.x, m.y, m.r, d.type === 'frost' ? 0xc9efff : d.type === 'lock' ? 0xffe9a8 : c, q * 0.6, q); p.joints.root.sx = p.joints.root.sz = q; p.joints.root.sy = q; }
+        else { this.circle(m.x, m.y, m.r, d.type === 'frost' ? 0xc9efff : d.type === 'lock' || d.type === 'fortify' ? 0xffe9a8 : d.type === 'jam' ? 0xff6fa5 : c, q * 0.6, q); p.joints.root.sx = p.joints.root.sz = q; p.joints.root.sy = q; }
       }
       p.apply(); this.spellMarks[n++] = m;
     }
@@ -474,3 +491,5 @@ if (e.type === 'death' || e.unit.def.kind === 'building' || big) { v.flashT = 0.
 /** Where shots leave the model: forward, up and to the right, in tiles. */
 const hp0 = (u: Unit) => u.hp / u.maxHp;
 const MUZZLE: Partial<Record<CardId, [number, number, number]>> = { tower: [0.95, 2.05, 0], needle: [1.05, 1.0, -0.3], skyhook: [0.95, 1.1, -0.3], popper: [0.5, 1.2, -0.3], frostling: [0.5, 1.5, -0.35], quills: [0.35, 0.55, -0.1], angler: [0.9, 1.5, -0.25], stormcaller: [0.25, 1.75, 0], queenBlot: [0.45, 1.15, -0.4], wispKeeper: [0.55, 1.6, -0.35], inkwyrm: [1.05, 1.0, 0], inkMortar: [0.5, 1.35, 0], fountain: [0.3, 1.5, 0], paperPlane: [0.9, 0.4, 0] };
+/** A flake of rust. */
+const i2 = (r: number) => (r < 0.5 ? 0xc9652a : 0x8a4a22);

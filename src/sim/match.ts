@@ -188,7 +188,7 @@ export class Match {
         goal: -1, regoal: 0, bannedGoal: -1, slowUntil: 0, moving: false,
         watchX: ux, watchY: uy, watchT: 0, stuckTime: 0, absorbed: 0,
         dirY: side === 0 ? -1 : 1, laneX: ux, pulse: def.power?.type === 'summon' ? 1.2 : def.power?.pulseSec && def.power.type !== 'spread' ? def.power.pulseSec : 0, paintRadius: 0, slot: i, spilled: false, ghostUntil: 0,
-        combat: false, recover: 0, lunge: 0, lungeCooldown: 0, lungeHit: false, cover: false, pressed: false, stamina: RANGED.retreatSec, hold: 0, freeUntil: 0, closest: 1e9, run: 0, kills: 0, shieldUntil: 0, stunUntil: 0, hasteUntil: 0, haste: 0,
+        combat: false, recover: 0, lunge: 0, lungeCooldown: 0, lungeHit: false, cover: false, pressed: false, stamina: RANGED.retreatSec, hold: 0, freeUntil: 0, closest: 1e9, run: 0, kills: 0, shieldUntil: 0, coatUntil: 0, rustUntil: 0, extraLife: 0, streak: 0, streakId: -1, stunUntil: 0, hasteUntil: 0, haste: 0,
         siegeTile: -1, momentumUntil: 0, defending: -1, backup: 0, mired: false, state: 'landing', stateT: 0, hurtAt: -99,
       };
       this.units.push(u);
@@ -287,7 +287,7 @@ export class Match {
   /** How firmly a side defends a spot, 0..guardMax: every character standing nearby adds to it, Tanks and buildings most. */
   guardAt(side: Side, x: number, y: number): number {
     let g = 0;
-    for (const u of this.units) if (u.side === side && !u.dead && u.deploy <= 0 && !u.def.flying && dist(u.x, u.y, x, y) <= S.guardRadius) g += S.guard[u.def.cls] * (this.time < u.slowUntil ? S.frozenGuard : 1);
+    for (const u of this.units) if (u.side === side && !u.dead && u.deploy <= 0 && !u.def.flying && !hidden(u) && dist(u.x, u.y, x, y) <= S.guardRadius) g += S.guard[u.def.cls] * (this.time < u.slowUntil ? S.frozenGuard : 1);
     return Math.min(S.guardMax, g);
   }
   /** Ground close to a player's own end of the arena is tougher. */
@@ -432,13 +432,15 @@ export class Match {
       u.hp -= u.maxHp * (1 / M.dryOutSec + (u.mired ? S.bitePerSec : 0)) * DT;
       if (u.hp <= 0) { u.dead = true; u.hp = 0; this.deathPower(u); this.events.push({ type: 'expire', unit: u }); return; }
     }
+    // A building's time runs out even while something keeps it from working.
+    if (def.lifetime && u.age >= def.lifetime + u.extraLife) { u.dead = true; this.events.push({ type: 'expire', unit: u }); return; }
     if (this.time < u.stunUntil) { u.windup = 0; u.siegeTile = -1; this.brake(u); return; }
-    const slow = (this.time < u.slowUntil ? 1 - CARDS.frostCan.spell!.slow! : 1) * (this.time < u.hasteUntil ? 1 + u.haste : 1) * (def.power?.type === 'rage' ? 1 + def.power.haste! * (1 - u.hp / u.maxHp) : 1);
+    const slow = (this.time < u.slowUntil ? 1 - CARDS.frostCan.spell!.slow! : 1) * (this.time < u.hasteUntil ? 1 + u.haste : 1) * (this.time < u.rustUntil ? 1 - CARDS.rustMoth.power!.share! : 1) * (def.power?.type === 'rage' ? 1 + def.power.haste! * (1 - u.hp / u.maxHp) : 1);
     const tempo = slow * (u.cover ? 1 + RANGED.coverHaste : 1) * (u.pressed ? RANGED.pressedTempo : 1);
     if (u.cooldown > 0) u.cooldown -= DT * tempo;
     if (u.lungeCooldown > 0) u.lungeCooldown -= DT;
     if (u.lunge > 0) u.lunge -= DT;
-    this.updateAura(u);
+    this.updateAura(u, def.kind === 'building' ? slow : 1);
     if (u.dead) return;
 
     // Drop targets that died or got away.
@@ -602,9 +604,17 @@ export class Match {
     return best;
   }
 
+  /** A repairer goes to a damaged building nearby and stays with it until it is whole. */
+  private tend(u: Unit, slow: number): boolean {
+    let best: Unit | null = null, bd = M.goalRadius;
+    for (const b of this.units) if (b.side === u.side && b.def.kind === 'building' && !b.dead && b.hp < b.maxHp && !hidden(b)) { const d = gap(u, b); if (d < bd) { bd = d; best = b; } }
+    if (!best) return false;
+    u.watchT = 0; u.goal = -1; u.defending = -1; if (bd > 0.7) this.moveToward(u, best.x, best.y, slow); else this.brake(u); return true;
+  }
   /** No enemy in sight: walk to one that is near enough, or go and break enemy ground. */
   private advance(u: Unit, slow: number): void {
     if (u.def.power?.type === 'rush') return this.rush(u, slow);
+    if (u.def.power?.type === 'repair' && this.tend(u, slow)) return;
     if (u.retarget === M.targetEverySec || u.defending < 0) {
       const e = this.hunt(u);
       u.defending = e ? e.id : -1;
@@ -715,7 +725,7 @@ export class Match {
     if (!u.def.flying) {
       // Steer around buildings and around friends who are busy fighting.
       for (const b of this.units) {
-        if (b === u || b === u.target || b.def.flying || this.slipsPast(u, b)) continue;
+        if (b === u || b === u.target || b.def.flying || hidden(b) || this.slipsPast(u, b)) continue;
         if (b.def.kind !== 'building' && !(b.side === u.side && b.combat) && !(b.side !== u.side && u.def.targets === 'buildings')) continue;
         const bx = b.x - u.x, by = b.y - u.y;
         const bd = Math.sqrt(bx * bx + by * by) || 1;
@@ -749,23 +759,35 @@ export class Match {
   }
 
   /** Everything a character or building does to its surroundings by itself, and the end of a building's life. */
-  private updateAura(u: Unit): void {
+  private updateAura(u: Unit, tempo: number): void {
     const p = u.def.power, r = p?.radius ?? 0;
     if (p?.type === 'spread') {
       u.paintRadius = Math.min(1, u.age / p.growSec!) * r;
-      u.pulse -= DT;
+      u.pulse -= DT * tempo;
       if (u.pulse <= 0) { u.pulse = p.pulseSec!; this.pressure(u.side, u.card, u.x, u.y, Math.max(0.8, u.paintRadius), this.groundPower(u)); }
     } else if (p?.type === 'chillAura') {
       for (const e of this.units) if (e.side !== u.side && !e.dead && !hidden(e) && e.def.kind === 'unit' && dist(e.x, e.y, u.x, u.y) - e.def.radius <= r) e.slowUntil = Math.max(e.slowUntil, this.time + 0.3);
-    } else if (p && p.pulseSec && (u.pulse -= DT) <= 0) {
+    } else if (p && p.pulseSec && (u.pulse -= DT * tempo) <= 0) {
       u.pulse = p.pulseSec; const power = u.maxHp / u.def.hp; let n = 0;
       if (p.type === 'heal') { for (const a of this.units) if (a !== u && a.side === u.side && a.def.kind === 'unit' && !a.dead && a.hp < a.maxHp && dist(a.x, a.y, u.x, u.y) <= r) { const h = Math.min(p.amount! * power, a.maxHp - a.hp); a.hp += h; n++; this.events.push({ type: 'heal', unit: a, amount: h }); } }
       else if (p.type === 'haste') { for (const a of this.units) if (a.side === u.side && a !== u && a.def.kind === 'unit' && !a.dead && dist(a.x, a.y, u.x, u.y) <= r) { this.hurry(a, p.haste!, p.pulseSec + 0.2); n++; } }
       else if (p.type === 'burn') { for (const e of this.units) if (e.side !== u.side && !e.dead && !hidden(e) && !e.def.flying && dist(e.x, e.y, u.x, u.y) - e.def.radius <= r) { this.queueDamage(e, Math.round(p.amount! * power), u.side, u.card, 'normal', u); n++; } }
       else if (p.type === 'summon') { for (const a of this.deploy(u.side, p.card!, u.x, u.y + this.fwd(u.side) * (u.def.radius + 0.5), p.every!)) { a.deploy = 0.4; n++; } }
+      else if (p.type === 'repair') {
+        for (const b of this.units) if (b.side === u.side && b.def.kind === 'building' && !b.dead && !hidden(b) && gap(u, b) <= r) { if (b.def.lifetime && b.extraLife < b.def.lifetime * 0.5) { b.extraLife += p.sec!; n++; } if (b.hp < b.maxHp) { this.mend(b, p.amount! * power * (b.def.tower ? p.share! : 1)); n++; } }
+      } else if (p.type === 'bell') { for (const b of this.units) if (b !== u && b.side === u.side && b.def.kind === 'building' && !b.dead && !hidden(b) && dist(b.x, b.y, u.x, u.y) - b.def.radius <= r) { this.hurry(b, p.haste!, p.pulseSec + 0.3); n++; } }
+      else if (p.type === 'taunt') {
+        // Everybody who can hit it at all turns to it, and stays on it by the normal rule.
+        for (const e of this.units) if (e.deploy <= 0 && e.def.damage > 0 && e.def.power?.type !== 'rush' && isValid(e.def, e.side, u) && e.target !== u && e.target?.def.power?.type !== 'taunt' && dist(e.x, e.y, u.x, u.y) - e.def.radius <= r && (e.def.kind === 'unit' || gap(e, u) <= e.def.range)) { this.setTarget(e, u); e.windup = 0; e.siegeTile = -1; n++; }
+      } else if (p.type === 'trap' && u.age >= 1) {
+        const near = (e: Unit, q: number) => e.side !== u.side && !e.dead && !hidden(e) && !e.def.flying && e.def.kind === 'unit' && e.deploy <= 0 && dist(e.x, e.y, u.x, u.y) - e.def.radius <= q;
+        if (this.units.some((e) => near(e, 0.7))) {
+          for (const e of this.units) if (near(e, r)) { this.queueDamage(e, Math.round(p.amount! * power), u.side, u.card, 'normal', u); e.stunUntil = Math.max(e.stunUntil, this.time + p.sec!); }
+          this.events.push({ type: 'snap', unit: u, r }, { type: 'expire', unit: u }); this.capture(u.side, u.card, u.x, u.y, r * 0.75); u.dead = true; return;
+        }
+      }
       if (n) this.events.push({ type: 'aura', unit: u, r: r || 1.2, n });
     }
-    if (u.def.lifetime && u.age >= u.def.lifetime && !u.dead) { u.dead = true; this.events.push({ type: 'expire', unit: u }); }
   }
   private mend(u: Unit, by: number): void { const had = u.hp; u.hp = Math.min(u.maxHp, u.hp + Math.round(by)); if (u.hp > had) this.events.push({ type: 'heal', unit: u, amount: u.hp - had }); }
   private hurry(u: Unit, by: number, sec: number): void { u.haste = this.time < u.hasteUntil ? Math.max(u.haste, by) : by; u.hasteUntil = Math.max(u.hasteUntil, this.time + sec); }
@@ -850,12 +872,16 @@ export class Match {
         id: this.nextId++, side: u.side, card: u.card, def: pd, damage: u.damage, sx: u.x, sy: u.y,
         tx: t.x, ty: t.y, x: u.x, y: u.y, t: 0, total, target: t, tile: 0, from: u.id, tag: 'normal',
       };
+      if (pw?.type === 'zeroIn') { u.streak = u.streakId === t.id ? Math.min(pw.every!, u.streak + 1) : 0; u.streakId = t.id; shot.damage = Math.round(u.damage * (1 + pw.amount! * u.streak)); }
+      if (pw?.type === 'pierce') { const d = dist(u.x, u.y, t.x, t.y) || 1; shot.tx = u.x + ((t.x - u.x) / d) * pw.radius!; shot.ty = u.y + ((t.y - u.y) / d) * pw.radius!; shot.total = pw.radius! / pd.speed; shot.target = null; shot.struck = []; }
       this.shots.push(shot);
       this.events.push({ type: 'strike', unit: u, sweep: false, target: t, lunge: false, tx: t.x, ty: t.y }, { type: 'shoot', shot });
       return;
     }
     const sweep = pw?.type === 'sweep' && u.hits % pw.every! === 0;
     this.events.push({ type: 'strike', unit: u, sweep, target: t, lunge, tx: t.x, ty: t.y });
+    if (pw?.type === 'rust') { t.rustUntil = this.time + pw.sec!; }
+    if (pw?.type === 'gust') return this.gust(u, t, amount);
     if (!sweep) {
       // A heavy swing also catches whoever stands right around the target.
       const near = u.def.cleave ? this.units.filter((o) => o !== t && o.side !== u.side && !o.dead && !o.def.flying && dist(o.x, o.y, t.x, t.y) <= u.def.cleave! + o.def.radius) : [];
@@ -871,18 +897,36 @@ export class Match {
     this.pressure(u.side, u.card, u.x + fx * 1.2, u.y + fy * 1.2, pw!.paintRadius!, this.groundPower(u));
   }
 
+  /** Bellows Bear: hits everybody in front of it and throws them back. Heavy characters only stagger. */
+  private gust(u: Unit, t: Unit, amount: number): void {
+    const p = u.def.power!, d = dist(u.x, u.y, t.x, t.y) || 1, fx = (t.x - u.x) / d, fy = (t.y - u.y) / d, hit: Unit[] = [];
+    for (const e of this.units) {
+      if (!isValid(u.def, u.side, e)) continue;
+      const g = dist(u.x, u.y, e.x, e.y) || 1; if (e !== t && !(gap(u, e) <= p.radius! && ((e.x - u.x) * fx + (e.y - u.y) * fy) / g > 0.6)) continue;
+      this.hurt(e, amount, u); if (e.def.kind === 'building') continue;
+      const k = p.pull! * (e.def.mass > 6 ? 0.25 : 1); e.x = clamp(e.x + fx * k, M.wallMargin, COLS - M.wallMargin); e.y = clamp(e.y + fy * k, M.wallMargin, ROWS - M.wallMargin); if (e.def.mass <= 6) { e.windup = 0; e.siegeTile = -1; e.run = 0; } hit.push(e);
+    }
+    this.events.push({ type: 'gust', unit: u, dx: fx, dy: fy, r: p.radius!, hit });
+  }
+
   /** Hand-to-hand damage. This is where class strengths apply: Melee tears into Ranged, Tanks shrug off close hits. */
   private hurt(unit: Unit, amount: number, by: Unit, tag: DamageTag = 'normal'): void {
     if ((unit.def.cls === 'ranged' || unit.def.cls === 'support') && by.def.cls === 'melee') { amount *= MELEE.vsRanged; if (tag === 'normal') tag = 'strong'; }
     else if (unit.def.cls === 'tank') { amount *= 1 - TANK.armorVsMelee; if (tag === 'normal') tag = 'armor'; }
     this.queueDamage(unit, Math.round(amount), by.side, by.card, tag, by);
-    if (unit.def.power?.type === 'thorns') this.queueDamage(by, Math.round(amount * unit.def.power.amount!), unit.side, unit.card, 'normal', unit);
+    if (unit.def.power?.type === 'thorns' && this.time >= unit.stunUntil) this.queueDamage(by, Math.round(amount * unit.def.power.amount!), unit.side, unit.card, 'normal', unit);
   }
   private queueDamage(unit: Unit, amount: number, side: Side, card: CardId, tag: DamageTag = 'normal', by: Unit | null = null): void {
     if (unit.def.tower) amount = Math.round(amount * (CARDS[card].vsTower ?? 1));
     if (unit.def.cls === 'tank' && CARDS[card].cls === 'ranged') { amount = Math.round(amount * RANGED.vsTank); tag = 'strong'; }
     if (this.time < unit.shieldUntil) { amount = Math.round(amount * (1 - CARDS.varnish.spell!.shield!)); tag = 'armor'; }
     if (unit.def.power?.type === 'shell') { const most = Math.round((unit.def.power.amount! * unit.maxHp) / unit.def.hp); if (amount > most) { amount = most; tag = 'armor'; } }
+    if (this.time < unit.coatUntil) { amount = Math.round(amount * (1 - CARDS.stoneCoat.spell!.shield!)); tag = 'armor'; }
+    // Shield Badger stands in for its friends: part of every hit on them lands on it instead.
+    if (unit.def.kind === 'unit' && unit.def.power?.type !== 'guard') {
+      const b = this.units.find((o) => o.side === unit.side && !o.dead && o.def.power?.type === 'guard' && o.deploy <= 0 && this.time >= o.stunUntil && dist(o.x, o.y, unit.x, unit.y) <= o.def.power.radius!);
+      if (b) { const part = Math.round(amount * b.def.power!.share!); amount -= part; tag = 'armor'; if (part > 0) this.damageQueue.push({ unit: b, amount: part, side, card, tag, by }); }
+    }
     this.damageQueue.push({ unit, amount, side, card, tag, by });
   }
 
@@ -917,8 +961,9 @@ export class Match {
   }
   private deathPower(u: Unit): void {
     const pw = u.def.power;
-    if (u.spilled || (pw?.type !== 'deathSplat' && pw?.type !== 'avenge')) return;
+    if (u.spilled || (pw?.type !== 'deathSplat' && pw?.type !== 'avenge' && pw?.type !== 'carry')) return;
     u.spilled = true;
+    if (pw.type === 'carry') { for (const a of this.deploy(u.side, pw.card!, u.x, u.y, pw.every!)) a.deploy = 0.35; this.events.push({ type: 'aura', unit: u, r: 1.4, n: pw.every! }); return; }
     if (pw.type === 'avenge') {
       // The nearest one of the same kind takes it personally.
       const pals = this.units.filter((a) => a !== u && a.side === u.side && a.card === u.card && !a.dead).sort((a, b) => dist(a.x, a.y, u.x, u.y) - dist(b.x, b.y, u.x, u.y) || a.id - b.id);
@@ -939,7 +984,7 @@ export class Match {
     const us = this.units;
     for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
       const a = us[i], b = us[j];
-      if (a.def.flying !== b.def.flying || this.slipsPast(a, b) || this.slipsPast(b, a)) continue;
+      if (a.def.flying !== b.def.flying || hidden(a) || hidden(b) || this.slipsPast(a, b) || this.slipsPast(b, a)) continue;
       const foes = a.side !== b.side, min = (a.def.radius + b.def.radius) * (foes ? 1 : 0.92);
       const dx = b.x - a.x, dy = b.y - a.y;
       const d2 = dx * dx + dy * dy;
@@ -963,6 +1008,7 @@ export class Match {
     const keep: Projectile[] = [];
     for (const s of this.shots) {
       s.t += DT;
+      if (s.struck) { if (this.flyThrough(s)) keep.push(s); continue; }
       if (!s.def.lob && s.target && !s.target.dead) { s.tx = s.target.x; s.ty = s.target.y; }
       const k = Math.min(1, s.t / s.total), ox = s.x, oy = s.y;
       s.x = s.sx + (s.tx - s.sx) * k;
@@ -985,6 +1031,16 @@ export class Match {
     this.shots = keep;
   }
 
+  /** A boomerang hits everybody on its way out, and again on its way home. Returns false when it is caught. */
+  private flyThrough(s: Projectile): boolean {
+    const p = CARDS[s.card].power!, by = this.units.find((u) => u.id === s.from && !u.dead); if (s.back && by) { s.tx = by.x; s.ty = by.y; }
+    const k = Math.min(1, s.t / s.total); s.x = s.sx + (s.tx - s.sx) * k; s.y = s.sy + (s.ty - s.sy) * k;
+    for (const e of this.units) if (!s.struck!.includes(e.id) && isValid(CARDS[s.card], s.side, e) && dist(e.x, e.y, s.x, s.y) <= e.def.radius + 0.55) { s.struck!.push(e.id); this.queueDamage(e, Math.round(s.damage * (s.back ? p.share! : 1)), s.side, s.card, 'normal', by ?? null); }
+    if (k < 1) return true; const g = CARDS[s.card].siege;
+    if (s.back) return false;
+    const taken = this.pressure(s.side, s.card, s.tx, s.ty, g.radius, g.power * RANGED.grazeGround); this.events.push({ type: 'land', shot: s, x: s.tx, y: s.ty, taken, r: g.radius, blocked: false });
+    s.back = true; s.struck = []; s.t = 0; s.sx = s.tx; s.sy = s.ty; s.tx = by?.x ?? s.tx; s.ty = by?.y ?? s.ty; return !!by;
+  }
   /** A spark goes on from its victim to the nearest enemies around it. */
   private jump(s: Projectile, from: Unit): void {
     const card = CARDS[s.card], p = card.power; if (p?.type !== 'chain') return;
@@ -1048,6 +1104,9 @@ export class Match {
         if (!hits.length) this.blasts.push({ side: s.side, card: s.card, x: s.x, y: s.y, r: def.splash! });
         this.events.push({ type: 'zap', side: s.side, x: s.x, y: s.y, hits }); return;
       }
+      // Sticky: buildings and towers stop doing whatever they do. Stone Coat is the opposite.
+      case 'jam': for (const u of this.units) if (foe(u)) { u.stunUntil = Math.max(u.stunUntil, this.time + def.duration! * boost); if (def.damage) this.queueDamage(u, power(u), s.side, s.card); } break;
+      case 'fortify': for (const u of this.units) if (near(u) && u.side === s.side && u.def.kind === 'building' && !hidden(u)) { u.coatUntil = this.time + def.duration! * boost; this.mend(u, def.heal! * boost); } break;
       case 'lock':
         for (const u of this.units) if (mine(u)) u.shieldUntil = this.time + def.duration! * boost;
         for (let i = 0; i < TILES; i++) if (this.grid[i] === s.side && dist((i % COLS) + 0.5, Math.floor(i / COLS) + 0.5, s.x, s.y) <= def.radius) this.lockUntil[i] = this.time + def.duration! * boost;

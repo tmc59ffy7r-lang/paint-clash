@@ -1,11 +1,11 @@
-import { CARDS, CLASSES, type CardId, type Rarity, type UnitClass } from '../data';
+import { CARDS, CLASSES, RULES, type CardId, type UnitClass } from '../data';
 import { Feedback } from '../audio/feedback';
-import { photoFine, photograph } from '../render3/portrait';
+import { photograph } from '../render3/portrait';
 import { PAIRS, type Palette } from '../render/pen';
 import { restAnim, type Anim } from '../render3/anim';
 import { t } from '../text';
 import { kit } from './kit';
-import { save } from './save';
+import { owns, save } from './save';
 
 export const feedback = new Feedback();
 export const palettes = (): [Palette, Palette] => PAIRS[save.colorblind ? 'colorblind' : 'classic'];
@@ -68,6 +68,8 @@ export const STAT_ICON: Record<string, string> = {
   radius: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" ${W}/><path d="M12 12h9" ${W}/></svg>`,
   duration: `<svg viewBox="0 0 24 24"><path d="M6 2.500h12M6 21.500h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9" ${W} stroke-width="2.600"/></svg>`,
   slow: `<svg viewBox="0 0 24 24"><path d="M12 2v20M3.500 7l17 10M20.500 7l-17 10" ${W}/></svg>`,
+  heal: '<svg viewBox="0 0 24 24"><path d="M9 2.500h6V9h6.500v6H15v6.500H9V15H2.500V9H9z" fill="currentColor"/></svg>',
+  haste: '<svg viewBox="0 0 24 24"><path d="M14 1.500L4 13.500h6.500L9 22.500l11-13h-7z" fill="currentColor"/></svg>',
   shield: '<svg viewBox="0 0 24 24"><path d="M12 2.500c3 2 5.500 2.700 8.500 2.700.6 8-2.200 13.500-8.500 16.300C5.700 18.700 2.900 13.200 3.500 5.200 6.500 5.200 9 4.500 12 2.500z" fill="currentColor"/></svg>',
 };
 export const fmt = (n: number) => String(Math.round(n * 10) / 10);
@@ -94,34 +96,17 @@ export function portrait(card: CardId, w: number, ht: number): HTMLCanvasElement
   const c = h('canvas', 'portrait'), d = DPR(); c.width = Math.round(w * d); c.height = Math.round(ht * d);
   const key = [card, c.width, c.height, palettes()[0].name].join(); let q = still.get(key); if (!q) { q = h('canvas'); q.width = c.width; q.height = c.height; const a = restAnim(); a.t = 0.55; drawPortrait(q.getContext('2d')!, card, c.width, c.height, a); still.set(key, q); } c.getContext('2d')!.drawImage(q, 0, 0); return c;
 }
-/** The light behind a character on its card, by rarity. */
-const GLOW: Record<Rarity, string> = { uncommon: '#e4ecff', common: '#8accff', rare: '#ffb866', epic: '#e59bff', legendary: '#ffe08a' };
-const drawn = new Map<string, HTMLCanvasElement>();
-interface Order { card: CardId; w: number; ht: number; key: string; for: HTMLCanvasElement[] }
-/** Pictures still to be taken: what is on the screen comes first, the rest is done bit by bit in quiet moments.
- * The slower the phone, the longer the pauses; where a picture takes really long, only what is on the screen is made. */
-const orders = new Map<string, Order>(); let working = false, rested = 0, took = 0, began = 0;
-function work(): void {
-  if (document.getElementById('boot')) { setTimeout(work, 200); return; } // nothing may disturb the opening
-  const t0 = performance.now(); if (began) { took = took ? took * 0.6 + (t0 - began) * 0.4 : t0 - began; began = 0; } // measured up to the next frame, so the graphics chip's share counts
-  const list = [...orders.values()], seen = (o: Order) => o.for.some((c) => c.isConnected && !c.closest('[data-idle]'));
-  do { let o = list.find(seen); if (!o) { if (took > 90 || t0 - rested < Math.max(160, took * 14) || document.querySelector('.battle, .modal')) { if (took > 90) { setTimeout(work, 250); return; } break; } rested = performance.now(); o = list[0]; } if (!o) break; began ||= t0; list.splice(list.indexOf(o), 1); orders.delete(o.key);
-    const q = h('canvas'); q.width = o.w; q.height = o.ht; drawFine(q.getContext('2d')!, o.card, o.w, o.ht); drawn.set(o.key, q); for (const c of o.for) { c.getContext('2d')!.drawImage(q, 0, 0); c.classList.remove('soon'); }
-  } while (performance.now() - t0 < 7);
-  if (orders.size) requestAnimationFrame(work); else working = false;
+const ART = Object.fromEntries(Object.entries(import.meta.glob('../assets/cards/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>).map(([k, v]) => [k.slice(k.lastIndexOf('/') + 1, -5), v])) as Record<CardId, string>;
+export const artUrl = (card: CardId): string => ART[card];
+const loaded = new Set<CardId>();
+/** The painting of a card. It only loads once it comes near the screen, and shows at once when it has been seen before. */
+export function cardPicture(card: CardId): HTMLImageElement {
+  const e = h('img', 'portrait art'); e.alt = ''; e.draggable = false; e.width = 400; e.height = 506;
+  if (loaded.has(card)) e.decoding = 'sync'; else { e.loading = 'lazy'; e.decoding = 'async'; e.classList.add('soon'); e.addEventListener('load', () => { loaded.add(card); e.classList.remove('soon'); }, { once: true }); }
+  e.src = ART[card]; return e;
 }
-/** The picture itself: 174 wide, 163 high. Groups are one character several times. */
-function drawFine(g: CanvasRenderingContext2D, card: CardId, w: number, ht: number): void {
-  const d = CARDS[card], s = w, one = h('canvas'), q = one.getContext('2d')!; one.width = one.height = s; photoFine(q, card, palettes()[0], GLOW[d.rarity], 0, 0, s); g.imageSmoothingQuality = 'high';
-  const put = (x: number, y: number, k: number, dark = 0) => { const z = s * k, px = x * w - z / 2, py = y * ht - z * 0.5; if (!dark) { g.drawImage(one, px, py, z, z); return; } const c = h('canvas'), e = c.getContext('2d')!; c.width = c.height = Math.max(1, Math.round(z)); e.imageSmoothingQuality = 'high'; e.drawImage(one, 0, 0, c.width, c.height); e.globalCompositeOperation = 'source-atop'; e.fillStyle = `rgba(30,12,60,${dark})`; e.fillRect(0, 0, c.width, c.height); g.drawImage(c, px, py); };
-  if (card === 'droplets') { for (const [x, y, k, n] of [[0.2, 0.34, 0.44, 0.34], [0.8, 0.34, 0.44, 0.34], [0.5, 0.26, 0.44, 0.3], [0.17, 0.72, 0.54, 0.12], [0.83, 0.72, 0.54, 0.12]]) put(x, y, k, n); put(0.5, 0.68, 0.8); }
-  else if (d.count === 2) { put(0.28, 0.42, 0.72, 0.26); put(0.62, 0.58, 0.98); } else if (d.count > 2) { put(0.22, 0.36, 0.62, 0.28); put(0.8, 0.36, 0.62, 0.28); put(0.5, 0.62, 0.92); } else put(0.5, 0.52, 1);
-}
-/** The detailed picture of a card. Taking one costs a moment, so new ones are made one after another while the screen stays quick. */
-export function cardPicture(card: CardId): HTMLCanvasElement {
-  const c = h('canvas', 'portrait art'), d = DPR(), w = (c.width = Math.round(98 * d)), ht = (c.height = Math.round((98 * d * 163) / 174)), key = [card, w, palettes()[0].name].join(), had = drawn.get(key); if (had) { c.getContext('2d')!.drawImage(had, 0, 0); return c; }
-  c.classList.add('soon'); const o = orders.get(key); if (o) o.for.push(c); else orders.set(key, { card, w, ht, key, for: [c] }); if (!working) { working = true; requestAnimationFrame(work); } return c;
-}
+/** Gets the paintings of these cards ready before they are needed, so that nothing pops in during a battle. */
+export function preloadArt(cards: readonly CardId[]): void { for (const c of cards) if (!loaded.has(c)) { const i = new Image(); i.onload = () => { void i.decode().then(() => loaded.add(c), () => {}); }; i.src = ART[c]; } }
 /** A canvas that keeps animating while it is on the page. */
 export function liveCanvas(w: number, ht: number, draw: (g: CanvasRenderingContext2D, w: number, h: number, t: number) => void): HTMLCanvasElement {
   const c = h('canvas', 'live'), d = Math.min(2, DPR()); c.width = Math.round(w * d); c.height = Math.round(ht * d); c.style.width = w + 'px'; c.style.height = ht + 'px';
@@ -129,15 +114,22 @@ export function liveCanvas(w: number, ht: number, draw: (g: CanvasRenderingConte
   const loop = () => { if (!c.isConnected) { if (seen) return; } else { seen = true; if (c.offsetParent && !c.closest('[data-idle]')) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); draw(g, c.width, c.height, (performance.now() - t0) / 1000); } } requestAnimationFrame(loop); };
   requestAnimationFrame(loop); return c;
 }
-export interface CardOpts { /** In battle: the whole character, quiet and quick to read. */ plain?: boolean; level?: boolean; badge?: boolean; w?: number }
+export interface CardOpts { /** In battle: the quiet version, quick to read. */ plain?: boolean; level?: boolean }
 export function cardEl(card: CardId, o: CardOpts = {}): HTMLElement {
-  const def = CARDS[card], e = h('div', `card r-${def.rarity}`); e.dataset.card = card; e.style.setProperty('--cls', CLASSES[def.cls].color);
-  const face = h('div', 'face', o.plain ? portrait(card, 78, 78) : cardPicture(card)); if (o.plain) e.classList.add('plain');
-  e.append(face, h('div', 'cost', kit('drop', 'dropico'), h('b', '', String(def.cost))), h('div', 'cname', t(`card.${card}.name`)), classTag(def.cls, false));
+  const def = CARDS[card], e = h('div', `card r-${def.rarity}${o.plain ? ' plain' : ' rich'}`); e.dataset.card = card; e.style.setProperty('--cls', CLASSES[def.cls].color);
+  e.append(h('div', 'face', cardPicture(card)), h('div', 'cost', kit('drop', 'dropico'), h('b', '', String(def.cost))), h('div', `cname${t(`card.${card}.name`).length > 12 ? ' long' : ''}`, t(`card.${card}.name`)), classTag(def.cls, false));
   // Better cards carry more light: a sheen, then a glow with sparks, then a turning ring of rays.
-  const lux = { uncommon: [], common: ['sheen'], rare: ['aura', 'sheen'], epic: ['aura', 'sheen', 'spk a', 'spk b'], legendary: ['aura', 'halo', 'sheen', 'foil', 'spk a', 'spk b', 'spk c'] }[def.rarity]; e.append(...lux.map((k) => h('i', k)));
+  const lux = { uncommon: [], common: ['sheen'], rare: ['aura', 'sheen'], epic: ['aura', 'sheen', 'spk a', 'spk b'], legendary: ['aura', 'sheen', 'foil', 'spk a', 'spk b', 'spk c'] }[def.rarity]; e.append(...lux.map((k) => h('i', k)));
   if (o.level) e.append(h('div', 'lvl', String(save.levels[card])));
+  // The two numbers people compare, in the corners under the name.
+  if (!o.plain) { const s = cornerStats(card, owns(card) ? save.levels[card] : 1); e.append(...s.map(([k, v], i) => h('div', `cnum ${i ? 'r' : 'l'} s-${k}`, svg(STAT_ICON[k]), h('b', '', v)))); }
   return e;
+}
+/** Health and damage; what a spell does instead. */
+function cornerStats(card: CardId, level: number): [string, string][] {
+  const d = CARDS[card], k = 1 + RULES.levels.bonusPerLevel * (level - 1), n = (v: number) => String(Math.round(v * k));
+  if (!d.spell) return [['hp', n(d.hp)], d.damage ? ['damage', n(d.damage)] : ['duration', `${d.lifetime ?? 0}s`]];
+  return [d.spell.damage ? ['damage', n(d.spell.damage)] : d.spell.heal ? ['hp', n(d.spell.heal)] : ['duration', `${fmt(d.spell.duration ?? d.spell.delay)}s`], ['radius', fmt(d.spell.radius)]];
 }
 /** Runs once per frame until it returns false. */
 export function frames(fn: (dt: number, t: number) => boolean | void): void { let last = performance.now(); const t0 = last; const loop = (n: number) => { const dt = Math.min(0.05, (n - last) / 1000); last = n; if (fn(dt, (n - t0) / 1000) !== false) requestAnimationFrame(loop); }; requestAnimationFrame(loop); }

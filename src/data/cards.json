@@ -4,7 +4,7 @@
     "cost": 3,
     "kind": "unit",
     "count": 1,
-    "hp": 430,
+    "hp": 445,
     "damage": 53,
     "interval": 1.1,
     "speed": 1.3,
@@ -94,7 +94,7 @@
     "cost": 6,
     "kind": "unit",
     "count": 1,
-    "hp": 1993,
+    "hp": 2135,
     "damage": 90,
     "interval": 1.6,
     "speed": 0.74,
@@ -231,7 +231,7 @@
     "cost": 3,
     "kind": "unit",
     "count": 1,
-    "hp": 505,
+    "hp": 525,
     "damage": 70,
     "interval": 1.3,
     "speed": 2.08,
@@ -278,7 +278,7 @@
     "cost": 3,
     "kind": "unit",
     "count": 1,
-    "hp": 528,
+    "hp": 540,
     "damage": 54,
     "interval": 1.2,
     "speed": 1.1,
@@ -317,7 +317,7 @@
     "cost": 3,
     "kind": "unit",
     "count": 1,
-    "hp": 225,
+    "hp": 210,
     "damage": 44,
     "interval": 1,
     "speed": 2.2,
@@ -363,7 +363,7 @@
     "cost": 4,
     "kind": "building",
     "count": 1,
-    "hp": 410,
+    "hp": 430,
     "damage": 35,
     "interval": 0.85,
     "speed": 0,
@@ -442,7 +442,7 @@
     "spell": {
       "type": "bomb",
       "radius": 3,
-      "damage": 265,
+      "damage": 305,
       "delay": 1,
       "paints": true
     },
@@ -531,7 +531,7 @@
     "kind": "unit",
     "count": 1,
     "hp": 215,
-    "damage": 40,
+    "damage": 38,
     "interval": 1.2,
     "speed": 1.05,
     "range": 4.6,
@@ -574,8 +574,8 @@
     "cost": 2,
     "kind": "unit",
     "count": 1,
-    "hp": 465,
-    "damage": 255,
+    "hp": 500,
+    "damage": 270,
     "interval": 1.6,
     "speed": 1.1,
     "range": 6,
@@ -786,7 +786,7 @@
     "cost": 4,
     "kind": "unit",
     "count": 1,
-    "hp": 470,
+    "hp": 445,
     "damage": 44,
     "interval": 1.2,
     "speed": 0.95,
@@ -831,7 +831,7 @@
     "cost": 3,
     "kind": "unit",
     "count": 1,
-    "hp": 585,
+    "hp": 655,
     "damage": 60,
     "interval": 1.3,
     "speed": 1.05,
@@ -872,7 +872,7 @@
     "cost": 6,
     "kind": "unit",
     "count": 1,
-    "hp": 1425,
+    "hp": 1510,
     "damage": 90,
     "interval": 1.5,
     "speed": 0.8,
@@ -1003,7 +1003,7 @@
     "cost": 5,
     "kind": "building",
     "count": 1,
-    "hp": 894,
+    "hp": 940,
     "damage": 0,
     "interval": 1,
     "speed": 0,
@@ -1085,7 +1085,7 @@
     "cost": 2,
     "kind": "building",
     "count": 1,
-    "hp": 490,
+    "hp": 465,
     "damage": 0,
     "interval": 1,
     "speed": 0,
@@ -1131,7 +1131,7 @@
     "spell": {
       "type": "bomb",
       "radius": 2.7,
-      "damage": 800,
+      "damage": 880,
       "delay": 0.9,
       "paints": true,
       "vsBuilding": 1.35
@@ -1159,7 +1159,7 @@
     "spell": {
       "type": "bomb",
       "radius": 3.99,
-      "damage": 56,
+      "damage": 60,
       "vsBuilding": 3.4,
       "delay": 0.5,
       "pulses": 3,
@@ -1355,7 +1355,7 @@
     "flying": false,
     "cls": "melee",
     "cost": 2,
-    "hp": 195,
+    "hp": 205,
     "damage": 195,
     "interval": 0.6,
     "speed": 2.3,
@@ -1395,7 +1395,7 @@
     "flying": false,
     "cls": "tank",
     "cost": 4,
-    "hp": 785,
+    "hp": 880,
     "damage": 65,
     "interval": 1.3,
     "speed": 0.95,
@@ -1433,7 +1433,7 @@
     "cost": 3,
     "kind": "building",
     "count": 1,
-    "hp": 690,
+    "hp": 775,
     "damage": 0,
     "interval": 1,
     "speed": 0,
@@ -1477,8 +1477,8 @@
     "flying": false,
     "cls": "ranged",
     "cost": 4,
-    "hp": 300,
-    "damage": 120,
+    "hp": 345,
+    "damage": 130,
     "interval": 1.9,
     "speed": 1,
     "range": 5.2,
@@ -1525,7 +1525,7 @@
     "spell": {
       "type": "bomb",
       "radius": 3.1,
-      "damage": 26,
+      "damage": 24,
       "delay": 0.6,
       "pulses": 8,
       "pulseSec": 0.7
@@ -1549,7 +1549,7 @@
     "flying": false,
     "cls": "melee",
     "cost": 4,
-    "hp": 485,
+    "hp": 580,
     "damage": 57,
     "interval": 1.05,
     "speed": 1.35,
@@ -1629,7 +1629,7 @@
     "flying": false,
     "cls": "ranged",
     "cost": 5,
-    "hp": 375,
+    "hp": 395,
     "damage": 105,
     "interval": 1.6,
     "speed": 1,
@@ -1723,7 +1723,7 @@
     "spell": {
       "type": "bomb",
       "radius": 2.75,
-      "damage": 470,
+      "damage": 530,
       "delay": 1.25,
       "stun": 1.2,
       "paints": true
@@ -1738,6 +1738,482 @@
     "partners": [
       "whirlpool",
       "frostCan"
+    ]
+  },
+  "stickyJam": {
+    "cls": "spell",
+    "cost": 2,
+    "kind": "spell",
+    "count": 0,
+    "role": "spell",
+    "rarity": "uncommon",
+    "spell": {
+      "type": "jam",
+      "radius": 3,
+      "delay": 0.5,
+      "duration": 7,
+      "damage": 140
+    },
+    "strong": [
+      "inkMortar",
+      "fountain",
+      "signalBell"
+    ],
+    "weak": [
+      "droplets",
+      "bristle"
+    ],
+    "partners": [
+      "ramhorn",
+      "ballistaBeetle"
+    ],
+    "targets": "buildings"
+  },
+  "tinkerToad": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": false,
+    "cls": "support",
+    "cost": 3,
+    "hp": 475,
+    "damage": 70,
+    "interval": 1.3,
+    "speed": 1.05,
+    "range": 0.5,
+    "sight": 4.6,
+    "radius": 0.5,
+    "mass": 3,
+    "targets": "ground",
+    "role": "support",
+    "rarity": "uncommon",
+    "siege": {
+      "power": 0.55,
+      "radius": 1.4
+    },
+    "power": {
+      "type": "repair",
+      "radius": 4,
+      "amount": 24,
+      "share": 0.6,
+      "sec": 0.5,
+      "pulseSec": 1
+    },
+    "strong": [
+      "sinker",
+      "rustMoth"
+    ],
+    "weak": [
+      "needle",
+      "sponge"
+    ],
+    "partners": [
+      "fountain",
+      "inkMortar"
+    ]
+  },
+  "rustMoth": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": true,
+    "cls": "melee",
+    "cost": 2,
+    "hp": 190,
+    "damage": 40.5,
+    "interval": 1.2,
+    "speed": 1.7,
+    "range": 0.6,
+    "sight": 6,
+    "radius": 0.42,
+    "mass": 1.2,
+    "targets": "buildings",
+    "role": "flyer",
+    "rarity": "uncommon",
+    "siege": {
+      "power": 0.45,
+      "radius": 1.2
+    },
+    "power": {
+      "type": "rust",
+      "share": 0.45,
+      "sec": 4
+    },
+    "strong": [
+      "inkMortar",
+      "moonWell"
+    ],
+    "weak": [
+      "skyhook",
+      "needle"
+    ],
+    "partners": [
+      "trojanDuck",
+      "ramhorn"
+    ]
+  },
+  "strawMan": {
+    "cls": "building",
+    "kind": "building",
+    "count": 1,
+    "speed": 0,
+    "mass": 1000,
+    "heavy": true,
+    "flying": false,
+    "role": "building",
+    "cost": 2,
+    "hp": 495,
+    "damage": 0,
+    "interval": 1,
+    "range": 0,
+    "sight": 0,
+    "radius": 0.7,
+    "targets": "units",
+    "rarity": "uncommon",
+    "lifetime": 15,
+    "siege": {
+      "power": 0.4,
+      "radius": 1
+    },
+    "power": {
+      "type": "taunt",
+      "radius": 3.6,
+      "pulseSec": 0.8
+    },
+    "strong": [
+      "needle",
+      "wildtusk"
+    ],
+    "weak": [
+      "shade",
+      "sinker"
+    ],
+    "partners": [
+      "popper",
+      "inkMortar"
+    ]
+  },
+  "snapJar": {
+    "cls": "building",
+    "kind": "building",
+    "count": 1,
+    "speed": 0,
+    "mass": 1000,
+    "heavy": true,
+    "flying": false,
+    "role": "building",
+    "cost": 2,
+    "hp": 300,
+    "damage": 0,
+    "interval": 1,
+    "range": 0,
+    "sight": 0,
+    "radius": 0.5,
+    "targets": "ground",
+    "rarity": "uncommon",
+    "lifetime": 35,
+    "siege": {
+      "power": 0.4,
+      "radius": 1
+    },
+    "power": {
+      "type": "trap",
+      "radius": 2.2,
+      "amount": 340,
+      "sec": 1.8,
+      "pulseSec": 0.1
+    },
+    "strong": [
+      "bristle",
+      "grumblers"
+    ],
+    "weak": [
+      "paperPlane",
+      "bigBucket"
+    ],
+    "partners": [
+      "needle",
+      "strawMan"
+    ]
+  },
+  "boomerangLynx": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": false,
+    "cls": "ranged",
+    "cost": 3,
+    "hp": 270,
+    "damage": 45,
+    "interval": 1.7,
+    "speed": 1.15,
+    "range": 4.6,
+    "sight": 6.8,
+    "radius": 0.42,
+    "mass": 2,
+    "targets": "all",
+    "role": "area",
+    "rarity": "uncommon",
+    "siege": {
+      "power": 0.6,
+      "radius": 1.4
+    },
+    "projectile": {
+      "kind": "boomerang",
+      "speed": 9
+    },
+    "power": {
+      "type": "pierce",
+      "radius": 5.6,
+      "share": 0.5
+    },
+    "strong": [
+      "droplets",
+      "quills"
+    ],
+    "weak": [
+      "shade",
+      "roller"
+    ],
+    "partners": [
+      "strawMan",
+      "bellowsBear"
+    ]
+  },
+  "trojanDuck": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": true,
+    "flying": false,
+    "cls": "tank",
+    "cost": 4,
+    "hp": 400,
+    "damage": 70,
+    "interval": 1.5,
+    "speed": 1.1,
+    "range": 0.5,
+    "sight": 6,
+    "radius": 0.8,
+    "mass": 10,
+    "targets": "buildings",
+    "role": "tank",
+    "rarity": "common",
+    "siege": {
+      "power": 0.6,
+      "radius": 1.6
+    },
+    "power": {
+      "type": "carry",
+      "card": "grumblers",
+      "every": 2
+    },
+    "strong": [
+      "fountain",
+      "chillTotem"
+    ],
+    "weak": [
+      "needle",
+      "thornwall"
+    ],
+    "partners": [
+      "rustMoth",
+      "stickyJam"
+    ]
+  },
+  "ballistaBeetle": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": false,
+    "cls": "ranged",
+    "cost": 4,
+    "hp": 400,
+    "damage": 125,
+    "interval": 2.4,
+    "speed": 0.8,
+    "range": 7,
+    "sight": 9,
+    "radius": 0.6,
+    "mass": 6,
+    "targets": "buildings",
+    "role": "sniper",
+    "rarity": "common",
+    "siege": {
+      "power": 0.7,
+      "radius": 1.5
+    },
+    "projectile": {
+      "kind": "bolt",
+      "speed": 15,
+      "lob": true
+    },
+    "power": {
+      "type": "zeroIn",
+      "amount": 0.2,
+      "every": 3
+    },
+    "strong": [
+      "inkMortar",
+      "thornwall"
+    ],
+    "weak": [
+      "droplets",
+      "shade"
+    ],
+    "partners": [
+      "shieldBadger",
+      "bristle"
+    ]
+  },
+  "stoneCoat": {
+    "cls": "spell",
+    "cost": 2,
+    "kind": "spell",
+    "count": 0,
+    "role": "spell",
+    "rarity": "common",
+    "spell": {
+      "type": "fortify",
+      "radius": 3,
+      "delay": 0.4,
+      "duration": 5.5,
+      "shield": 0.6,
+      "heal": 60
+    },
+    "strong": [
+      "sinker",
+      "ramhorn"
+    ],
+    "weak": [
+      "stickyJam",
+      "bristle"
+    ],
+    "partners": [
+      "fountain",
+      "inkMortar"
+    ],
+    "targets": "buildings"
+  },
+  "signalBell": {
+    "cls": "building",
+    "kind": "building",
+    "count": 1,
+    "speed": 0,
+    "mass": 1000,
+    "heavy": true,
+    "flying": false,
+    "role": "building",
+    "cost": 3,
+    "hp": 530,
+    "damage": 0,
+    "interval": 1,
+    "range": 0,
+    "sight": 0,
+    "radius": 0.8,
+    "targets": "units",
+    "rarity": "common",
+    "lifetime": 28,
+    "siege": {
+      "power": 0.5,
+      "radius": 1
+    },
+    "power": {
+      "type": "bell",
+      "radius": 6,
+      "haste": 0.29,
+      "pulseSec": 1.2
+    },
+    "strong": [
+      "droplets",
+      "bristle"
+    ],
+    "weak": [
+      "ramhorn",
+      "stickyJam"
+    ],
+    "partners": [
+      "fountain",
+      "inkMortar"
+    ]
+  },
+  "bellowsBear": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": false,
+    "cls": "melee",
+    "cost": 4,
+    "hp": 755,
+    "damage": 70,
+    "interval": 1.7,
+    "speed": 1.05,
+    "range": 1.3,
+    "sight": 5,
+    "radius": 0.6,
+    "mass": 6,
+    "targets": "ground",
+    "role": "fighter",
+    "rarity": "common",
+    "siege": {
+      "power": 0.9,
+      "radius": 1.6
+    },
+    "power": {
+      "type": "gust",
+      "radius": 2.6,
+      "pull": 1.7
+    },
+    "strong": [
+      "droplets",
+      "grumblers"
+    ],
+    "weak": [
+      "bigBucket",
+      "paperPlane"
+    ],
+    "partners": [
+      "popper",
+      "needle"
+    ]
+  },
+  "shieldBadger": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": false,
+    "cls": "tank",
+    "cost": 3,
+    "hp": 705,
+    "damage": 60,
+    "interval": 1.4,
+    "speed": 1.05,
+    "range": 0.5,
+    "sight": 5,
+    "radius": 0.6,
+    "mass": 7,
+    "targets": "ground",
+    "role": "tank",
+    "rarity": "common",
+    "siege": {
+      "power": 0.7,
+      "radius": 1.4
+    },
+    "power": {
+      "type": "guard",
+      "radius": 3,
+      "share": 0.45
+    },
+    "strong": [
+      "popper",
+      "shade"
+    ],
+    "weak": [
+      "needle",
+      "slagheart"
+    ],
+    "partners": [
+      "needle",
+      "ballistaBeetle"
     ]
   },
   "tower": {

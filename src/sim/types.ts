@@ -34,6 +34,8 @@ export interface Unit {
   run: number; kills: number;
   /** Varnish: takes less damage until this time. */
   shieldUntil: number;
+  /** Stone Coat on a building / rust from a moth, until this time. */ coatUntil: number; rustUntil: number;
+  /** Seconds a repaired building stands longer, and shots in a row at the same building. */ extraLife: number; streak: number; streakId: number;
   /** Stunned: does nothing until this time. */
   stunUntil: number;
   /** Hurried on by a Thumper or War Paint, and by how much. */
@@ -65,6 +67,7 @@ export interface Projectile {
   id: number; side: Side; card: CardId; def: ProjectileDef; damage: number;
   sx: number; sy: number; tx: number; ty: number; x: number; y: number;
   t: number; total: number; target: Unit | null; /** Aimed at enemy ground instead of a character. */ tile: number; from: number; tag: DamageTag;
+  /** Boomerang: who it already hit on this way, and whether it is flying home. */ struck?: number[]; back?: boolean;
 }
 
 export interface PendingSpell { id: number; side: Side; card: CardId; x: number; y: number; t: number; total: number; /** How often it already worked. */ n: number }
@@ -116,6 +119,10 @@ export type SimEvent =
   | { type: 'aura'; unit: Unit; r: number; n: number }
   /** Burst that hurts, as when Old Gravel falls or Digger surfaces. */
   | { type: 'blast'; side: Side; x: number; y: number; r: number }
+  /** Characters thrown back by a gust. */
+  | { type: 'gust'; unit: Unit; dx: number; dy: number; r: number; hit: Unit[] }
+  /** A Snap Jar went off. */
+  | { type: 'snap'; unit: Unit; r: number }
   | { type: 'splat'; side: Side; x: number; y: number; r: number }
   | { type: 'phase'; phase: Phase }
   | { type: 'end'; result: MatchResult };

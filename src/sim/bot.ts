@@ -1,7 +1,7 @@
 import { BOTS, CARDS, CLASSES, RULES, type BotDef, type CardDef, type CardId, type Difficulty, type UnitClass } from '../data';
 import { COLS, DT, ROWS, type Match } from './match';
 import { Rng } from './rng';
-import { canTarget, isBack } from './targeting';
+import { canTarget, hidden, isBack } from './targeting';
 import type { Side, Unit } from './types';
 
 /** The class triangle: Tank holds Melee, Melee tears into Ranged, Ranged wears down Tank. */
@@ -41,7 +41,7 @@ export class Bot {
 
   private think(): void {
     const m = this.match, me = m.players[this.side];
-    const seen = m.units.filter((u) => u.side !== this.side && !u.def.tower && u.age >= this.def.reactionSec);
+    const seen = m.units.filter((u) => u.side !== this.side && !u.def.tower && !hidden(u) && u.age >= this.def.reactionSec);
     const mine = m.units.filter((u) => u.side === this.side && !u.def.tower);
 
     const options: Option[] = [];
@@ -206,10 +206,16 @@ export class Bot {
       for (const e of seen) if (e.def.heavy && Math.abs(e.x - x) < 1.8 && (e.y - y) * fwd > 0) s -= 1.4 * this.def.useCounters;
     } else if (def.kind === 'building') {
       const home = Math.abs(y - (fwd < 0 ? ROWS : 0));
-      s += def.power?.type === 'summon' ? 0.8 : def.power?.type === 'heal' ? Math.min(1.6, friend * 0.5) - 0.6 : foe > 1 ? 0.7 : -0.6;
+      const p = def.power?.type; let near = 0; for (const e of seen) { const d = dist(e.x, e.y, x, y); if (d < 8 && !(p === 'trap' && (e.def.flying || (e.y - y) * fwd < 0))) near += unitValue(e) * (1 - d / 10); }
+      // The bell is worth as much as the buildings that hear it; decoys and traps need somebody to fool.
+      const heard = p === 'bell' ? m.units.filter((b) => b.side === this.side && b.def.kind === 'building' && !hidden(b) && dist(b.x, b.y, x, y) <= def.power!.radius! + b.def.radius).reduce((a, b) => a + (b.def.power?.type === 'bell' ? -2 : b.def.damage || b.def.power ? 0.9 : 0), 0) : 0;
+      s += p === 'bell' ? heard - 1.1 + Math.min(1, near * 0.3) : p === 'taunt' || p === 'trap' ? (near > 1 ? 0.9 : -0.5) : p === 'summon' ? 0.8 : p === 'heal' ? Math.min(1.6, friend * 0.5) - 0.6 : foe > 1 ? 0.7 : -0.6;
       if (home < 4) s -= 0.8;
     } else if (def.targets === 'air') {
       s += seen.some((e) => e.def.flying) ? 1 : -0.7;
+    } else if (def.power?.type === 'repair') {
+      let need = 0; for (const b of m.units) if (b.side === this.side && b.def.kind === 'building' && !hidden(b) && dist(b.x, b.y, x, y) < 5.5) need += (b.def.tower ? 1.6 : 0.8) * (0.25 + 1.5 * (1 - b.hp / b.maxHp));
+      s += Math.min(2, need) - 0.6;
     } else if (def.role === 'support') {
       s += Math.min(1.8, friend * 0.45) - 0.7;
     } else if (def.role === 'tank') {
@@ -273,6 +279,13 @@ export class Bot {
         for (const b of mine) if (dist(a.x, a.y, b.x, b.y) <= R && (b.combat || seen.some((o) => o.target === b))) v += unitValue(b) * spell.shield! * 1.1;
         consider(a.x, a.y, v * this.def.useCombos - cost);
       }
+    } else if (spell.type === 'jam') {
+      // Worth it right before friends reach the building, or while it is hurting them.
+      const foes = m.units.filter((u) => u.side !== this.side && u.def.kind === 'building' && !hidden(u) && m.time >= u.stunUntil);
+      for (const e of foes) { let v = 0; for (const b of foes) if (dist(e.x, e.y, b.x, b.y) - b.def.radius <= R) { let hurt = 0; for (const a of mine) if (a.def.kind === 'unit' && dist(a.x, a.y, b.x, b.y) < Math.max(4.5, b.def.range + 0.5)) hurt += unitValue(a); v += Math.min(b.def.tower ? 3.4 : 2.6, hurt * (b.def.damage || b.def.power ? 0.5 : 0.1)); } consider(e.x, e.y, v * this.def.useCombos - cost * 0.8); }
+    } else if (spell.type === 'fortify') {
+      const own = m.units.filter((u) => u.side === this.side && u.def.kind === 'building' && !hidden(u) && m.time >= u.coatUntil);
+      for (const e of own) { let v = 0; for (const b of own) if (dist(e.x, e.y, b.x, b.y) - b.def.radius <= R) { let threat = 0; for (const a of seen) if (a.target === b || (canTarget(a.def, b.def) && a.def.damage && dist(a.x, a.y, b.x, b.y) < 3.5)) threat += unitValue(a); v += Math.min(b.def.tower ? 3.6 : 2.4, threat * 0.6) + (threat ? Math.min(1, (b.maxHp - b.hp) / b.maxHp) * 0.5 : 0); } consider(e.x, e.y, v * this.def.useCombos - cost * 0.8); }
     } else if (spell.type === 'rally') {
       for (const a of mine) { let v = 0; for (const b of mine) if (b.def.kind === 'unit' && dist(a.x, a.y, b.x, b.y) <= R) v += unitValue(b) * (b.combat || b.siegeTile >= 0 ? 0.62 : 0.3); consider(a.x, a.y, v * this.def.useCombos - cost); }
     } else {

@@ -1,8 +1,7 @@
 import { CARD_IDS, CARDS, RULES, type CardId, type Difficulty } from '../data';
 import { net } from '../net/client';
-import { photoStand } from '../render3/portrait';
 import { t } from '../text';
-import { button, cardPicture, feedback, h, ICON, kit, modal, palettes, svg } from './dom';
+import { button, cardPicture, feedback, h, ICON, kit, modal, svg } from './dom';
 import { chestPicture } from './chestArt';
 import { canInstall, install } from './install';
 import { friendBattle, searchGlobal } from './online';
@@ -11,13 +10,6 @@ import { persist, save } from './save';
 
 export interface HomeActions { refresh(): void; play(): void; how(): void; settings(): void; /** Opens the shop right at one of its things. */ shelf(cls: string): void; go(tab: 'shop' | 'cards' | 'friends' | 'profile'): void }
 const units = (): CardId[] => save.deck.filter((c) => CARDS[c].kind !== 'spell');
-
-/** The hill with the two fighters, always moving. Drawn at up to 30 pictures a second, and only while it can be seen. */
-function stand(): HTMLElement {
-  const c = h('canvas', 'stand'), g = c.getContext('2d')!, l = units(), you = l[0] ?? 'bristle', foe: CardId = l.includes('needle') && you !== 'needle' ? 'needle' : l[1] ?? 'needle', t0 = performance.now(); c.setAttribute('aria-hidden', 'true');
-  let seen = false, last = -99, size = ''; const draw = (now: number) => { const w = c.clientWidth, ht = c.clientHeight; if (w < 2 || ht < 2) return; const d = Math.min(2, devicePixelRatio || 1, 960 / Math.max(w, ht)); if (size !== `${w}x${ht}`) { size = `${w}x${ht}`; c.width = Math.round(w * d); c.height = Math.round(ht * d); } last = now; const [a, b] = palettes(); photoStand(g, you, foe, a, b, save.reducedMotion ? 1.4 : (now - t0) / 1000); };
-  const loop = (now: number) => { if (!c.isConnected) { if (seen) return; } else { seen = true; if (now - last > 31 && !c.closest('[data-idle]') && (last < 0 || !save.reducedMotion)) draw(now); } requestAnimationFrame(loop); }; requestAnimationFrame(loop); return c;
-}
 
 /** What the big button starts. Opens above the small button next to it, and only when asked for. */
 function chooseMode(a: HomeActions, by: HTMLElement): void {
@@ -45,7 +37,7 @@ export function battleTab(a: HomeActions): HTMLElement {
   return h('div', 'page home',
     h('div', 'hhead', button('hcard', () => a.go('profile'), h('span', `medal r-${CARDS[lead].rarity}`, cardPicture(lead)), h('span', 'hname', h('b', '', net.me?.name ?? t('hud.you')), h('span', 'hbar', got, h('em', '', t('home.collection', { n: owned, m: all }))))),
       h('div', 'tiles', tile('', svg(ICON.friends), t('home.addFriend'), () => a.go('friends')), save.learned ? null : tile('howto', kit('i-play'), t('battle.how'), a.how), tile('gear', kit('i-gear'), t('settings.title'), a.settings))),
-    h('div', 'hmid', stand(),
+    h('div', 'hmid',
       h('div', 'hsides', prize ? side('hchest', chestPicture(prize.tier, 62).el, t('home.chest'), () => a.shelf('wintrack'), save.prizes.length) : null, side(`hchest${dailyReady() ? ' free' : ''}`, chestPicture(DAILY.look, 62).el, t(dailyReady() ? 'home.free' : 'home.daily'), () => a.shelf('freebie'), dailyReady() ? 1 : 0), canInstall() ? side('getapp', kit('i-bucket'), t('home.install'), () => void install()) : null)),
     h('div', 'hrow', deck,
       h('div', `bigplay${can ? '' : ' off'}`, h('i', 'bglow'), button(`btn play${can ? '' : ' off'}`, start, h('i', 'bshine'), h('span', 'btxt', h('b', '', t('modes.battle')), h('small', '', !full ? t('modes.needDeck') : bot ? t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }) : t('home.random'))))),

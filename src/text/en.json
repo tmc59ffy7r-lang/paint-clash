@@ -141,10 +141,8 @@
     "levelUp": "Level {n}!",
     "great": "Great!",
     "locked": "Not found",
-    "lockedHint": "Hidden in chests and daily offers",
     "found": "{n} of {of} found",
     "newTag": "NEW",
-    "discover": "Still to find",
     "lockedBtn": "Found in chests",
     "pageFilm": "In battle",
     "pageStats": "Strength",
@@ -159,7 +157,8 @@
     "levelNeeds": "Upgrade the card to unlock level {n}",
     "levelFirst": "Unlock level {n} first",
     "needCopies": "{n} more copies needed. Find them in chests",
-    "lockedIn": "In chests"
+    "lockedIn": "In chests",
+    "allInDeck": "All of these are in your deck"
   },
   "stats": {
     "cost": "Cost",
@@ -670,6 +669,78 @@
       "desc": "Make a wish. Quickly.",
       "power": "Heavy damage, a {stun} second stun for everybody hit, and the ground is yours.",
       "tip": "It needs a moment to fall. Aim where they will be."
+    },
+    "stickyJam": {
+      "name": "Sticky Jam",
+      "desc": "Grandmother made it. Cannons hate it.",
+      "power": "Glues up every enemy building and tower in the circle: no shots, no paint, no powers for {duration} seconds.",
+      "tip": "Throw it on a tower just before your group gets there."
+    },
+    "tinkerToad": {
+      "name": "Tinker Toad",
+      "desc": "If it stands, it can be fixed. If it fell, it can be fixed harder.",
+      "power": "Every second your buildings within {radius} tiles get {amount} health back and stand longer. Repairs towers too, a little slower.",
+      "tip": "Send it to a damaged tower as soon as the attackers are gone."
+    },
+    "rustMoth": {
+      "name": "Rust Moth",
+      "desc": "Eats iron. Leaves crumbs.",
+      "power": "Flies straight to buildings and towers. Whatever it touches rusts and works {share}% slower for {sec} seconds.",
+      "tip": "Send it ahead of the group, so the tower shoots less at everybody."
+    },
+    "strawMan": {
+      "name": "Straw Man",
+      "desc": "Says nothing. Annoys everyone.",
+      "power": "Every enemy within {radius} tiles drops what it is doing and goes for the Straw Man.",
+      "tip": "Put it where your shooters reach, and let them come."
+    },
+    "snapJar": {
+      "name": "Snap Jar",
+      "desc": "There is a coin on top. Surely that is fine.",
+      "power": "Hidden from your opponent. Snaps shut under the first ground enemy: {amount} damage around it and {sec} seconds without moving.",
+      "tip": "Hide it on the way to your tower. Nobody sees it, not even bots."
+    },
+    "boomerangLynx": {
+      "name": "Boomerang Lynx",
+      "desc": "Never loses a thing she throws.",
+      "power": "Her boomerang hits everybody in a line, on the ground and in the air, and hits them again on the way back for {share}%.",
+      "tip": "Stand her in line with a crowd, not beside it."
+    },
+    "trojanDuck": {
+      "name": "Trojan Duck",
+      "desc": "A present. Do not look inside.",
+      "power": "Rolls past everybody to buildings and towers. When it breaks, {every} Grumblers jump out.",
+      "tip": "If they stop it early, the passengers still arrive."
+    },
+    "ballistaBeetle": {
+      "name": "Ballista Beetle",
+      "desc": "Has all the time in the world, and very long bolts.",
+      "power": "Only shoots at buildings and towers, from very far away. Every shot in a row at the same one hits {amount}% harder.",
+      "tip": "Keep somebody in front of it. It never looks at the enemies next to it."
+    },
+    "stoneCoat": {
+      "name": "Stone Coat",
+      "desc": "One bucket, two minutes, no more worries.",
+      "power": "Your buildings and towers in the circle take {shield}% less damage for {duration} seconds and get {heal} health back.",
+      "tip": "Wait until the attackers have started, then cast it."
+    },
+    "signalBell": {
+      "name": "Signal Bell",
+      "desc": "When it rings, the whole street wakes up.",
+      "power": "Your buildings and towers within {radius} tiles shoot and work {haste}% faster for as long as it stands.",
+      "tip": "Build it between your towers so that both can hear it."
+    },
+    "bellowsBear": {
+      "name": "Bellows Bear",
+      "desc": "Big lungs. Bigger bellows.",
+      "power": "Every blow hits everybody in front of it and throws them back {pull} tiles. Heavy characters only stagger.",
+      "tip": "Use it to clear the way in front of your shooters."
+    },
+    "shieldBadger": {
+      "name": "Shield Badger",
+      "desc": "Behind me. No, further behind me.",
+      "power": "Takes {share}% of all damage dealt to friends within {radius} tiles on its own shield.",
+      "tip": "Put it next to your most expensive character."
     }
   },
   "classes": {
@@ -874,7 +945,55 @@
     "shellback>roller": "Rolls into the shell and stops there.",
     "grumblers>wispKeeper": "Two clubs and nobody to hide behind.",
     "fizz>grumblers": "Both friends, one bang.",
-    "popper>shellback": "Balloon after balloon, all from out of its reach."
+    "popper>shellback": "Balloon after balloon, all from out of its reach.",
+    "stickyJam>inkMortar": "Nothing comes out of a glued barrel.",
+    "stickyJam>fountain": "The spray stops, and with it the defense.",
+    "stickyJam>signalBell": "A bell full of jam does not ring.",
+    "droplets>stickyJam": "Jam only works on buildings.",
+    "bristle>stickyJam": "He is not a building. He walks on.",
+    "tinkerToad>sinker": "What the weight breaks, the toad mends.",
+    "tinkerToad>rustMoth": "Repairs faster than the moth can nibble.",
+    "needle>tinkerToad": "Long range, thin apron.",
+    "sponge>tinkerToad": "A wrench does little to a soft Tank.",
+    "rustMoth>inkMortar": "The shells only fly at the ground.",
+    "skyhook>rustMoth": "Flyers are all it ever looks at.",
+    "needle>rustMoth": "One shot and it is over.",
+    "strawMan>needle": "One slow shot after another into straw.",
+    "strawMan>wildtusk": "All that rage, spent on a scarecrow.",
+    "shade>strawMan": "Never attacks buildings, so it is not fooled.",
+    "sinker>strawMan": "Straw does not stop a falling weight.",
+    "snapJar>bristle": "Walks right into it, brush first.",
+    "snapJar>grumblers": "Catches both of them at once.",
+    "paperPlane>snapJar": "You cannot step on it from up there.",
+    "bigBucket>snapJar": "It pinches. He keeps walking.",
+    "boomerangLynx>droplets": "All of them stand in one line sooner or later.",
+    "boomerangLynx>quills": "Three small ones, one throw.",
+    "shade>boomerangLynx": "Lands beside her before the boomerang is back.",
+    "roller>boomerangLynx": "Rolls straight through her line.",
+    "trojanDuck>fountain": "Rolls up, knocks it down, and still has guests inside.",
+    "trojanDuck>chillTotem": "Slow or not, the totem never hits back.",
+    "needle>trojanDuck": "Heavy shots split the wood before it arrives.",
+    "thornwall>trojanDuck": "Every knock comes back as splinters.",
+    "ballistaBeetle>inkMortar": "Hits a mortar that has nothing to aim at but slow shells.",
+    "ballistaBeetle>thornwall": "Thorns do not reach that far.",
+    "droplets>ballistaBeetle": "It never looks at whoever is biting it.",
+    "shade>ballistaBeetle": "Alone at the back, exactly how Shade likes it.",
+    "stoneCoat>sinker": "The weight lands on stone instead.",
+    "stoneCoat>ramhorn": "Even that skull meets its match.",
+    "stickyJam>stoneCoat": "Jam does little damage, so the coat has nothing to stop.",
+    "bristle>stoneCoat": "Fights characters, and the coat only helps buildings.",
+    "signalBell>droplets": "The Fountain wakes up and sprays twice as fast.",
+    "signalBell>bristle": "Faster shots stop him on the way.",
+    "ramhorn>signalBell": "One ram and it is quiet again.",
+    "bellowsBear>droplets": "One gust and the whole gang is gone.",
+    "bellowsBear>grumblers": "They never get close at the same time.",
+    "bigBucket>bellowsBear": "Too heavy to blow away.",
+    "paperPlane>bellowsBear": "The wind goes underneath.",
+    "shieldBadger>popper": "Balloons hurt less when they are shared.",
+    "shieldBadger>shade": "The friend it jumps on is not alone.",
+    "needle>shieldBadger": "A Tank is a Tank, and Needle melts Tanks.",
+    "slagheart>shieldBadger": "It burns the friend and the badger at once.",
+    "rustMoth>moonWell": "The well heals others, never itself."
   },
   "demo": {
     "title": "See it in action",
@@ -935,7 +1054,19 @@
       "puffwhale": "Flies to buildings",
       "stormcaller": "Sparks jump on",
       "queenBlot": "The royal guard keeps coming",
-      "fallingStar": "One star, everything under it"
+      "fallingStar": "One star, everything under it",
+      "stickyJam": "Buildings and towers stop working",
+      "tinkerToad": "Repairs your buildings and towers",
+      "rustMoth": "Its victim rusts and shoots slower",
+      "strawMan": "Everybody nearby attacks it",
+      "snapJar": "Snaps shut under the first visitor",
+      "boomerangLynx": "Hits a whole line, out and back",
+      "trojanDuck": "Two Grumblers jump out",
+      "ballistaBeetle": "Every shot hits harder than the last",
+      "stoneCoat": "Buildings take much less damage",
+      "signalBell": "Buildings nearby work faster",
+      "bellowsBear": "Blows everybody back",
+      "shieldBadger": "Takes part of every hit on its friends"
     },
     "weakTo": "Weak against {name}",
     "strongTo": "Strong against {name}"
@@ -1163,10 +1294,12 @@
       "units": "Only attacks characters. Ignores buildings and towers.",
       "buildings": "Walks past characters and only attacks buildings and towers.",
       "spell": "Works on everyone it can hit inside the circle.",
-      "friends": "Works on your own characters inside the circle."
+      "friends": "Works on your own characters inside the circle.",
+      "homes": "Works on your own buildings and towers inside the circle."
     },
     "keep": "Stays on one target until it falls or gets away.",
-    "none": "Does not attack"
+    "none": "Does not attack",
+    "homes": "Your buildings"
   },
   "google": {
     "button": "Continue with Google",

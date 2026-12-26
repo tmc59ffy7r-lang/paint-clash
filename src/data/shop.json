@@ -148,7 +148,7 @@
       "legendary": 0.03
     }
   },
-  "newCardFirst": 0.75,
+  "newCardFirst": 0.85,
   "dailyChest": {
     "look": "rare",
     "picks": 3,

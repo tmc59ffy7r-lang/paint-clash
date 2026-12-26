@@ -38,6 +38,13 @@ function special(card: CardId, e: SimEvent): boolean {
     case 'chillTotem': return e.type === 'attack' && e.unit.side === 1;
     case 'cinders': case 'shade': return e.type === 'strike' && e.unit.side === 0 && e.unit.card === card;
     case 'frostling': case 'skyhook': case 'inkwyrm': case 'inkMortar': return e.type === 'land' && e.shot.side === 0 && e.shot.card === card;
+    case 'tinkerToad': case 'strawMan': case 'signalBell': return e.type === 'aura' && e.unit.side === 0 && e.unit.card === card;
+    case 'rustMoth': return e.type === 'strike' && e.unit.side === 0 && e.unit.card === card;
+    case 'snapJar': return e.type === 'snap';
+    case 'bellowsBear': return e.type === 'gust';
+    case 'boomerangLynx': case 'ballistaBeetle': return e.type === 'land' && e.shot.side === 0 && e.shot.card === card;
+    case 'trojanDuck': return e.type === 'aura' && e.unit.card === card;
+    case 'shieldBadger': return e.type === 'damage' && e.unit.side === 0 && e.unit.card === card;
     default: return e.type === 'spellLand' && e.spell.card === card;
   }
 }

@@ -82,7 +82,7 @@ function frame(g: G, r: Rarity): void {
   const rnd = dice(33 + RARITIES.indexOf(r)), out = outline(r), hole = pane(r), ring = new Path2D(out); ring.addPath(hole);
   if (r === 'epic') { spike(g, 22, 12, -0.62, 32, 9); spike(g, 40, 8, -0.25, 24, 8); spike(g, 178, 12, 0.62, 32, 9); spike(g, 160, 8, 0.25, 24, 8); spike(g, 9, 214, -1.15, 24, 8); spike(g, 191, 214, 1.15, 24, 8); spike(g, 9, 232, -1.75, 20, 7); spike(g, 191, 232, 1.75, 20, 7); }
   if (r === 'legendary') for (const s of [-1, 1]) { for (const [y, a, l] of [[206, 2.0, 25], [190, 1.72, 24], [174, 1.45, 21]]) feather(g, s < 0 ? 7 : W - 7, y, s * a, l, 7.5); for (const [y, a, l] of [[62, 1.25, 17], [48, 0.98, 23], [34, 0.72, 27]]) feather(g, s < 0 ? 9 : W - 9, y, s * a, l, 7.5); }
-  g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = INK; g.stroke(out);
+  g.lineJoin = 'round'; g.lineWidth = 5.5; g.strokeStyle = INK; g.stroke(out);
   g.save(); g.clip(ring, 'evenodd'); g.fillStyle = r === 'uncommon' ? '#9a9fad' : slant(g, 0, 0, W, H, METAL[r]); g.fillRect(-9, -9, W + 18, H + 24);
   if (r === 'uncommon') { // planks along every side, with grain
     for (const [x, y, w, h] of [[0, 0, W, 13], [0, H - 13, W, 13], [0, 13, 13, H - 26], [W - 13, 13, 13, H - 26]]) { g.fillStyle = slant(g, x, y, x + (w > h ? 0 : w), y + (w > h ? h : 0), WOOD); g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(40,44,60,.3)'; g.lineWidth = 0.9; for (let i = 0; i < 4; i++) { const o = (i + 0.6 + rnd() * 0.3) * 2.9; g.beginPath(); if (w > h) { g.moveTo(x, y + o); g.bezierCurveTo(x + w * 0.3, y + o - 2, x + w * 0.6, y + o + 2, x + w, y + o); } else { g.moveTo(x + o, y); g.bezierCurveTo(x + o - 2, y + h * 0.3, x + o + 2, y + h * 0.6, x + o, y + h); } g.stroke(); } g.strokeStyle = 'rgba(30,32,46,.6)'; g.lineWidth = 1.3; g.strokeRect(x, y, w, h); }
@@ -115,14 +115,25 @@ function fittings(g: G, r: Rarity): void {
   }
 }
 /** The band that carries the name, and the seat of the class badge under it. */
-function plate(g: G, r: Rarity): void {
-  const y = 172, h = 37, over = r === 'legendary' ? 9 : r === 'uncommon' ? 3 : 5, x0 = -over, x1 = W + over;
+function plate(g: G, r: Rarity, y = 172, h = 37, seat = 23): void {
+  const over = r === 'legendary' ? 9 : r === 'uncommon' ? 3 : 5, x0 = -over, x1 = W + over;
   const p = r === 'uncommon' ? new Path2D(`M${x0} ${y + 4}Q100 ${y - 7} ${x1} ${y + 4}V${y + h + 2}Q100 ${y + h - 9} ${x0} ${y + h + 2}Z`) : r === 'common' ? poly([[x0, y + 6], [x0 + 12, y], [x1 - 12, y], [x1, y + 6], [x1, y + h - 6], [x1 - 12, y + h], [x0 + 12, y + h], [x0, y + h - 6]]) : r === 'rare' ? poly([[x0 - 5, y - 1], [x0 + 10, y - 1], [x0 + 16, y - 6], [x1 - 16, y - 6], [x1 - 10, y - 1], [x1 + 5, y - 1], [x1 - 2, y + h / 2], [x1 + 5, y + h + 1], [x1 - 10, y + h + 1], [x1 - 16, y + h + 4], [x0 + 16, y + h + 4], [x0 + 10, y + h + 1], [x0 - 5, y + h + 1], [x0 + 2, y + h / 2]]) : r === 'epic' ? poly([[x0 - 4, y + h / 2], [x0 + 9, y], [100, y - 5], [x1 - 9, y], [x1 + 4, y + h / 2], [x1 - 9, y + h], [100, y + h + 4], [x0 + 9, y + h]]) : new Path2D(`M${x0 - 5} ${y - 3}L${x0 + 13} ${y + 1}Q100 ${y - 9} ${x1 - 13} ${y + 1}L${x1 + 5} ${y - 3}L${x1 - 3} ${y + h / 2}L${x1 + 5} ${y + h + 5}L${x1 - 13} ${y + h}Q100 ${y + h + 9} ${x0 + 13} ${y + h}L${x0 - 5} ${y + h + 5}L${x0 + 3} ${y + h / 2}Z`);
-  g.fillStyle = 'rgba(20,5,35,.35)'; g.save(); g.translate(0, 5); g.fill(p); g.restore(); g.lineJoin = 'round'; g.lineWidth = 6.5; g.strokeStyle = INK; g.stroke(p);
+  g.fillStyle = 'rgba(20,5,35,.35)'; g.save(); g.translate(0, 5); g.fill(p); g.restore(); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = INK; g.stroke(p);
   g.fillStyle = down(g, y - 4, y + h + 4, { uncommon: [[0, '#a5abba'], [0.5, '#747b8c'], [1, '#4b5162']], rare: [[0, '#ffb765'], [0.48, '#e06c15'], [0.52, '#c9570b'], [1, '#8a3504']], common: [[0, '#8fcaff'], [0.48, '#2f78cc'], [0.52, '#2263b2'], [1, '#174789']], epic: [[0, '#d99aff'], [0.48, '#8a35dc'], [0.52, '#7424c6'], [1, '#451088']], legendary: [[0, '#4a3390'], [0.48, '#21134f'], [0.52, '#150a38'], [1, '#080318']] }[r] as Stops); g.fill(p);
   g.save(); g.clip(p); g.lineWidth = r === 'legendary' ? 8 : 4; g.strokeStyle = r === 'legendary' ? slant(g, 0, y - 6, W, y + h + 6, REGAL) : r === 'uncommon' ? 'rgba(255,255,255,.4)' : 'rgba(255,255,255,.45)'; g.stroke(p); g.restore();
   // Seat of the badge.
-  const by = 226, k = METAL[r]; g.fillStyle = INK; g.beginPath(); g.arc(100, by, 25.5, 0, TAU); g.fill(); g.fillStyle = r === 'uncommon' ? down(g, by - 22, by + 22, [[0, '#e0dbe6'], [1, '#77718a']]) : slant(g, 80, by - 20, 120, by + 20, k); g.beginPath(); g.arc(100, by, 23, 0, TAU); g.fill();
+  const by = 226 + (23 - seat) * 0.35, k = METAL[r]; g.fillStyle = INK; g.beginPath(); g.arc(100, by, seat + 2.5, 0, TAU); g.fill(); g.fillStyle = r === 'uncommon' ? down(g, by - 22, by + 22, [[0, '#e0dbe6'], [1, '#77718a']]) : slant(g, 80, by - 20, 120, by + 20, k); g.beginPath(); g.arc(100, by, seat, 0, TAU); g.fill();
+}
+/** Under the painting of a card in the collection: a dark tray for its two numbers, with a line of metal around it. */
+function tray(g: G, r: Rarity): void {
+  const [a, b] = { uncommon: ['#4a5062', '#1f2330'], common: ['#1d4c8f', '#0a1d44'], rare: ['#8a3a0c', '#351204'], epic: ['#521a9c', '#1b0745'], legendary: ['#2c1b63', '#080318'] }[r];
+  g.save(); g.clip(pane(r)); g.fillStyle = down(g, 200, 243, [[0, a], [1, b]]); g.fillRect(0, 200, W, 60); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1.2; for (let i = -4; i < 24; i++) { g.beginPath(); g.moveTo(i * 10, 200); g.lineTo(i * 10 + 40, 245); g.stroke(); }
+  g.restore();
+}
+/** One to five small stones on the upper edge of the name: the rarity can be counted, not only seen by its color. */
+function stones(g: G, r: Rarity, y: number): void {
+  const n = RARITIES.indexOf(r) + 1, c = { uncommon: ['#ffffff', '#c3c9d6', '#7f8697'], common: ['#e6f6ff', '#58b4ff', '#1b5fb8'], rare: ['#fff0c0', '#ffa02c', '#b04c00'], epic: ['#fbe0ff', '#d466ff', '#7a1fc0'], legendary: ['#fffbe0', '#ffd23e', '#c07a08'] }[r];
+  for (let i = 0; i < n; i++) gem(g, 100 + (i - (n - 1) / 2) * 15, y, 5.4, c, 4, 0);
 }
 /** A card lying face down: the frame around a painted drop. */
 function backside(g: G, r: Rarity): void {
@@ -132,7 +143,7 @@ function backside(g: G, r: Rarity): void {
 }
 
 let made = false;
-/** Paints everything and hands it to the styles as --cf- (body), --ct- (front), --cb- (back) and --cs- (wide stage); --cm-legendary is where light may run over the frame. */
+/** Paints everything and hands it to the styles as --cf- (body), --ct- (front in battle), --cg- (front everywhere else, with a taller picture), --cb- (back) and --cs- (wide stage); --cm-legendary is where light may run over the frame. */
 export function paintCards(): void {
   if (made) return; made = true; const s = document.documentElement.style, k = 1.8;
   const put = (name: string, c: HTMLCanvasElement) => s.setProperty(name, `url("${c.toDataURL('image/webp', 0.92)}")`);
@@ -140,6 +151,7 @@ export function paintCards(): void {
     const layer = (fn: (g: G) => void) => { const [c, g] = sheet(W + M * 2, H + M * 2, k); g.translate(M, M); fn(g); return c; };
     put(`--cf-${r}`, layer((g) => { g.save(); g.clip(pane(r)); scene(g, r, W, H); g.fillStyle = down(g, 110, 185, [[0, 'rgba(10,2,24,0)'], [1, 'rgba(10,2,24,.6)']]); g.fillRect(0, 110, W, 80); g.restore(); }));
     put(`--ct-${r}`, layer((g) => { frame(g, r); plate(g, r); fittings(g, r); }));
+    put(`--cg-${r}`, layer((g) => { tray(g, r); frame(g, r); plate(g, r, 180, 30, 17); stones(g, r, 180); fittings(g, r); }));
     put(`--cb-${r}`, layer((g) => { backside(g, r); frame(g, r); fittings(g, r); }));
     if (r === 'legendary') put('--cm-legendary', layer((g) => { const ring = new Path2D(outline(r)); ring.addPath(pane(r)); g.fill(ring, 'evenodd'); }));
     const [c, g] = sheet(400, 220, 1.6); scene(g, r, 400, 220); put(`--cs-${r}`, c);

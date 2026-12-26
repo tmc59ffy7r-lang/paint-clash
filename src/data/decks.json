@@ -139,6 +139,46 @@
    "fallingStar",
    "digger",
    "frostling"
+  ],
+  [
+   "trojanDuck",
+   "rustMoth",
+   "stickyJam",
+   "ramhorn",
+   "needle",
+   "bristle",
+   "popper",
+   "bellowsBear"
+  ],
+  [
+   "fountain",
+   "signalBell",
+   "tinkerToad",
+   "strawMan",
+   "popper",
+   "needle",
+   "bristle",
+   "stoneCoat"
+  ],
+  [
+   "ballistaBeetle",
+   "shieldBadger",
+   "boomerangLynx",
+   "snapJar",
+   "droplets",
+   "bristle",
+   "frostCan",
+   "bigBucket"
+  ],
+  [
+   "inkMortar",
+   "signalBell",
+   "strawMan",
+   "boomerangLynx",
+   "grumblers",
+   "shieldBadger",
+   "paintBomb",
+   "rustMoth"
   ]
  ],
  "owned": [
