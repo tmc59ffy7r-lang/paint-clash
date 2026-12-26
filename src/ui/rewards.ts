@@ -1,4 +1,4 @@
-import { CARD_IDS, CARDS, type CardId, type Rarity } from '../data';
+import { CARD_IDS, CARDS, RARITIES, type CardId, type Rarity } from '../data';
 import shop from '../data/shop.json';
 import { collect, persist, save, type Prize } from './save';
 
@@ -9,7 +9,7 @@ export interface Loot { cards: { card: CardId; copies: number; rarity: Rarity; /
 
 export const CHESTS = shop.chests as unknown as Record<ChestTier, ChestDef>;
 export const TIERS = Object.keys(shop.chests) as ChestTier[];
-const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2, legendary: 3 };
+const RANK = Object.fromEntries(RARITIES.map((r, i) => [r, i])) as Record<Rarity, number>;
 const byRarity = (r: Rarity) => CARD_IDS.filter((c) => CARDS[c].rarity === r);
 
 /** Rolls the contents with exactly the odds shown in the shop. If the promised rarity has not come up, the last card is drawn from it or better. */
@@ -17,7 +17,7 @@ export function rollChest(tier: ChestTier, rnd: () => number = Math.random, owne
   const c = CHESTS[tier], cards: Loot['cards'] = [], span = ([lo, hi]: [number, number]) => lo + Math.floor(rnd() * (hi - lo + 1));
   for (let i = 0; i < c.picks; i++) {
     const min = c.guarantee && i === c.picks - 1 && !cards.some((q) => RANK[q.rarity] >= RANK[c.guarantee!]) ? RANK[c.guarantee] : 0;
-    const allowed = (['legendary', 'epic', 'rare', 'common'] as Rarity[]).filter((r) => RANK[r] >= min), total = allowed.reduce((a, r) => a + c.odds[r], 0);
+    const allowed = [...RARITIES].reverse().filter((r) => RANK[r] >= min), total = allowed.reduce((a, r) => a + c.odds[r], 0);
     let x = rnd() * total, rarity = allowed[allowed.length - 1];
     for (const r of allowed) { if (x < c.odds[r]) { rarity = r; break; } x -= c.odds[r]; }
     const all = byRarity(rarity), fresh = all.filter((q) => !cards.some((o) => o.card === q)), unseen = fresh.filter((q) => !owned.includes(q)), pool = unseen.length && rnd() < shop.newCardFirst ? unseen : fresh.length ? fresh : all;

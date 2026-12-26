@@ -147,7 +147,13 @@
     "found": "{n} of {of} found",
     "newTag": "NEW",
     "discover": "Still to find",
-    "lockedBtn": "Found in chests"
+    "lockedBtn": "Found in chests",
+    "pageFilm": "In battle",
+    "pageStats": "Strength",
+    "pageLinks": "Matchups",
+    "pageNext": "Next page",
+    "nextLevel": "Level {n}",
+    "needCopies": "{n} more copies needed. Find them in chests"
   },
   "stats": {
     "cost": "Cost",
@@ -195,6 +201,7 @@
     "support": "Support"
   },
   "rarity": {
+    "uncommon": "Uncommon",
     "common": "Common",
     "rare": "Rare",
     "epic": "Epic",
@@ -237,16 +244,17 @@
       "legendary": "Golden chest"
     },
     "tier": {
-      "common": "Common",
-      "rare": "Rare",
-      "epic": "Epic",
-      "legendary": "Legendary"
+      "common": "Wooden",
+      "rare": "Steel",
+      "epic": "Crystal",
+      "legendary": "Golden"
     },
     "contains": "{n} cards, {lo}-{hi} copies each",
     "coinsIn": "{lo}-{hi} coins",
     "sure": {
-      "rare": "At least one Rare or better",
-      "epic": "At least one Epic"
+      "none": "Any rarity",
+      "rare": "Rare or better inside",
+      "epic": "Epic or better inside"
     },
     "skip": "Skip",
     "got": "You got",
@@ -544,6 +552,78 @@
       "desc": "Two stripes under the eyes and everyone feels taller.",
       "power": "Friends in the circle get {heal} health back and move and hit {haste}% faster for {duration} seconds.",
       "tip": "Cast it when your group reaches the enemy, not before."
+    },
+    "quills": {
+      "name": "Quills",
+      "desc": "Three little hedgehogs who write everybody a sharp letter.",
+      "power": "Three small shooters. Their nibs reach the ground and the air.",
+      "tip": "Keep them behind somebody big. One balloon ends all three."
+    },
+    "grumblers": {
+      "name": "Grumblers",
+      "desc": "Best friends. They will never admit it.",
+      "power": "They come as a pair. When one falls, the other gets angry: {haste}% faster for {sec} seconds.",
+      "tip": "Send them at a lone shooter. The second one is always worse."
+    },
+    "fizz": {
+      "name": "Fizz",
+      "desc": "Lit its own fuse. Is thrilled about it.",
+      "power": "Runs up to an enemy and goes off, hurting everybody on the ground within {radius} tiles.",
+      "tip": "Run it into a crowd. Wasted on a single big one."
+    },
+    "shellback": {
+      "name": "Shellback",
+      "desc": "Slow to walk, slow to anger, slow to fall.",
+      "power": "No single hit can take more than {amount} health from it, however strong it was.",
+      "tip": "Send it at cards that hit hard and seldom. Small quick hits get through."
+    },
+    "moonWell": {
+      "name": "Moon Well",
+      "desc": "A bit of moonlight, kept in a bucket.",
+      "power": "Gives every friend within {radius} tiles {amount} health each second.",
+      "tip": "Build it just behind your front line and fight beside it."
+    },
+    "angler": {
+      "name": "Angler",
+      "desc": "Has caught bigger ones. Ask, and you will hear about it.",
+      "power": "Every catch pulls its victim {pull} tiles closer. Heavy characters do not move.",
+      "tip": "Put fighters in front, and pull shooters right into them."
+    },
+    "inkCloud": {
+      "name": "Ink Cloud",
+      "desc": "In a mood. Raining on everyone.",
+      "power": "Hangs over an area and hurts every enemy under it {pulses} times. Takes no ground.",
+      "tip": "Best on enemies who are busy fighting and will not leave."
+    },
+    "wildtusk": {
+      "name": "Wildtusk",
+      "desc": "Was in a bad mood before you hit him.",
+      "power": "The less health he has, the faster he moves and strikes: up to {haste}% faster.",
+      "tip": "Heal him while he is furious. Do not finish him slowly."
+    },
+    "puffwhale": {
+      "name": "Puffwhale",
+      "desc": "Floats in, looks sweet, drops something heavy.",
+      "power": "Flies straight to buildings and towers. Bursts when it falls: {blast} damage to everybody below.",
+      "tip": "Clear away the shooters first, then let it drift to a tower."
+    },
+    "stormcaller": {
+      "name": "Stormcaller",
+      "desc": "Speaks quietly. The sky does the shouting.",
+      "power": "Each spark jumps on to {jumps} more enemies nearby for {share}% of the damage.",
+      "tip": "Wait for a group. Against one enemy half the storm is wasted."
+    },
+    "queenBlot": {
+      "name": "Queen Blot",
+      "desc": "Her Majesty drips. Nobody mentions it.",
+      "power": "Sends out {every} Droplets every {sec} seconds for as long as she stands.",
+      "tip": "Keep her far back. Every second she lives is worth something."
+    },
+    "fallingStar": {
+      "name": "Falling Star",
+      "desc": "Make a wish. Quickly.",
+      "power": "Heavy damage, a {stun} second stun for everybody hit, and the ground is yours.",
+      "tip": "It needs a moment to fall. Aim where they will be."
     }
   },
   "classes": {
@@ -706,7 +786,49 @@
     "warPaint>bristle": "Same knight, faster brush.",
     "frostCan>warPaint": "The cold eats the hurry right up.",
     "warPaint>needle": "Gets there one shot sooner, with health to spare.",
-    "sponge>shade": "Soaks up the first strike and wears it down."
+    "sponge>shade": "Soaks up the first strike and wears it down.",
+    "quills>shellback": "Small hits slip past the shell.",
+    "popper>quills": "One balloon and nobody is writing.",
+    "fizz>quills": "They stand close together. Too close.",
+    "grumblers>angler": "It can only hook one. The other one minds.",
+    "bigBucket>grumblers": "Both of them together are not enough.",
+    "slagheart>grumblers": "Anger does not help against heat.",
+    "shellback>fizz": "One big bang, one small scratch.",
+    "paperPlane>fizz": "It cannot go off up there.",
+    "moonWell>bristle": "Same knight, but one of them keeps healing.",
+    "moonWell>grumblers": "Heals faster than they can grumble.",
+    "ramhorn>moonWell": "Rams it before it has healed much.",
+    "digger>moonWell": "Comes up right beside it.",
+    "angler>popper": "Hooks it from outside its range.",
+    "angler>puffwhale": "The biggest catch of its life.",
+    "inkCloud>droplets": "They do not last two drops of rain.",
+    "inkCloud>quills": "They stand still to shoot. The cloud likes that.",
+    "bigBucket>inkCloud": "A bit of rain never hurt a bucket.",
+    "wildtusk>bristle": "Every hit makes him faster.",
+    "bigBucket>wildtusk": "Not even fury tips it over in time.",
+    "puffwhale>inkMortar": "The mortar cannot aim up.",
+    "puffwhale>thornwall": "Thorns do not reach the sky.",
+    "skyhook>puffwhale": "A slow, round target. Perfect.",
+    "stormcaller>cinders": "One spark for each of them.",
+    "stormcaller>quills": "Hits one, gets three.",
+    "shade>stormcaller": "Skips the storm and stands behind it.",
+    "roller>stormcaller": "Rams it between two sparks.",
+    "queenBlot>angler": "It keeps catching the small ones.",
+    "fallingStar>popper": "It never sees it coming.",
+    "fallingStar>stormcaller": "A bigger light from the sky.",
+    "bigBucket>fallingStar": "A dent. A big one, but a dent.",
+    "angler>paperPlane": "Reels it right out of the sky.",
+    "shade>angler": "Behind the Angler before the line is out.",
+    "wildtusk>needle": "The first shot only makes him angry.",
+    "cinders>wildtusk": "He is furious, and they are up there.",
+    "queenBlot>sponge": "It cannot soak up a whole guard.",
+    "stormcaller>queenBlot": "Every spark clears the guard on its way to her.",
+    "inkwyrm>queenBlot": "Her Droplets cannot reach the sky.",
+    "quills>sponge": "Three pens poke it before it arrives.",
+    "shellback>roller": "Rolls into the shell and stops there.",
+    "grumblers>wispKeeper": "Two clubs and nobody to hide behind.",
+    "fizz>grumblers": "Both friends, one bang.",
+    "popper>shellback": "Balloon after balloon, all from out of its reach."
   },
   "demo": {
     "title": "See it in action",
@@ -756,7 +878,19 @@
       "rumble": "Three shakes in a row",
       "whirlpool": "Drags them together",
       "sparkJar": "Three bolts, three targets",
-      "warPaint": "Faster and tougher friends"
+      "warPaint": "Faster and tougher friends",
+      "quills": "Three quick shooters",
+      "grumblers": "One falls, the other gets angry",
+      "fizz": "One run, one big bang",
+      "shellback": "Big hits bounce off",
+      "moonWell": "Heals friends around it",
+      "angler": "Pulls the catch closer",
+      "inkCloud": "Rains until it is empty",
+      "wildtusk": "Hurt means faster",
+      "puffwhale": "Flies to buildings",
+      "stormcaller": "Sparks jump on",
+      "queenBlot": "The royal guard keeps coming",
+      "fallingStar": "One star, everything under it"
     },
     "weakTo": "Weak against {name}",
     "strongTo": "Strong against {name}"

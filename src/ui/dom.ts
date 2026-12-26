@@ -81,7 +81,8 @@ const DPR = () => Math.min(3, window.devicePixelRatio || 1);
 export function drawPortrait(g: CanvasRenderingContext2D, card: CardId, w: number, ht: number, anim: Anim, pal = palettes()[0], flip = false, zoom = 1): void {
   const d = CARDS[card], s = Math.min(w, ht) * 1.06 * zoom, x = (w - s) / 2, y = ht - s * 1.0, yaw = flip ? -0.42 : 0.3, one = (px: number, py: number, k: number, p: number) => photograph(g, card, pal, x + (px * s) - (k * s) / 2, y + py * s - k * s, k * s, { ...anim, t: anim.t + p, step: anim.step + p }, yaw, d.flying, d.kind === 'building');
   if (card === 'droplets') for (const [ox, oy, k, p] of [[0.22, 0.6, 0.5, 1], [0.5, 0.54, 0.5, 2.2], [0.79, 0.6, 0.5, 5.2], [0.23, 0.95, 0.58, 3.1], [0.78, 0.95, 0.58, 4.4], [0.5, 1.0, 0.64, 0.3]]) one(ox, oy, k, p);
-  else if (d.count > 1) for (const [ox, oy, k, p] of [[0.25, 0.66, 0.6, 1], [0.76, 0.6, 0.6, 2.2], [0.5, 1.02, 0.76, 0.3]]) one(ox, oy, k, p);
+  else if (d.count === 2) for (const [ox, oy, k, p] of [[0.29, 0.86, 0.72, 1.4], [0.7, 1.02, 0.8, 0.3]]) one(ox, oy, k, p);
+  else if (d.count > 1) for (const [ox, oy, k, p] of [[0.25, 0.66, 0.6, 1], [0.76, 0.6, 0.6, 2.2], [0.5, 1.02, 0.76, 0.3]]) one(ox, oy, card === 'quills' ? k * 1.25 : k, p);
   else one(0.5, 1, 1, 0);
 }
 const still = new Map<string, HTMLCanvasElement>();
@@ -102,7 +103,7 @@ export function cardEl(card: CardId, o: CardOpts = {}): HTMLElement {
   const face = h('div', 'face', portrait(card, 78, 78));
   e.append(face, h('div', 'cost', kit('drop', 'dropico'), h('b', '', String(def.cost))), h('div', 'cname', t(`card.${card}.name`)), classTag(def.cls, false));
   // Better cards carry more light: a sheen, then a glow with sparks, then a turning ring of rays.
-  const lux = { common: [], rare: ['sheen'], epic: ['aura', 'sheen', 'spk a', 'spk b'], legendary: ['aura', 'halo', 'sheen', 'spk a', 'spk b', 'spk c'] }[def.rarity]; e.append(...lux.map((k) => h('i', k)));
+  const lux = { uncommon: [], common: ['sheen'], rare: ['aura', 'sheen'], epic: ['aura', 'sheen', 'spk a', 'spk b'], legendary: ['aura', 'halo', 'sheen', 'spk a', 'spk b', 'spk c'] }[def.rarity]; e.append(...lux.map((k) => h('i', k)));
   if (o.level) e.append(h('div', 'lvl', String(save.levels[card])));
   return e;
 }

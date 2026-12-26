@@ -12,7 +12,8 @@ const gap = (a: Unit, b: Unit) => Math.hypot(a.x - b.x, a.y - b.y) - a.def.radiu
 const tough = (u: Unit) => { u.hp = u.maxHp = 1e6; return u; };
 const run = (m: Match, sec: number, each?: (e: SimEvent[]) => void) => { for (let t = 0; t < sec; t += DT) { m.step(); each?.(m.events); } };
 const fights = (a: CardId, b: CardId) => canTarget(CARDS[a], CARDS[b]);
-const ground = CARD_IDS.filter((c) => CARDS[c].kind === 'unit' && !CARDS[c].flying);
+/** Fizz goes off on its first strike, so it has tests of its own. */
+const ground = CARD_IDS.filter((c) => CARDS[c].kind === 'unit' && !CARDS[c].flying && CARDS[c].power?.type !== 'detonate');
 
 describe('meeting an enemy', () => {
   for (const a of ground) for (const b of ground) if (a <= b && fights(a, b) && fights(b, a)) it(`${a} and ${b} stop and fight instead of passing`, () => {
@@ -24,7 +25,7 @@ describe('meeting an enemy', () => {
     expect(A.target && B.target).toBeTruthy();
   });
   it('stands still while fighting and walks on after the win', () => {
-    const m = arena(), a = tough(add(m, 0, 'bristle', 9, 15)), b = add(m, 1, 'bristle', 9, 12); b.hp = b.maxHp = 260;
+    const m = arena(), a = tough(add(m, 0, 'bristle', 9, 21)), b = add(m, 1, 'bristle', 9, 18); b.hp = b.maxHp = 260;
     let end = 0, x = 0, y = 0, drift = 0, won = false;
     for (let i = 0; i < 12 / DT && !end; i++) { m.step(); if (a.combat && !b.dead) { if (x) drift = Math.max(drift, Math.hypot(a.x - x, a.y - y)); else { x = a.x; y = a.y; } } if (m.events.some((e) => e.type === 'disengage' && e.unit === a && e.won)) { won = true; end = m.time; } }
     expect(won).toBe(true); expect(drift).toBeLessThan(0.7);

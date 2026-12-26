@@ -7,7 +7,7 @@ import { cardStats, statIcon } from './stats';
 
 /** Seconds: the card arrives, the copies fly into it, it charges up, it bursts. */
 const FEED = 0.65, GAP = 0.085, CHARGE = 0.75;
-const GLOW = { common: ['#ffd9a0', '#ffb25e'], rare: ['#a9dcff', '#3f9bff'], epic: ['#eab8ff', '#a44bff'], legendary: ['#fff0a6', '#ffb92b'] } as const;
+const GLOW = { uncommon: ['#eef1f8', '#aab2c4'], common: ['#a9dcff', '#3f9bff'], rare: ['#ffd9a0', '#ff8f2e'], epic: ['#eab8ff', '#a44bff'], legendary: ['#fff0a6', '#ffb92b'] } as const;
 interface Bit { x: number; y: number; vx: number; vy: number; r: number; life: number; max: number; c: string; star: boolean }
 interface Copy { t: number; x: number; y: number; bend: number }
 

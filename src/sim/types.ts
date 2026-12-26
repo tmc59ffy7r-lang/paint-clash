@@ -108,6 +108,10 @@ export type SimEvent =
   /** Second and later pulses of a spell that works more than once. */
   | { type: 'spellPulse'; spell: PendingSpell }
   | { type: 'zap'; side: Side; x: number; y: number; hits: Unit[] }
+  /** A spark jumped on from enemy to enemy. "path" starts at the first victim. */
+  | { type: 'chain'; side: Side; path: { x: number; y: number; up: boolean }[] }
+  /** Somebody was dragged towards the one who hooked them. */
+  | { type: 'reel'; by: Unit; unit: Unit }
   /** A building or character did its special thing to everybody around it. */
   | { type: 'aura'; unit: Unit; r: number; n: number }
   /** Burst that hurts, as when Old Gravel falls or Digger surfaces. */

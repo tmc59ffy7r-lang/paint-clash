@@ -18,7 +18,7 @@
 .sheet { background:none; border:solid transparent; border-width:26px; border-image:var(--k-panel-stone) 52 54 fill / 34px; border-radius:0; padding:4px; filter:drop-shadow(0 8px 0 rgba(20,10,32,.35)); } .x { right:-14px; top:-14px; }
 .deckbox { background:none; border:solid transparent; border-width:18px 16px; border-image:var(--k-panel-woodstone) 46 48 fill / 26px; border-radius:0; box-shadow:none; padding:0; } .deckbox h2, .deckbox .avg b, .deckbox .avg small { color:#fff; text-shadow:0 1px 0 #4a2a15, 0 0 4px #4a2a15; } .deckbox .warns p { color:var(--ink); }
 .wintrack { border:solid transparent; border-width:15px 17px; border-image:var(--k-panel-copper) 40 42 fill / 21px; border-radius:0; background:none; box-shadow:none; padding:0; }
-.offer.day { background:none; border:solid transparent; border-width:10px 8px 9px; border-image:var(--k-panel-copper) 40 42 fill / 15px; border-radius:0; box-shadow:none; padding:9px 1px 1px; } .odds .o .kit { width:17px; height:17px; border:0; border-radius:0; background-color:transparent !important; } .odds .r-common .kit { background:var(--k-i-blot-orange) center/contain no-repeat; } .odds .r-rare .kit { background:var(--k-i-blot-blue) center/contain no-repeat; } .odds .r-epic .kit { background:var(--k-i-blot-purple) center/contain no-repeat; }
+.offer.day { background:none; border:solid transparent; border-width:10px 8px 9px; border-image:var(--k-panel-copper) 40 42 fill / 15px; border-radius:0; box-shadow:none; padding:9px 1px 1px; } .odds .o .kit { width:17px; height:17px; border:0; border-radius:0; background-color:transparent !important; } .odds .r-uncommon .kit { background:var(--k-i-blot-orange) center/contain no-repeat; } .odds .r-common .kit { background:var(--k-i-blot-blue) center/contain no-repeat; } .odds .r-epic .kit { background:var(--k-i-blot-purple) center/contain no-repeat; }
 .wodds { display:grid; grid-template-columns:auto auto; gap:2px 10px; font-size:12.5px; font-weight:700; } .wodds span { display:flex; align-items:center; gap:5px; } .wodds i { width:10px; height:10px; border-radius:3px; border:2px solid var(--ink); background:#d79a5c; } .wodds .t-rare i { background:#3f8fe8; } .wodds .t-epic i { background:#9a3df0; } .wodds .t-legendary i { background:#ffc93c; }
 
 /* ---- home */
@@ -28,7 +28,7 @@
 .howto { display:inline-flex; align-items:center; gap:5px; }
 
 /* ---- cards: the frame says how rare it is */
-.card { --frame:var(--k-mini-gray); border:0; border-radius:0; box-shadow:none; background:var(--frame) center/100% 100% no-repeat; aspect-ratio:.79; } .card.r-rare { --frame:var(--k-mini-blue); } .card.r-epic { --frame:var(--k-mini-violet); }
+.card { --frame:var(--k-mini-gray); border:0; border-radius:0; box-shadow:none; background:var(--frame) center/100% 100% no-repeat; aspect-ratio:.79; } .card.r-common { --frame:var(--k-mini-blue); } .card.r-epic { --frame:var(--k-mini-violet); }
 .card .face { inset:0; background:none; border-radius:0; overflow:visible; } .card .portrait { left:3%; top:5%; width:94%; }
 .cname { left:3%; right:3%; top:68.5%; bottom:auto; height:14%; padding:0; border:0; border-radius:0; background:none; overflow:visible; display:grid; place-items:center; font-size:clamp(7.5px,13cqw,15px); color:#fff; text-shadow:0 1px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink), 0 2px 2px rgba(20,10,30,.6); }
 .cost { left:-6%; top:-7%; width:40cqw; max-width:44px; } .cost b { color:#fff; top:15%; left:-5%; text-shadow:0 1px 0 #0e3a66, 1px 0 0 #0e3a66, -1px 0 0 #0e3a66, 0 -1px 0 #0e3a66; } .cost .dropico { position:absolute; inset:0; width:100%; height:100%; }
@@ -39,7 +39,7 @@
 .cback { border:0; border-radius:8px; box-shadow:0 0 0 3px var(--ink); }
 
 /* ---- card details */
-.details .sheet { padding:0; border-width:22px; overflow:visible; } .details .stage { background:var(--k-card-big) center 14%/112% 218% no-repeat; border-bottom:4px solid #5b6472; margin:-9px -9px 0; } .details.r-rare .stage, .r-rare .stage { background-image:var(--k-card-blue); } .details.r-epic .stage, .r-epic .stage { background-image:var(--k-card-violet); } .stage .cost { left:20px; top:18px; width:48px; } .stage .cost b { top:14%; left:-6%; }
+.details .sheet { padding:0; border-width:22px; overflow:visible; } .details .stage { background:var(--k-card-big) center 14%/112% 218% no-repeat; border-bottom:4px solid #5b6472; margin:-9px -9px 0; } .details.r-common .stage, .r-common .stage { background-image:var(--k-card-blue); } .details.r-epic .stage, .r-epic .stage { background-image:var(--k-card-violet); } .stage .cost { left:20px; top:18px; width:48px; } .stage .cost b { top:14%; left:-6%; }
 .dhead { display:flex; align-items:center; justify-content:space-between; gap:8px; } .lvplate { position:relative; flex:none; width:128px; height:46px; } .plate { position:absolute; inset:0; width:100%; height:100%; background-size:100% 100%; } .lvplate .shieldn { position:absolute; left:0; width:40%; text-align:center; top:12px; color:#fff; font-weight:900; font-size:19px; text-shadow:0 2px 0 var(--ink); } .lvplate .pname { position:absolute; left:42%; right:7%; bottom:7px; font-weight:800; font-size:13px; text-align:center; }
 .sico.s-hp { width:17px; height:16px; } .cbar.gauge { height:24px; border:solid transparent; border-width:5px 8px 6px; border-image:var(--k-bar) 34 34 40 fill / 9px 9px 10px; border-radius:0; background:none; overflow:visible; } .cbar.gauge i { background:var(--k-liquid) left center/auto 100% !important; border-radius:3px; } .cbar.gauge.full i { background:var(--k-fill-green) center/100% 100% !important; } .cbar.gauge span { line-height:13px; }
 .upbar.go { background-image:var(--k-fill-green); background-size:100% 100%; }
@@ -100,7 +100,7 @@
 .wpool { aspect-ratio:1.5; height:auto; max-height:70%; }
 .modal.sheetup .x { right:-4px; top:-4px; }
 .h1splat { width:36px; height:36px; vertical-align:-7px; margin-right:8px; } .sgauge { width:190px; height:96px; animation:beat 1.1s ease-in-out infinite alternate; }
-.rel.weak .card { --frame:var(--k-mini-red); } .cback.b-common { background:var(--k-card-gray) center/100% 100% no-repeat; box-shadow:none; } .spellcard .stage { background-image:var(--k-card-red) !important; }
+.rel.weak .card { --frame:var(--k-mini-red); } .cback.b-uncommon { background:var(--k-card-gray) center/100% 100% no-repeat; box-shadow:none; } .spellcard .stage { background-image:var(--k-card-red) !important; }
 
 /* ---- 3D battlefield: the scene fills the screen, everything else floats on it */
 .battle { background:#1d1433; } .battle .scene { position:absolute; inset:0; z-index:0; touch-action:none; } .battle .arena { background:none; }

@@ -12,8 +12,8 @@ function groundPower(c: CardId): number { const d = CARDS[c]; return d.siege ? M
 const share = (v: number, max: number) => Math.max(0.06, Math.sqrt(v / max));
 
 /** Everything worth knowing about a card in numbers, most important first. */
-export function cardStats(card: CardId): Stat[] {
-  const d = CARDS[card], boost = 1 + RULES.levels.bonusPerLevel * (save.levels[card] - 1), sec = (n: number) => t('stats.seconds', { n: fmt(n) });
+export function cardStats(card: CardId, level = save.levels[card]): Stat[] {
+  const d = CARDS[card], boost = 1 + RULES.levels.bonusPerLevel * (level - 1), sec = (n: number) => t('stats.seconds', { n: fmt(n) });
   if (d.spell) {
     const s: Stat[] = [{ key: 'radius', value: fmt(d.spell.radius) }];
     if (d.spell.damage) s.push({ key: 'damage', value: String(Math.round(d.spell.damage * boost)) }); if (d.spell.duration) s.push({ key: 'duration', value: sec(d.spell.duration * boost) });
@@ -22,11 +22,17 @@ export function cardStats(card: CardId): Stat[] {
   const s: Stat[] = [
     { key: 'hp', value: String(Math.round(d.hp * boost)) + (d.count > 1 ? ` x${d.count}` : ''), bar: share(d.hp * d.count, MAX.hp) }, ];
   if (d.damage) s.push({ key: 'damage', value: String(Math.round(d.damage * boost)), bar: share(d.damage, MAX.damage) }, { key: 'range', value: d.range < 1 ? t('stats.melee') : fmt(d.range), bar: Math.max(0.06, d.range / MAX.range) });
+  if (d.power?.type === 'heal') s.push({ key: 'heal', value: String(Math.round(d.power.amount! * boost)) });
   if (d.minRange) s.push({ key: 'minRange', value: fmt(d.minRange) });
   if (d.power?.type === 'spread') s.push({ key: 'paint', value: fmt(d.power.radius!), bar: 1 });
   if (d.speed) s.push({ key: 'speed', value: fmt(d.speed), bar: d.speed / MAX.speed });
   if (d.damage) s.push({ key: 'interval', value: sec(d.interval) }); if (d.siege && d.power?.type !== 'spread') s.push({ key: 'siege', value: String(groundPower(card)), bar: groundPower(card) / MAX.siege });
   s.push({ key: 'duration', value: sec(d.lifetime ?? RULES.movement.dryOutSec) }); return s;
+}
+/** What the next level adds: "+26" for every number that grows, by its name. Empty at the top level. */
+export function gains(card: CardId): Record<string, string> {
+  const lv = save.levels[card]; if (lv >= RULES.levels.max) return {};
+  const next = cardStats(card, lv + 1), out: Record<string, string> = {}; for (const [i, q] of cardStats(card, lv).entries()) { const d = parseFloat(next[i].value) - parseFloat(q.value); if (d > 0.001) out[q.key] = '+' + fmt(d); } return out;
 }
 export const statIcon = (key: string) => key === 'hp' ? kit('heart', 'sico s-hp') : svg(STAT_ICON[key] ?? '', `sico s-${key}`);
 /** Compact icon + number chips for the strip in battle. */
@@ -44,5 +50,5 @@ export const speedWord = (v: number) => t(`stats.move.${v < 0.95 ? 'slow' : v < 
 /** The special power in one sentence, with the real numbers at the card's level. */
 export function powerText(card: CardId): string {
   const { spell: s, power: p } = CARDS[card], boost = 1 + RULES.levels.bonusPerLevel * (save.levels[card] - 1), pct = (v?: number) => Math.round((v ?? 0) * 100);
-  return t(`card.${card}.power`, { duration: fmt((s?.duration ?? 0) * boost), shield: pct(s?.shield), heal: Math.round((s?.heal ?? 0) * boost), haste: pct(s?.haste ?? p?.haste), slow: pct(s?.slow ?? CARDS.frostCan.spell!.slow), radius: fmt(s?.radius ?? p?.radius ?? 0), sec: fmt(p?.sec ?? p?.pulseSec ?? 0), every: p?.every ?? 1, blast: Math.round((p?.blast ?? 0) * boost), amount: p?.type === 'thorns' ? pct(p.amount) : Math.round((p?.amount ?? 0) * boost) });
+  return t(`card.${card}.power`, { duration: fmt((s?.duration ?? 0) * boost), shield: pct(s?.shield), heal: Math.round((s?.heal ?? 0) * boost), haste: pct(s?.haste ?? p?.haste), slow: pct(s?.slow ?? CARDS.frostCan.spell!.slow), radius: fmt(s?.radius ?? p?.radius ?? 0), sec: fmt(p?.sec ?? p?.pulseSec ?? 0), every: p?.every ?? 1, jumps: p?.jumps ?? 0, share: pct(p?.share), pull: fmt(p?.pull ?? 0), pulses: s?.pulses ?? 1, stun: fmt(s?.stun ?? 0), blast: Math.round((p?.blast ?? 0) * boost), amount: p?.type === 'thorns' ? pct(p.amount) : Math.round((p?.amount ?? 0) * boost) });
 }

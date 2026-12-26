@@ -27,6 +27,13 @@ function special(card: CardId, e: SimEvent): boolean {
     case 'ramhorn': return e.type === 'ram' && e.unit.side === 0;
     case 'gravel': return e.type === 'blast' && e.side === 0;
     case 'wispKeeper': case 'thumper': case 'slagheart': case 'bubblePit': return e.type === 'aura' && e.unit.side === 0 && e.unit.card === card;
+    case 'grumblers': case 'moonWell': case 'queenBlot': return e.type === 'aura' && e.unit.side === 0 && e.unit.card === card;
+    case 'fizz': return e.type === 'blast' && e.side === 0;
+    case 'shellback': return e.type === 'damage' && e.unit.side === 0 && e.unit.card === card;
+    case 'angler': return e.type === 'reel';
+    case 'stormcaller': return e.type === 'chain';
+    case 'wildtusk': case 'puffwhale': return e.type === 'strike' && e.unit.side === 0 && e.unit.card === card;
+    case 'quills': return e.type === 'land' && e.shot.side === 0 && e.shot.card === card;
     case 'thornwall': return e.type === 'damage' && e.unit.side === 0 && e.unit.card === card;
     case 'chillTotem': return e.type === 'attack' && e.unit.side === 1;
     case 'cinders': case 'shade': return e.type === 'strike' && e.unit.side === 0 && e.unit.card === card;
@@ -50,7 +57,7 @@ export function demoSection(card: CardId): { root: HTMLElement; start(owner: HTM
     { scene: matchupScene(card, prey, true), title: t('demo.strongTo', { name: name(prey) }), text: t(`why.${card}>${prey}`), tone: 'up' },
   ];
   const steps = entries.map(() => h('i')), title = h('h4'), text = h('p'), words0 = h('div', 'dtext', title, text), veil = h('div', 'dveil'); stage.append(veil);
-  const root = h('section', 'demo', h('h3', 'dtitle', t('demo.title')), stage, h('div', 'dsteps', ...steps), words0);
+  const root = h('section', 'demo', stage, h('div', 'dsteps', ...steps), words0);
 
   /** Seconds the chapter title still covers the stage. */ let hold = 0;
   const caption = (key: string, text: string, sec = 1.5, force = false) => { if (!force && (seen.has(key) || capT > 0.5)) return; seen.add(key); cap.textContent = text; cap.classList.add('on'); capT = sec; };
@@ -61,8 +68,6 @@ export function demoSection(card: CardId): { root: HTMLElement; start(owner: HTM
     (names.firstChild as HTMLElement).textContent = who(e.scene.mine); (names.lastChild as HTMLElement).textContent = who(e.scene.foe);
     if (!view) return; view.begin(demo.match); view.handle(demo.match.events, demo.match); demo.match.events = []; for (const u of demo.match.units) u.deploy = 0.45; aim(0);
   };
-  // Scrolled down to the fights: the big portrait makes room.
-  const slim = (owner: HTMLElement) => { const body = owner.querySelector<HTMLElement>('.dbody')!; body.addEventListener('scroll', () => { const on = owner.classList.contains('slim'), y = root.offsetTop - body.scrollTop; if (on ? y > 220 : y < 150) owner.classList.toggle('slim', !on); }, { passive: true }); };
   const words = (events: SimEvent[]) => {
     if (at !== 0) return; const mine = (u: Unit) => u.side === 0 && u.card === card;
     for (const e of events) if (special(card, e)) return caption('special', t(`demo.special.${card}`), 2.2, !seen.has('special'));
@@ -80,14 +85,13 @@ export function demoSection(card: CardId): { root: HTMLElement; start(owner: HTM
   return {
     root,
     start(owner) {
-      slim(owner);
       void getView().then((v) => {
         if (!owner.isConnected) return; view = v; v.silent = true; v.setPalette(palettes(), save.colorblind ? 0.2 : 0.11); v.reducedMotion = save.reducedMotion; v.fromSky = true;
         v.canvas.className = ''; host.append(v.canvas); fit(); play(0);
         frames((dt) => {
           if (!host.contains(v.canvas) || !owner.isConnected) { v.silent = false; return false; }
           if (!demo || owner.style.pointerEvents === 'none') return true;
-          const box = stage.getBoundingClientRect(), app = owner.getBoundingClientRect(); if (box.bottom < app.top || box.top > app.bottom) return true; // off screen: wait
+          const box = stage.getBoundingClientRect(), app = owner.getBoundingClientRect(); if (box.bottom < app.top || box.top > app.bottom || box.right < app.left + 30 || box.left > app.right - 30) return true; // off screen: wait
           if (capT > 0) { capT -= dt; if (capT <= 0) cap.classList.remove('on'); }
           if (hold > 0) { hold -= dt; if (hold <= 0.2) veil.classList.remove('on'); v.frame(demo.match, dt, 0, 1); return true; }
           steps[at].style.setProperty('--p', Math.min(1, demo.match.time / entries[at].scene.def.sec).toFixed(3)); if (shown) steps[at].style.setProperty('--p', '1');
@@ -105,5 +109,5 @@ export function demoSection(card: CardId): { root: HTMLElement; start(owner: HTM
     if (us.length) { const ys = us.map((u) => u.y - 0.5), want = Math.max(9, Math.min(18, (Math.min(...ys) + Math.max(...ys)) / 2)); camY += (want - camY) * (dt ? 1 - Math.exp(-dt * 2.2) : 1); }
     v.focus(stage.clientWidth, stage.clientHeight, 9, camY, WIDE);
   }
-  function fit(): void { stage.style.height = Math.round((stage.clientWidth * HIGH) / WIDE) + 'px'; aim(0); }
+  function fit(): void { stage.style.height = Math.round(Math.min((stage.clientWidth * HIGH) / WIDE, innerHeight <= 740 ? 180 : 268)) + 'px'; aim(0); }
 }

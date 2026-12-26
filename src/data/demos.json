@@ -367,7 +367,7 @@
   "varnish>sinker": {
    "mine": [
     [
-     "fountain",
+     "bubblePit",
      9,
      16
     ]
@@ -662,6 +662,181 @@
      11
     ]
    ]
+  },
+  "inkCloud>droplets": {
+   "foe": [
+    [
+     "droplets",
+     9,
+     11
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "inkCloud",
+     "x": 9,
+     "y": 12,
+     "at": 0.8
+    }
+   ],
+   "sec": 7
+  },
+  "inkCloud>quills": {
+   "foe": [
+    [
+     "quills",
+     9,
+     11.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "inkCloud",
+     "x": 9,
+     "y": 12,
+     "at": 0.8
+    }
+   ],
+   "sec": 8
+  },
+  "bigBucket>inkCloud": {
+   "mine": [
+    [
+     "bigBucket",
+     9,
+     16
+    ]
+   ],
+   "cast": [
+    {
+     "side": 1,
+     "card": "inkCloud",
+     "x": 9,
+     "y": 15,
+     "at": 0.8
+    }
+   ],
+   "sec": 8
+  },
+  "moonWell>bristle": {
+   "mine": [
+    [
+     "moonWell",
+     9,
+     17.4
+    ],
+    [
+     "bristle",
+     9,
+     15.4
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     12.4
+    ]
+   ],
+   "sec": 16
+  },
+  "moonWell>grumblers": {
+   "mine": [
+    [
+     "moonWell",
+     9,
+     17.4
+    ],
+    [
+     "bristle",
+     9,
+     15.4
+    ]
+   ],
+   "foe": [
+    [
+     "grumblers",
+     9,
+     12.4
+    ]
+   ],
+   "sec": 18
+  },
+  "digger>moonWell": {
+   "mine": [
+    [
+     "digger",
+     9.4,
+     10.2
+    ]
+   ],
+   "foe": [
+    [
+     "moonWell",
+     9,
+     11.8
+    ]
+   ],
+   "sec": 16
+  },
+  "fallingStar>popper": {
+   "foe": [
+    [
+     "popper",
+     9,
+     11
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "fallingStar",
+     "x": 9,
+     "y": 11.4,
+     "at": 0.8
+    }
+   ],
+   "sec": 5
+  },
+  "fallingStar>stormcaller": {
+   "foe": [
+    [
+     "stormcaller",
+     9,
+     11
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "fallingStar",
+     "x": 9,
+     "y": 11.4,
+     "at": 0.8
+    }
+   ],
+   "sec": 5
+  },
+  "bigBucket>fallingStar": {
+   "mine": [
+    [
+     "bigBucket",
+     9,
+     16
+    ]
+   ],
+   "cast": [
+    {
+     "side": 1,
+     "card": "fallingStar",
+     "x": 9,
+     "y": 15,
+     "at": 0.8
+    }
+   ],
+   "sec": 6
   }
  },
  "basics": {
@@ -1402,6 +1577,266 @@
     }
    ],
    "sec": 10
+  },
+  "quills": {
+   "mine": [
+    [
+     "quills",
+     9,
+     17.4
+    ]
+   ],
+   "foe": [
+    [
+     "paperPlane",
+     8,
+     10
+    ],
+    [
+     "sponge",
+     9.6,
+     10.6
+    ]
+   ],
+   "sec": 11
+  },
+  "grumblers": {
+   "mine": [
+    [
+     "grumblers",
+     9,
+     16.4
+    ]
+   ],
+   "foe": [
+    [
+     "sponge",
+     9,
+     12
+    ],
+    [
+     "bristle",
+     9.6,
+     10.6
+    ]
+   ],
+   "sec": 12
+  },
+  "fizz": {
+   "mine": [
+    [
+     "fizz",
+     9,
+     18
+    ]
+   ],
+   "foe": [
+    [
+     "droplets",
+     9,
+     11.4
+    ]
+   ],
+   "sec": 7
+  },
+  "shellback": {
+   "mine": [
+    [
+     "shellback",
+     9,
+     15.4
+    ]
+   ],
+   "foe": [
+    [
+     "needle",
+     9,
+     10
+    ]
+   ],
+   "sec": 13
+  },
+  "moonWell": {
+   "mine": [
+    [
+     "moonWell",
+     9,
+     17.6
+    ],
+    [
+     "bristle",
+     9,
+     15.2
+    ]
+   ],
+   "foe": [
+    [
+     "sponge",
+     9,
+     12
+    ]
+   ],
+   "sec": 12
+  },
+  "angler": {
+   "mine": [
+    [
+     "angler",
+     9,
+     18
+    ],
+    [
+     "bristle",
+     9,
+     15.6
+    ]
+   ],
+   "foe": [
+    [
+     "popper",
+     9,
+     10.6
+    ]
+   ],
+   "sec": 10
+  },
+  "inkCloud": {
+   "mine": [
+    [
+     "thornwall",
+     9,
+     14.6
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     9,
+     12
+    ],
+    [
+     "droplets",
+     9.6,
+     10.8
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "inkCloud",
+     "x": 9,
+     "y": 12,
+     "at": 1
+    }
+   ],
+   "sec": 9
+  },
+  "wildtusk": {
+   "mine": [
+    [
+     "wildtusk",
+     9,
+     15.6
+    ]
+   ],
+   "foe": [
+    [
+     "bristle",
+     8.6,
+     12
+    ],
+    [
+     "sponge",
+     9.6,
+     10.4
+    ]
+   ],
+   "sec": 13
+  },
+  "puffwhale": {
+   "mine": [
+    [
+     "puffwhale",
+     9,
+     18
+    ]
+   ],
+   "foe": [
+    [
+     "fountain",
+     9,
+     11
+    ]
+   ],
+   "sec": 16
+  },
+  "stormcaller": {
+   "mine": [
+    [
+     "stormcaller",
+     9,
+     17.6
+    ]
+   ],
+   "foe": [
+    [
+     "droplets",
+     9,
+     11
+    ],
+    [
+     "bristle",
+     9.8,
+     10.4
+    ]
+   ],
+   "sec": 10
+  },
+  "queenBlot": {
+   "mine": [
+    [
+     "queenBlot",
+     9,
+     17.6
+    ]
+   ],
+   "foe": [
+    [
+     "sponge",
+     9,
+     11
+    ]
+   ],
+   "sec": 13
+  },
+  "fallingStar": {
+   "foe": [
+    [
+     "popper",
+     9,
+     10.6
+    ],
+    [
+     "bristle",
+     9.8,
+     11.8
+    ],
+    [
+     "droplets",
+     8,
+     11.4
+    ]
+   ],
+   "cast": [
+    {
+     "side": 0,
+     "card": "fallingStar",
+     "x": 9,
+     "y": 11.2,
+     "at": 1
+    }
+   ],
+   "sec": 6
   }
  },
  "side": 1.5

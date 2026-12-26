@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_IDS, CARDS, STARTERS, type Rarity } from '../src/data';
+import { CARD_IDS, CARDS, RARITIES, STARTERS, type Rarity } from '../src/data';
 import { Rng } from '../src/sim/rng';
 import { awardWin, CHESTS, claimPrize, grant, rollChest, rollWinTier, TIERS, WIN_ODDS } from '../src/ui/rewards';
 import { save } from '../src/ui/save';
 
 describe('chests', () => {
   for (const tier of TIERS) it(`${tier}: contents match the odds shown in the shop`, () => {
-    const c = CHESTS[tier], r = new Rng(7), N = 20000, first: Record<Rarity, number> = { common: 0, rare: 0, epic: 0, legendary: 0 }; let slots = 0;
-    expect(c.odds.common + c.odds.rare + c.odds.epic + c.odds.legendary).toBeCloseTo(1); expect(c.gems[1]).toBeLessThan(c.gemPrice);
+    const c = CHESTS[tier], r = new Rng(7), N = 20000, first: Record<Rarity, number> = { uncommon: 0, common: 0, rare: 0, epic: 0, legendary: 0 }; let slots = 0;
+    expect(RARITIES.reduce((a, r) => a + c.odds[r], 0)).toBeCloseTo(1); expect(c.gems[1]).toBeLessThan(c.gemPrice);
     for (let i = 0; i < N; i++) {
       const l = rollChest(tier, () => r.next(), CARD_IDS); expect(l.cards.length).toBe(c.picks); expect(l.coins).toBeGreaterThanOrEqual(c.coins[0]); expect(l.coins).toBeLessThanOrEqual(c.coins[1]); expect(l.gems).toBeGreaterThanOrEqual(c.gems[0]); expect(l.gems).toBeLessThanOrEqual(c.gems[1]);
       for (const q of l.cards) { expect(q.copies).toBeGreaterThanOrEqual(c.copies[0]); expect(q.copies).toBeLessThanOrEqual(c.copies[1]); first[q.rarity]++; slots++; }
-      if (c.guarantee === 'epic') expect(l.cards.some((q) => q.rarity === 'epic' || q.rarity === 'legendary')).toBe(true); if (c.guarantee === 'rare') expect(l.cards.some((q) => q.rarity !== 'common')).toBe(true);
+      if (c.guarantee === 'epic') expect(l.cards.some((q) => q.rarity === 'epic' || q.rarity === 'legendary')).toBe(true); if (c.guarantee === 'rare') expect(l.cards.some((q) => q.rarity !== 'common' && q.rarity !== 'uncommon')).toBe(true);
     }
     // The promise can only make things better than the listed chance, by at most its own share of one card.
     const tol = 0.012, p = c.odds, cards = c.picks;
-    const miss = c.guarantee === 'epic' ? (1 - p.epic - p.legendary) ** cards : c.guarantee === 'rare' ? p.common ** cards : 0;
+    const miss = c.guarantee === 'epic' ? (1 - p.epic - p.legendary) ** cards : c.guarantee === 'rare' ? (p.uncommon + p.common) ** cards : 0;
     const epic = c.guarantee === 'epic' ? p.epic + (miss / cards) * (p.epic / (p.epic + p.legendary)) : c.guarantee === 'rare' ? p.epic + (miss / cards) * (p.epic / (p.epic + p.rare + p.legendary)) : p.epic;
-    expect(first.epic / slots).toBeGreaterThan(epic - tol); expect(first.epic / slots).toBeLessThan(epic + tol); expect(first.common / slots).toBeLessThan(p.common + tol);
+    expect(first.epic / slots).toBeGreaterThan(epic - tol); expect(first.epic / slots).toBeLessThan(epic + tol); for (const r of ['uncommon', 'common'] as const) expect(first[r] / slots).toBeLessThan(p[r] + tol);
   });
-  it('better chests are better value', () => { const worth = TIERS.map((t) => { const c = CHESTS[t]; return (c.picks * (c.copies[0] + c.copies[1])) / 2 / c.gemPrice * (1 + c.odds.rare + 3 * c.odds.epic + 8 * c.odds.legendary); }); for (let i = 1; i < worth.length; i++) expect(worth[i]).toBeGreaterThan(worth[i - 1] * 0.95); });
+  it('better chests are better value', () => { const worth = TIERS.map((t) => { const c = CHESTS[t]; return (c.picks * (c.copies[0] + c.copies[1])) / 2 / c.gemPrice * (1 + 0.5 * c.odds.common + 1.5 * c.odds.rare + 3 * c.odds.epic + 8 * c.odds.legendary); }); for (let i = 1; i < worth.length; i++) expect(worth[i]).toBeGreaterThan(worth[i - 1] * 0.95); });
   it('grant adds exactly what was rolled', () => { const l = rollChest('epic', () => 0.3), before = { ...save.copies }, coins = save.coins, had = save.gems; grant(l); expect(save.gems - had).toBe(l.gems); expect(save.coins - coins).toBe(l.coins); let n = 0; for (const k in before) n += save.copies[k as 'needle'] - before[k as 'needle']; expect(n).toBe(l.cards.reduce((a, q) => a + q.copies, 0)); });
 });
 
@@ -39,7 +39,7 @@ describe('finding new cards', () => {
     const mean = (k: (typeof TIERS)[number]) => (CHESTS[k].gems[0] + CHESTS[k].gems[1]) / 2, perWin = TIERS.reduce((a, k) => a + WIN_ODDS[k] * mean(k), 0);
     for (const k of TIERS) { expect(CHESTS[k].gemPrice / perWin).toBeGreaterThan(2); expect(CHESTS[k].gemPrice / perWin).toBeLessThan(40); expect(mean(k)).toBeLessThan(CHESTS[k].gemPrice * 0.3); }
   });
-  it('all rarities exist', () => { for (const k of ['common', 'rare', 'epic', 'legendary']) expect(CARD_IDS.some((c) => CARDS[c].rarity === k)).toBe(true); });
+  it('all rarities exist', () => { for (const k of RARITIES) expect(CARD_IDS.some((c) => CARDS[c].rarity === k)).toBe(true); });
 });
 describe('win chests', () => {
   const reset = () => { save.prizes = []; save.paid = []; };

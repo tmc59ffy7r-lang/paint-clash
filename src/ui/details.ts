@@ -1,10 +1,10 @@
-import { CARDS, CLASSES, type CardId } from '../data';
+import { CARDS, type CardId } from '../data';
 import { restAnim } from '../render3/anim';
 import { t } from '../text';
-import { button, cardEl, classTag, CLASS_ICON, coins, drawPortrait, feedback, h, ICON, kit, liveCanvas, modal, palettes, svg } from './dom';
+import { button, cardEl, classTag, coins, drawPortrait, feedback, h, ICON, kit, liveCanvas, modal, palettes, svg, toast } from './dom';
 import { demoSection } from './demoStage';
 import { playLevelUp } from './levelUp';
-import { aimText, cardStats, powerText, statIcon } from './stats';
+import { aimText, cardStats, gains, powerText, statIcon } from './stats';
 import { canUpgrade, owns, save, upgrade, upgradeNeeds } from './save';
 
 /** Card details. "deck" adds the add/remove action used by the deck builder. */
@@ -20,24 +20,37 @@ export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck:
       if (card === 'bristle' && c > 5.0 && c < 5.5) { a.special = 1 - (c - 5.0) / 0.5; a.wind = 0; a.rel = 1; }
       a.swell = card === 'sponge' ? Math.min(1, c / 5) : card === 'fountain' ? Math.min(1, c / 5) : 0;
     }
-    g.fillStyle = pal.floorDeep; g.globalAlpha = 0.22; g.beginPath(); g.ellipse(w / 2, ht * 0.89, 88 * un, 15 * un, 0, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = 'rgba(10,2,30,.45)'; g.beginPath(); g.ellipse(w / 2, ht * 0.89, 78 * un, 11 * un, 0, 0, 7); g.fill();
     drawPortrait(g, card, w, ht, a, pal, false, 0.82);
   });
-  const list = (key: 'strong' | 'weak' | 'partners') => h('div', `rel ${key}`, h('h3', '', t(key === 'partners' ? 'cards.partners' : `demo.${key}`)), h('div', 'minis', ...d[key].map((c) => { const e = cardEl(c); e.addEventListener('click', () => { feedback.play('tap'); m.close(); showDetails(c, onChange); }); return e; })));
+  const lv = save.levels[card], need = upgradeNeeds(card), mine = owns(card), plus = mine && !offer ? gains(card) : {};
+  const list = (key: 'strong' | 'weak' | 'partners') => h('div', `rel ${key}`, h('h3', '', t(`cards.${key}`)), h('div', 'minis', ...d[key].slice(0, 3).map((c) => { const e = cardEl(c); e.addEventListener('click', () => { feedback.play('tap'); m.close(); showDetails(c, onChange); }); return e; })));
   const demo = demoSection(card);
-  const lv = save.levels[card], need = upgradeNeeds(card);
-  const statBox = h('div', 'stats', ...cardStats(card).map((q) => { const bar = h('i'); if (q.bar) bar.style.width = q.bar * 100 + '%'; return h('div', q.bar ? 'main' : '', statIcon(q.key), h('span', '', t(d.kind === 'building' && q.key === 'paint' ? 'stats.paintArea' : `stats.${q.key}`)), h('b', '', q.value), q.bar ? h('em', '', bar) : null); }));
-  const duel = d.cls === 'tank' || d.cls === 'melee' || d.cls === 'ranged' ? h('p', 'duel', h('span', 'up', t(`classes.${d.cls}.beats`)), h('span', 'down', t(`classes.${d.cls}.loses`))) : null;
-  const classBox = h('div', 'classbox', svg(CLASS_ICON[d.cls]), h('div', '', h('h3', '', `${t(`classes.${d.cls}.name`)}: ${t(`classes.${d.cls}.short`)}`), h('p', '', t(`classes.${d.cls}.rule`)), duel));
-  classBox.style.setProperty('--cls', CLASSES[d.cls].color);
+  // Three pages side by side: the film, the numbers, the friends and foes.
+  const facts = h('div', 'cpage cfacts', ...cardStats(card).slice(0, 8).map((q) => { const bar = h('i'); if (q.bar) bar.style.width = q.bar * 100 + '%'; return h('div', 'cfact', statIcon(q.key), h('span', '', t(d.kind === 'building' && q.key === 'paint' ? 'stats.paintArea' : `stats.${q.key}`)), h('b', '', q.value, plus[q.key] ? h('u', '', plus[q.key]) : null), q.bar ? h('em', '', bar) : null); }),
+    h('div', 'cfact wide', svg(ICON.aim, 'sico'), h('span', '', t('targets.title')), h('b', '', aimText(card).name)));
+  const pages = [h('div', 'cpage film', demo.root), facts, h('div', 'cpage links', list('strong'), list('weak'), list('partners'), h('p', 'tip', t(`card.${card}.tip`)))];
+  const track = h('div', 'ctrack', ...pages), names = ['cards.pageFilm', 'cards.pageStats', 'cards.pageLinks'];
+  const go = (i: number) => { feedback.play('tap'); track.scrollTo({ left: i * track.clientWidth, behavior: save.reducedMotion ? 'auto' : 'smooth' }); };
+  const dots = names.map((k, i) => { const b = button('cdot', () => go(i), h('i')); b.setAttribute('aria-label', t(k)); return b; }), word = h('b', 'cword', t(names[0]));
+  const next = button('cnext', () => go((at + 1) % pages.length), h('i')); next.setAttribute('aria-label', t('cards.pageNext')); let at = 0;
+  const mark = () => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== at) { at = i; word.textContent = t(names[at]); } dots.forEach((b, k) => b.classList.toggle('on', k === at)); next.classList.toggle('back', at === pages.length - 1); }; track.addEventListener('scroll', mark, { passive: true });
+  // What an upgrade gives is written on the way to the button, before anything is paid.
+  const gain = Object.entries(plus).slice(0, 3).map(([k, v]) => h('span', '', statIcon(k), h('b', '', v), h('small', '', t(`stats.${k}`))));
   const have = h('i'); have.style.width = need ? Math.min(100, (save.copies[card] / need.copies) * 100) + '%' : '100%';
-  const have0 = owns(card), up = !have0 ? h('span', 'maxed', t('cards.lockedBtn')) : need ? button('btn gold up', () => { const before = cardStats(card); if (upgrade(card)) { m.close(); onChange(); playLevelUp(card, need.copies, before, () => showDetails(card, onChange, deck)); } else feedback.play('deny'); }, kit('i-up'), t('cards.upgrade'), coins(need.coins)) : h('span', 'maxed', t('cards.max'));
-  if (have0 && need && !canUpgrade(card)) up.classList.add('off');
-  const m = modal('details', h('div', `sheet r-${d.rarity}${d.cls === 'spell' ? ' spellcard' : ''}`, button('x', () => m.close(), svg(ICON.close)),
-    h('div', 'stage', stage,  h('div', 'cost', kit('drop-big', 'dropico'), h('b', '', String(d.cost))), h('strong', 'sname', t(`card.${card}.name`))),
-    h('div', 'dbody', h('div', 'dhead', h('h2', '', t(`card.${card}.name`)), h('div', `lvplate${need ? '' : ' max'}`, kit(need ? 'level-blue' : 'level-foe', 'plate'), h('b', 'shieldn', String(lv)), h('span', 'pname', t('cards.levelWord')))), h('p', 'tags', classTag(d.cls), d.cls !== 'building' && d.cls !== 'spell' ? h('span', '', t(`roles.${d.role}`)) : null, h('span', 'rar', t(`rarity.${d.rarity}`)), null),
-      h('p', 'desc', t(`card.${card}.desc`)), h('div', 'how', h('h3', '', t('cards.how')), h('p', '', t(`card.${card}.tip`))), statBox, h('div', 'aimbox', svg(ICON.aim), h('div', '', h('h3', '', `${t('targets.title')}: ${aimText(card).name}`), h('p', '', aimText(card).rule))), classBox, h('div', 'power', h('h3', '', t('cards.power')), h('p', '', powerText(card))), list('strong'), list('weak'), list('partners'), demo.root),
-    offer ? h('div', 'dfoot sale', h('b', '', t('shop.copies', { n: offer.copies })), h('span', 'have', t(have0 ? 'shop.youHave' : 'shop.newCard', { n: save.copies[card] })), button('btn gold', () => { if (offer.take()) m.close(); }, t('shop.buy'), coins(offer.price))) : h('div', deck && !deck.inDeck ? 'dfoot two' : 'dfoot', have0 && need ? h('div', 'copies', h('div', 'cbar gauge', have), h('span', '', t('cards.copies', { have: save.copies[card], need: need.copies }))) : null, up, deck && !deck.inDeck ? button('btn go', () => { m.close(); deck.use(); }, t('cards.use')) : null)));
-  demo.start(m.root);
-  m.root.addEventListener('click', (e) => { if (e.target === m.root) m.close(); });
+  const up = !mine ? h('span', 'maxed', t('cards.lockedBtn')) : need ? button('btn gold up', () => { const before = cardStats(card); if (upgrade(card)) { m.close(); onChange(); playLevelUp(card, need.copies, before, () => showDetails(card, onChange, deck)); } else { feedback.play('deny'); toast(t(save.copies[card] < need.copies ? 'cards.needCopies' : 'shop.poor', { n: need.copies - save.copies[card] })); } }, h('span', '', t('cards.upgrade')), coins(need.coins)) : h('span', 'maxed', t('cards.max'));
+  if (mine && need && !canUpgrade(card)) up.classList.add('off');
+  const use = deck && !deck.inDeck ? button('btn go', () => { m.close(); deck.use(); }, t('cards.use')) : null;
+  const foot = offer ? h('div', 'cfoot2 sale', h('div', 'have', h('b', '', t('shop.copies', { n: offer.copies })), h('small', '', t(mine ? 'shop.youHave' : 'shop.newCard', { n: save.copies[card] }))), button('btn gold', () => { if (offer.take()) m.close(); }, h('span', '', t('shop.buy')), coins(offer.price)))
+    : h('div', 'cfoot2', gain.length ? h('div', 'gain', h('em', '', t('cards.nextLevel', { n: lv + 1 })), ...gain) : null, h('div', 'cbtns', use, up));
+  const m = modal('cinfo', h('div', `csheet r-${d.rarity}`,
+    h('div', 'chero', h('i', 'cglow'), stage),
+    h('div', 'cpanel', button('x', () => m.close(), svg(ICON.close)), h('div', 'cost', kit('drop-big', 'dropico'), h('b', '', String(d.cost))),
+      h('h2', '', t(`card.${card}.name`)), h('p', 'ckind', h('span', 'rar', t(`rarity.${d.rarity}`)), classTag(d.cls)),
+      mine ? h('div', 'clevel', h('b', '', t('cards.level', { n: lv })), h('div', 'cbar', have, h('span', '', need ? `${save.copies[card]}/${need.copies}` : t('cards.max')))) : null,
+      h('p', 'cpower', powerText(card)),
+      h('div', 'cview', track, next, h('div', 'cdots', ...dots, word)),
+      foot)));
+  mark(); demo.start(m.root);
+  m.root.addEventListener('click', (e) => { if (e.target === m.root || (e.target as HTMLElement).classList.contains('csheet')) m.close(); });
 }

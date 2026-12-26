@@ -4,8 +4,8 @@
     "cost": 3,
     "kind": "unit",
     "count": 1,
-    "hp": 420,
-    "damage": 51,
+    "hp": 430,
+    "damage": 53,
     "interval": 1.1,
     "speed": 1.3,
     "range": 0.45,
@@ -15,7 +15,7 @@
     "heavy": true,
     "flying": false,
     "role": "fighter",
-    "rarity": "common",
+    "rarity": "uncommon",
     "power": {
       "type": "sweep",
       "every": 3,
@@ -61,7 +61,7 @@
     "heavy": false,
     "flying": false,
     "role": "swarm",
-    "rarity": "common",
+    "rarity": "uncommon",
     "power": {
       "type": "deathSplat",
       "radius": 0.6,
@@ -94,7 +94,7 @@
     "cost": 6,
     "kind": "unit",
     "count": 1,
-    "hp": 1840,
+    "hp": 1993,
     "damage": 90,
     "interval": 1.6,
     "speed": 0.74,
@@ -137,8 +137,8 @@
     "cost": 4,
     "kind": "unit",
     "count": 1,
-    "hp": 360,
-    "damage": 80,
+    "hp": 350,
+    "damage": 86.7,
     "interval": 1.5,
     "speed": 1,
     "range": 4.5,
@@ -148,7 +148,7 @@
     "heavy": false,
     "flying": false,
     "role": "area",
-    "rarity": "rare",
+    "rarity": "common",
     "projectile": {
       "kind": "balloon",
       "speed": 7,
@@ -181,7 +181,7 @@
     "cost": 4,
     "kind": "unit",
     "count": 1,
-    "hp": 192,
+    "hp": 187,
     "damage": 250,
     "interval": 2.3,
     "speed": 0.9,
@@ -192,7 +192,7 @@
     "heavy": false,
     "flying": false,
     "role": "sniper",
-    "rarity": "rare",
+    "rarity": "common",
     "projectile": {
       "kind": "needle",
       "speed": 26,
@@ -242,7 +242,7 @@
     "heavy": false,
     "flying": false,
     "role": "rusher",
-    "rarity": "rare",
+    "rarity": "common",
     "power": {
       "type": "rush",
       "ram": 2.5,
@@ -278,8 +278,8 @@
     "cost": 3,
     "kind": "unit",
     "count": 1,
-    "hp": 525,
-    "damage": 55,
+    "hp": 528,
+    "damage": 54,
     "interval": 1.2,
     "speed": 1.1,
     "range": 0.45,
@@ -289,7 +289,7 @@
     "heavy": false,
     "flying": false,
     "role": "painter",
-    "rarity": "common",
+    "rarity": "uncommon",
     "power": {
       "type": "absorb",
       "healPerTile": 15
@@ -317,8 +317,8 @@
     "cost": 3,
     "kind": "unit",
     "count": 1,
-    "hp": 240,
-    "damage": 47,
+    "hp": 225,
+    "damage": 44,
     "interval": 1,
     "speed": 2.2,
     "range": 1.5,
@@ -328,7 +328,7 @@
     "heavy": false,
     "flying": true,
     "role": "flyer",
-    "rarity": "rare",
+    "rarity": "common",
     "projectile": {
       "kind": "dart",
       "speed": 12
@@ -363,8 +363,8 @@
     "cost": 4,
     "kind": "building",
     "count": 1,
-    "hp": 385,
-    "damage": 33,
+    "hp": 410,
+    "damage": 35,
     "interval": 0.85,
     "speed": 0,
     "range": 3.8,
@@ -374,7 +374,7 @@
     "heavy": true,
     "flying": false,
     "role": "building",
-    "rarity": "rare",
+    "rarity": "common",
     "lifetime": 25,
     "projectile": {
       "kind": "blob",
@@ -410,13 +410,13 @@
     "kind": "spell",
     "count": 0,
     "role": "spell",
-    "rarity": "common",
+    "rarity": "uncommon",
     "spell": {
       "type": "lock",
-      "radius": 3.6,
+      "radius": 3.67,
       "duration": 7,
       "delay": 0.15,
-      "shield": 0.6
+      "shield": 0.62
     },
     "strong": [
       "paintBomb",
@@ -441,8 +441,8 @@
     "rarity": "epic",
     "spell": {
       "type": "bomb",
-      "radius": 2.72,
-      "damage": 170,
+      "radius": 2.92,
+      "damage": 191,
       "delay": 1,
       "paints": true
     },
@@ -464,14 +464,14 @@
     "kind": "spell",
     "count": 0,
     "role": "spell",
-    "rarity": "common",
+    "rarity": "uncommon",
     "spell": {
       "type": "frost",
       "radius": 3.6,
       "slow": 0.4,
       "duration": 6,
       "delay": 0.25,
-      "damage": 65
+      "damage": 60
     },
     "strong": [
       "roller",
@@ -491,8 +491,8 @@
     "cost": 3,
     "kind": "unit",
     "count": 3,
-    "hp": 66,
-    "damage": 28,
+    "hp": 62.4,
+    "damage": 27,
     "interval": 0.9,
     "speed": 2.1,
     "range": 0.55,
@@ -503,7 +503,7 @@
     "flying": true,
     "targets": "all",
     "role": "flyer",
-    "rarity": "common",
+    "rarity": "uncommon",
     "siege": {
       "power": 0.3,
       "radius": 0.95
@@ -542,7 +542,7 @@
     "flying": false,
     "targets": "all",
     "role": "area",
-    "rarity": "common",
+    "rarity": "uncommon",
     "siege": {
       "power": 0.4,
       "radius": 1.3
@@ -574,8 +574,8 @@
     "cost": 2,
     "kind": "unit",
     "count": 1,
-    "hp": 440,
-    "damage": 245,
+    "hp": 465,
+    "damage": 255,
     "interval": 1.6,
     "speed": 1.1,
     "range": 6,
@@ -586,7 +586,7 @@
     "flying": false,
     "targets": "air",
     "role": "sniper",
-    "rarity": "common",
+    "rarity": "uncommon",
     "siege": {
       "power": 0.75,
       "radius": 1.3
@@ -618,7 +618,7 @@
     "kind": "unit",
     "count": 1,
     "hp": 280,
-    "damage": 130,
+    "damage": 125,
     "interval": 1.1,
     "speed": 1.7,
     "range": 0.5,
@@ -662,8 +662,8 @@
     "cost": 3,
     "kind": "unit",
     "count": 1,
-    "hp": 350,
-    "damage": 53,
+    "hp": 360,
+    "damage": 55,
     "interval": 1.1,
     "speed": 1.2,
     "range": 0.45,
@@ -703,7 +703,7 @@
     "cost": 4,
     "kind": "unit",
     "count": 1,
-    "hp": 525,
+    "hp": 535,
     "damage": 95,
     "interval": 1.4,
     "speed": 1.5,
@@ -745,7 +745,7 @@
     "cost": 5,
     "kind": "unit",
     "count": 1,
-    "hp": 940,
+    "hp": 1115,
     "damage": 90,
     "interval": 1.7,
     "speed": 0.8,
@@ -757,7 +757,7 @@
     "flying": false,
     "targets": "buildings",
     "role": "tank",
-    "rarity": "rare",
+    "rarity": "common",
     "siege": {
       "power": 1,
       "radius": 2.1
@@ -786,8 +786,8 @@
     "cost": 4,
     "kind": "unit",
     "count": 1,
-    "hp": 520,
-    "damage": 47,
+    "hp": 470,
+    "damage": 44,
     "interval": 1.2,
     "speed": 0.95,
     "range": 4.2,
@@ -831,8 +831,8 @@
     "cost": 3,
     "kind": "unit",
     "count": 1,
-    "hp": 605,
-    "damage": 61,
+    "hp": 585,
+    "damage": 60,
     "interval": 1.3,
     "speed": 1.05,
     "range": 0.5,
@@ -843,7 +843,7 @@
     "flying": false,
     "targets": "ground",
     "role": "support",
-    "rarity": "rare",
+    "rarity": "common",
     "siege": {
       "power": 0.55,
       "radius": 1.5
@@ -872,8 +872,8 @@
     "cost": 6,
     "kind": "unit",
     "count": 1,
-    "hp": 1260,
-    "damage": 80,
+    "hp": 1425,
+    "damage": 90,
     "interval": 1.5,
     "speed": 0.8,
     "range": 0.5,
@@ -914,7 +914,7 @@
     "cost": 6,
     "kind": "unit",
     "count": 1,
-    "hp": 815,
+    "hp": 755,
     "damage": 95,
     "interval": 1.5,
     "speed": 1.15,
@@ -957,8 +957,8 @@
     "cost": 4,
     "kind": "building",
     "count": 1,
-    "hp": 450,
-    "damage": 109,
+    "hp": 440,
+    "damage": 105,
     "interval": 3,
     "speed": 0,
     "range": 8.5,
@@ -1003,7 +1003,7 @@
     "cost": 5,
     "kind": "building",
     "count": 1,
-    "hp": 930,
+    "hp": 894,
     "damage": 0,
     "interval": 1,
     "speed": 0,
@@ -1036,7 +1036,7 @@
     "power": {
       "type": "summon",
       "card": "droplets",
-      "pulseSec": 3.5,
+      "pulseSec": 3.66,
       "every": 2
     }
   },
@@ -1045,7 +1045,7 @@
     "cost": 3,
     "kind": "building",
     "count": 1,
-    "hp": 740,
+    "hp": 685,
     "damage": 0,
     "interval": 1,
     "speed": 0,
@@ -1057,7 +1057,7 @@
     "flying": false,
     "targets": "units",
     "role": "building",
-    "rarity": "rare",
+    "rarity": "common",
     "lifetime": 24,
     "siege": {
       "power": 0.5,
@@ -1077,7 +1077,7 @@
     ],
     "power": {
       "type": "chillAura",
-      "radius": 4
+      "radius": 3.9
     }
   },
   "thornwall": {
@@ -1085,7 +1085,7 @@
     "cost": 2,
     "kind": "building",
     "count": 1,
-    "hp": 510,
+    "hp": 490,
     "damage": 0,
     "interval": 1,
     "speed": 0,
@@ -1097,7 +1097,7 @@
     "flying": false,
     "targets": "units",
     "role": "building",
-    "rarity": "common",
+    "rarity": "uncommon",
     "lifetime": 30,
     "siege": {
       "power": 0.5,
@@ -1126,14 +1126,15 @@
     "kind": "spell",
     "count": 0,
     "role": "spell",
-    "rarity": "rare",
+    "rarity": "common",
     "targets": "buildings",
     "spell": {
       "type": "bomb",
-      "radius": 2.3,
-      "damage": 860,
-      "delay": 1.2,
-      "paints": true
+      "radius": 2.7,
+      "damage": 800,
+      "delay": 0.9,
+      "paints": true,
+      "vsBuilding": 1.35
     },
     "strong": [
       "inkMortar",
@@ -1153,12 +1154,12 @@
     "kind": "spell",
     "count": 0,
     "role": "spell",
-    "rarity": "epic",
+    "rarity": "rare",
     "targets": "ground",
     "spell": {
       "type": "bomb",
-      "radius": 3.74,
-      "damage": 51,
+      "radius": 3.99,
+      "damage": 56,
       "vsBuilding": 3.4,
       "delay": 0.5,
       "pulses": 3,
@@ -1187,8 +1188,8 @@
     "targets": "units",
     "spell": {
       "type": "pull",
-      "radius": 4.4,
-      "damage": 8.5,
+      "radius": 4.11,
+      "damage": 9.2,
       "delay": 0.3,
       "pulses": 12,
       "pulseSec": 0.1,
@@ -1217,11 +1218,11 @@
     "spell": {
       "type": "zap",
       "radius": 4,
-      "damage": 172,
+      "damage": 161,
       "delay": 0.35,
       "count": 3,
       "stun": 0.7,
-      "splash": 1.27,
+      "splash": 1.24,
       "paints": true
     },
     "strong": [
@@ -1242,15 +1243,15 @@
     "kind": "spell",
     "count": 0,
     "role": "spell",
-    "rarity": "common",
+    "rarity": "uncommon",
     "targets": "units",
     "spell": {
       "type": "rally",
       "radius": 4.5,
       "delay": 0.2,
       "duration": 8,
-      "haste": 0.5,
-      "heal": 90
+      "haste": 0.494,
+      "heal": 95
     },
     "strong": [
       "bristle",
@@ -1264,12 +1265,487 @@
       "ramhorn"
     ]
   },
+  "quills": {
+    "kind": "unit",
+    "count": 3,
+    "heavy": false,
+    "flying": false,
+    "cls": "ranged",
+    "cost": 2,
+    "hp": 39,
+    "damage": 14.4,
+    "interval": 1.1,
+    "speed": 1.3,
+    "range": 4.2,
+    "sight": 6.4,
+    "radius": 0.33,
+    "mass": 0.7,
+    "targets": "all",
+    "role": "swarm",
+    "rarity": "uncommon",
+    "siege": {
+      "power": 0.2,
+      "radius": 0.9
+    },
+    "projectile": {
+      "kind": "nib",
+      "speed": 16
+    },
+    "strong": [
+      "sponge",
+      "shellback"
+    ],
+    "weak": [
+      "popper",
+      "fizz"
+    ],
+    "partners": [
+      "sponge",
+      "bigBucket"
+    ]
+  },
+  "grumblers": {
+    "kind": "unit",
+    "count": 2,
+    "heavy": false,
+    "flying": false,
+    "cls": "melee",
+    "cost": 3,
+    "hp": 195,
+    "damage": 37,
+    "interval": 1.1,
+    "speed": 1.35,
+    "range": 0.45,
+    "sight": 5,
+    "radius": 0.42,
+    "mass": 2.2,
+    "targets": "ground",
+    "role": "fighter",
+    "rarity": "uncommon",
+    "siege": {
+      "power": 0.42,
+      "radius": 1.3
+    },
+    "power": {
+      "type": "avenge",
+      "radius": 8,
+      "haste": 0.6,
+      "sec": 6
+    },
+    "prefers": [
+      "ranged"
+    ],
+    "strong": [
+      "wispKeeper",
+      "angler"
+    ],
+    "weak": [
+      "bigBucket",
+      "slagheart"
+    ],
+    "partners": [
+      "quills",
+      "thumper"
+    ]
+  },
+  "fizz": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": false,
+    "cls": "melee",
+    "cost": 2,
+    "hp": 195,
+    "damage": 195,
+    "interval": 0.6,
+    "speed": 2.3,
+    "range": 0.4,
+    "sight": 5.5,
+    "radius": 0.4,
+    "mass": 1,
+    "targets": "ground",
+    "role": "area",
+    "rarity": "common",
+    "siege": {
+      "power": 0.5,
+      "radius": 1.3
+    },
+    "power": {
+      "type": "detonate",
+      "radius": 2.15
+    },
+    "vsTower": 1,
+    "strong": [
+      "quills",
+      "grumblers"
+    ],
+    "weak": [
+      "shellback",
+      "paperPlane"
+    ],
+    "partners": [
+      "whirlpool",
+      "bigBucket"
+    ]
+  },
+  "shellback": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": true,
+    "flying": false,
+    "cls": "tank",
+    "cost": 4,
+    "hp": 785,
+    "damage": 65,
+    "interval": 1.3,
+    "speed": 0.95,
+    "range": 0.45,
+    "sight": 4.8,
+    "radius": 0.65,
+    "mass": 7,
+    "targets": "ground",
+    "role": "tank",
+    "rarity": "common",
+    "siege": {
+      "power": 0.75,
+      "radius": 1.8
+    },
+    "power": {
+      "type": "shell",
+      "amount": 80
+    },
+    "strong": [
+      "fizz",
+      "roller"
+    ],
+    "weak": [
+      "popper",
+      "quills"
+    ],
+    "partners": [
+      "popper",
+      "stormcaller"
+    ],
+    "vsTower": 1.3
+  },
+  "moonWell": {
+    "cls": "building",
+    "cost": 3,
+    "kind": "building",
+    "count": 1,
+    "hp": 690,
+    "damage": 0,
+    "interval": 1,
+    "speed": 0,
+    "range": 0,
+    "sight": 0,
+    "radius": 0.9,
+    "mass": 1000,
+    "heavy": true,
+    "flying": false,
+    "targets": "units",
+    "role": "building",
+    "rarity": "rare",
+    "lifetime": 26,
+    "siege": {
+      "power": 0.5,
+      "radius": 1
+    },
+    "power": {
+      "type": "heal",
+      "radius": 4.29,
+      "amount": 30,
+      "pulseSec": 1.03
+    },
+    "strong": [
+      "bristle",
+      "grumblers"
+    ],
+    "weak": [
+      "ramhorn",
+      "digger"
+    ],
+    "partners": [
+      "wildtusk",
+      "shellback"
+    ]
+  },
+  "angler": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": false,
+    "cls": "ranged",
+    "cost": 4,
+    "hp": 300,
+    "damage": 120,
+    "interval": 1.9,
+    "speed": 1,
+    "range": 5.2,
+    "sight": 7.4,
+    "radius": 0.45,
+    "mass": 2,
+    "targets": "all",
+    "role": "sniper",
+    "rarity": "rare",
+    "siege": {
+      "power": 0.7,
+      "radius": 1.4
+    },
+    "projectile": {
+      "kind": "lure",
+      "speed": 15
+    },
+    "power": {
+      "type": "reel",
+      "pull": 2.4
+    },
+    "strong": [
+      "popper",
+      "paperPlane",
+      "puffwhale"
+    ],
+    "weak": [
+      "grumblers",
+      "shade"
+    ],
+    "partners": [
+      "fizz",
+      "slagheart"
+    ]
+  },
+  "inkCloud": {
+    "cls": "spell",
+    "cost": 3,
+    "kind": "spell",
+    "count": 0,
+    "role": "spell",
+    "rarity": "rare",
+    "targets": "all",
+    "spell": {
+      "type": "bomb",
+      "radius": 3.1,
+      "damage": 26,
+      "delay": 0.6,
+      "pulses": 8,
+      "pulseSec": 0.7
+    },
+    "strong": [
+      "droplets",
+      "quills"
+    ],
+    "weak": [
+      "bigBucket"
+    ],
+    "partners": [
+      "whirlpool",
+      "frostCan"
+    ]
+  },
+  "wildtusk": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": false,
+    "cls": "melee",
+    "cost": 4,
+    "hp": 485,
+    "damage": 57,
+    "interval": 1.05,
+    "speed": 1.35,
+    "range": 0.5,
+    "sight": 5.2,
+    "radius": 0.6,
+    "mass": 5,
+    "targets": "ground",
+    "role": "fighter",
+    "rarity": "epic",
+    "siege": {
+      "power": 0.7,
+      "radius": 1.7
+    },
+    "power": {
+      "type": "rage",
+      "haste": 0.8
+    },
+    "strong": [
+      "bristle",
+      "needle"
+    ],
+    "weak": [
+      "cinders",
+      "bigBucket"
+    ],
+    "partners": [
+      "moonWell",
+      "wispKeeper"
+    ]
+  },
+  "puffwhale": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": true,
+    "cls": "melee",
+    "cost": 5,
+    "hp": 615,
+    "damage": 220,
+    "interval": 2.4,
+    "speed": 1,
+    "range": 0.5,
+    "sight": 6.5,
+    "radius": 0.8,
+    "mass": 6,
+    "targets": "buildings",
+    "role": "flyer",
+    "rarity": "epic",
+    "siege": {
+      "power": 0.9,
+      "radius": 1.8
+    },
+    "power": {
+      "type": "deathSplat",
+      "radius": 2.2,
+      "blast": 110
+    },
+    "vsTower": 0.65,
+    "strong": [
+      "inkMortar",
+      "thornwall"
+    ],
+    "weak": [
+      "skyhook",
+      "angler"
+    ],
+    "partners": [
+      "bigBucket",
+      "warPaint"
+    ]
+  },
+  "stormcaller": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": false,
+    "cls": "ranged",
+    "cost": 5,
+    "hp": 375,
+    "damage": 105,
+    "interval": 1.6,
+    "speed": 1,
+    "range": 5,
+    "sight": 7,
+    "radius": 0.48,
+    "mass": 2.4,
+    "targets": "all",
+    "role": "area",
+    "rarity": "legendary",
+    "siege": {
+      "power": 0.55,
+      "radius": 1.5
+    },
+    "projectile": {
+      "kind": "spark",
+      "speed": 22
+    },
+    "power": {
+      "type": "chain",
+      "jumps": 2,
+      "share": 0.6,
+      "radius": 3
+    },
+    "strong": [
+      "cinders",
+      "quills"
+    ],
+    "weak": [
+      "roller",
+      "shade"
+    ],
+    "partners": [
+      "shellback",
+      "whirlpool"
+    ]
+  },
+  "queenBlot": {
+    "kind": "unit",
+    "count": 1,
+    "heavy": false,
+    "flying": false,
+    "cls": "support",
+    "cost": 5,
+    "hp": 520,
+    "damage": 48,
+    "interval": 1.3,
+    "speed": 0.95,
+    "range": 4.2,
+    "sight": 6.4,
+    "radius": 0.6,
+    "mass": 4,
+    "targets": "all",
+    "role": "support",
+    "rarity": "legendary",
+    "siege": {
+      "power": 0.5,
+      "radius": 1.4
+    },
+    "projectile": {
+      "kind": "blob",
+      "speed": 11
+    },
+    "power": {
+      "type": "summon",
+      "card": "droplets",
+      "pulseSec": 5,
+      "every": 2
+    },
+    "strong": [
+      "sponge",
+      "angler"
+    ],
+    "weak": [
+      "stormcaller",
+      "inkwyrm"
+    ],
+    "partners": [
+      "thumper",
+      "bigBucket"
+    ]
+  },
+  "fallingStar": {
+    "cls": "spell",
+    "cost": 5,
+    "kind": "spell",
+    "count": 0,
+    "role": "spell",
+    "rarity": "legendary",
+    "targets": "all",
+    "spell": {
+      "type": "bomb",
+      "radius": 2.75,
+      "damage": 470,
+      "delay": 1.25,
+      "stun": 1.2,
+      "paints": true
+    },
+    "strong": [
+      "popper",
+      "stormcaller"
+    ],
+    "weak": [
+      "bigBucket"
+    ],
+    "partners": [
+      "whirlpool",
+      "frostCan"
+    ]
+  },
   "tower": {
     "cls": "building",
     "cost": 0,
     "kind": "building",
     "count": 1,
-    "hp": 3300,
+    "hp": 3525,
     "damage": 62,
     "interval": 1.2,
     "speed": 0,
@@ -1280,7 +1756,7 @@
     "heavy": true,
     "flying": false,
     "role": "building",
-    "rarity": "common",
+    "rarity": "uncommon",
     "tower": true,
     "projectile": {
       "kind": "blob",

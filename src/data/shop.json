@@ -42,9 +42,10 @@
         3
       ],
       "odds": {
-        "common": 0.72,
-        "rare": 0.22,
-        "epic": 0.05,
+        "uncommon": 0.55,
+        "common": 0.28,
+        "rare": 0.12,
+        "epic": 0.04,
         "legendary": 0.01
       },
       "guarantee": null
@@ -65,9 +66,10 @@
         7
       ],
       "odds": {
-        "common": 0.52,
-        "rare": 0.35,
-        "epic": 0.11,
+        "uncommon": 0.34,
+        "common": 0.33,
+        "rare": 0.22,
+        "epic": 0.09,
         "legendary": 0.02
       },
       "guarantee": "rare"
@@ -88,9 +90,10 @@
         16
       ],
       "odds": {
-        "common": 0.33,
-        "rare": 0.4,
-        "epic": 0.22,
+        "uncommon": 0.2,
+        "common": 0.25,
+        "rare": 0.3,
+        "epic": 0.2,
         "legendary": 0.05
       },
       "guarantee": "epic"
@@ -111,9 +114,10 @@
         40
       ],
       "odds": {
-        "common": 0.15,
-        "rare": 0.4,
-        "epic": 0.33,
+        "uncommon": 0.08,
+        "common": 0.17,
+        "rare": 0.31,
+        "epic": 0.32,
         "legendary": 0.12
       },
       "guarantee": "epic"
@@ -122,15 +126,17 @@
   "daily": {
     "offers": 3,
     "copies": {
+      "uncommon": 4,
       "common": 3,
       "rare": 2,
       "epic": 1,
       "legendary": 1
     },
     "price": {
+      "uncommon": 30,
       "common": 45,
-      "rare": 60,
-      "epic": 80,
+      "rare": 65,
+      "epic": 90,
       "legendary": 160
     }
   },

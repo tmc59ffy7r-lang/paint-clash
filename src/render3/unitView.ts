@@ -7,8 +7,8 @@ import type { Puppet } from './mesh';
 import { MODELS, pose } from './models';
 
 /** How much of its full size a character has on the battlefield, and how quickly its legs go per tile. */
-const SCALE: Partial<Record<CardId, number>> = { droplets: 1.12, cinders: 1.25, bigBucket: 1.02, gravel: 1.04, slagheart: 1.08, inkwyrm: 1.3, tower: 1.08, paperPlane: 1.25, fountain: 1, inkMortar: 1, bubblePit: 1, chillTotem: 1, thornwall: 1 };
-const PACE: Partial<Record<CardId, number>> = { droplets: 3.4, bigBucket: 4.2, gravel: 3.6, slagheart: 3.6, roller: 1.1, ramhorn: 3.4 };
+const SCALE: Partial<Record<CardId, number>> = { droplets: 1.12, cinders: 1.25, quills: 1.22, grumblers: 1.12, puffwhale: 1.1, moonWell: 1, bigBucket: 1.02, gravel: 1.04, slagheart: 1.08, inkwyrm: 1.3, tower: 1.08, paperPlane: 1.25, fountain: 1, inkMortar: 1, bubblePit: 1, chillTotem: 1, thornwall: 1 };
+const PACE: Partial<Record<CardId, number>> = { droplets: 3.4, bigBucket: 4.2, gravel: 3.6, slagheart: 3.6, roller: 1.1, shellback: 4, fizz: 6.5, ramhorn: 3.4 };
 
 /** One character on the battlefield: its puppet plus everything the battle view remembers about it. */
 export class UnitView {

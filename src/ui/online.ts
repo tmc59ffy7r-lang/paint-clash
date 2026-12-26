@@ -45,7 +45,7 @@ export function searchGlobal(): void {
 
 /** Opponent found: both players slide in while the server counts down, then the battle is already there. */
 function begin(start: MatchStart, foeAway = false): void {
-  for (const k of Object.keys(open)) shut(k); document.querySelectorAll('.modal.results, .modal.details, .modal.small, .modal.scan').forEach((e) => e.remove());
+  for (const k of Object.keys(open)) shut(k); document.querySelectorAll('.modal.results, .modal.cinfo, .modal.small, .modal.scan').forEach((e) => e.remove());
   document.querySelector('.modal.versusx')?.remove(); const game = new OnlineGame(start, foeAway); host.play(game); if (start.startIn <= 300) return;
   versus({ kind: start.kind, you: { name: start.me.name, sub: t('modes.rating', { n: start.me.rating }) }, foe: { name: start.foe.name, sub: t('modes.rating', { n: start.foe.rating }) }, deck: save.deck, sec: start.startIn / 1000, over: () => !!game.end });
 }

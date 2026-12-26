@@ -28,7 +28,7 @@ export class Camera {
   }
   /** Close view for the little demo stage: "wide" tiles across, looking at one spot. */
   focus(w: number, h: number, x: number, y: number, wide: number): void {
-    this.width = w; this.height = h; this.dx = this.dy = 0; const d = (wide / 2) / (Math.tan((FOV / 2) * RAD) * (w / h)); this.aim(wx(x), wz(y), 50, d);
+    this.width = w; this.height = h; this.dx = this.dy = 0; const d = (wide / 2) / (Math.tan((FOV / 2) * RAD) * (w / h)); this.aim(wx(x), wz(y), 50, d); this.tw = this.at(x, y).k;
   }
   private place(px: number, pz: number, pitch: number, d: number): void {
     const e = this.eye; e.aspect = this.width / this.height; e.position.set(px, Math.sin(pitch * RAD) * d, pz + Math.cos(pitch * RAD) * d); e.lookAt(px, 0, pz); e.clearViewOffset(); e.updateProjectionMatrix(); e.updateMatrixWorld(true);

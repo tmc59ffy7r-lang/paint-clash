@@ -427,7 +427,7 @@ export class Match {
       if (u.hp <= 0) { u.dead = true; u.hp = 0; this.deathPower(u); this.events.push({ type: 'expire', unit: u }); return; }
     }
     if (this.time < u.stunUntil) { u.windup = 0; u.siegeTile = -1; this.brake(u); return; }
-    const slow = (this.time < u.slowUntil ? 1 - CARDS.frostCan.spell!.slow! : 1) * (this.time < u.hasteUntil ? 1 + u.haste : 1);
+    const slow = (this.time < u.slowUntil ? 1 - CARDS.frostCan.spell!.slow! : 1) * (this.time < u.hasteUntil ? 1 + u.haste : 1) * (def.power?.type === 'rage' ? 1 + def.power.haste! * (1 - u.hp / u.maxHp) : 1);
     const tempo = slow * (u.cover ? 1 + RANGED.coverHaste : 1) * (u.pressed ? RANGED.pressedTempo : 1);
     if (u.cooldown > 0) u.cooldown -= DT * tempo;
     if (u.lungeCooldown > 0) u.lungeCooldown -= DT;
@@ -832,6 +832,10 @@ export class Match {
   private strike(u: Unit, t: Unit): void {
     u.hits++;
     const pw = u.def.power, lunge = u.lungeHit; u.lungeHit = false;
+    if (pw?.type === 'detonate') {
+      this.events.push({ type: 'strike', unit: u, sweep: false, target: t, lunge, tx: t.x, ty: t.y });
+      this.burst(u, pw.radius!, u.damage); u.dead = true; u.hp = 0; this.events.push({ type: 'expire', unit: u }); return;
+    }
     const amount = Math.round(u.damage * (lunge ? MELEE.lungeDamage : 1) * (t.def.heavy ? pw?.vsHeavy ?? 1 : 1));
     if (u.def.projectile) {
       const pd = u.def.projectile;
@@ -872,6 +876,7 @@ export class Match {
     if (unit.def.tower) amount = Math.round(amount * (CARDS[card].vsTower ?? 1));
     if (unit.def.cls === 'tank' && CARDS[card].cls === 'ranged') { amount = Math.round(amount * RANGED.vsTank); tag = 'strong'; }
     if (this.time < unit.shieldUntil) { amount = Math.round(amount * (1 - CARDS.varnish.spell!.shield!)); tag = 'armor'; }
+    if (unit.def.power?.type === 'shell') { const most = Math.round((unit.def.power.amount! * unit.maxHp) / unit.def.hp); if (amount > most) { amount = most; tag = 'armor'; } }
     this.damageQueue.push({ unit, amount, side, card, tag, by });
   }
 
@@ -901,8 +906,14 @@ export class Match {
   }
   private deathPower(u: Unit): void {
     const pw = u.def.power;
-    if (u.spilled || pw?.type !== 'deathSplat') return;
+    if (u.spilled || (pw?.type !== 'deathSplat' && pw?.type !== 'avenge')) return;
     u.spilled = true;
+    if (pw.type === 'avenge') {
+      // The nearest one of the same kind takes it personally.
+      const pals = this.units.filter((a) => a !== u && a.side === u.side && a.card === u.card && !a.dead).sort((a, b) => dist(a.x, a.y, u.x, u.y) - dist(b.x, b.y, u.x, u.y) || a.id - b.id);
+      if (pals[0] && dist(pals[0].x, pals[0].y, u.x, u.y) <= pw.radius!) { this.hurry(pals[0], pw.haste!, pw.sec!); this.events.push({ type: 'aura', unit: pals[0], r: 1.2, n: 1 }); }
+      return;
+    }
     if (pw.blast) return this.burst(u, pw.radius!, pw.blast * (u.maxHp / u.def.hp));
     this.pressure(u.side, u.card, u.x, u.y, pw.radius!, pw.spill!);
     this.events.push({ type: 'splat', side: u.side, x: u.x, y: u.y, r: pw.radius! });
@@ -948,12 +959,12 @@ export class Match {
       // A Tank catches flat shots that pass through it. Balloons fly over its head.
       if (s.target && flatShot(CARDS[s.card]) && !s.target.def.flying) {
         const by = this.catcher(s, ox, oy);
-        if (by) { s.target = by; s.tx = s.x = by.x; s.ty = s.y = by.y; const n = s.def.linePaint ? this.pressureLine(s.side, s.card, s.sx, s.sy, by.x, by.y, CARDS[s.card].siege.power * 0.5) : 0; this.events.push({ type: 'land', shot: s, x: by.x, y: by.y, taken: n, r: 0, blocked: true }, { type: 'block', unit: by, shot: s }); this.queueDamage(by, s.damage, s.side, s.card); continue; }
+        if (by) { s.target = by; s.tx = s.x = by.x; s.ty = s.y = by.y; const n = s.def.linePaint ? this.pressureLine(s.side, s.card, s.sx, s.sy, by.x, by.y, CARDS[s.card].siege.power * 0.5) : 0; this.events.push({ type: 'land', shot: s, x: by.x, y: by.y, taken: n, r: 0, blocked: true }, { type: 'block', unit: by, shot: s }); this.queueDamage(by, s.damage, s.side, s.card); this.jump(s, by); continue; }
       }
       if (k < 1) { keep.push(s); continue; }
       if (s.def.splash) {
         for (const e of this.units) if (isValid(CARDS[s.card], s.side, e) && dist(e.x, e.y, s.tx, s.ty) - e.def.radius <= s.def.splash) { this.queueDamage(e, s.damage, s.side, s.card); this.chill(e, s); }
-      } else if (s.target && !s.target.dead) this.queueDamage(s.target, s.damage, s.side, s.card);
+      } else if (s.target && !s.target.dead) { this.queueDamage(s.target, s.damage, s.side, s.card); this.jump(s, s.target); this.reel(s, s.target); }
       // A shot at the ground hits it with full force. One that reaches a character still digs into the ground around it.
       const g = CARDS[s.card].siege, power = s.tile || (CARDS[s.card].cls === 'ranged' || CARDS[s.card].cls === 'support' ? g.power * RANGED.grazeGround : 0); let taken = 0;
       if (power && s.def.linePaint) taken += this.pressureLine(s.side, s.card, s.sx, s.sy, s.tx, s.ty, power * 0.6);
@@ -963,6 +974,23 @@ export class Match {
     this.shots = keep;
   }
 
+  /** A spark goes on from its victim to the nearest enemies around it. */
+  private jump(s: Projectile, from: Unit): void {
+    const card = CARDS[s.card], p = card.power; if (p?.type !== 'chain') return;
+    const seen = new Set([from]), path = [{ x: from.x, y: from.y, up: from.def.flying }]; let at = from;
+    for (let i = 0; i < p.jumps!; i++) {
+      let next: Unit | null = null, nd = p.radius!;
+      for (const e of this.units) if (!seen.has(e) && isValid(card, s.side, e)) { const d = dist(e.x, e.y, at.x, at.y) - e.def.radius; if (d <= nd) { nd = d; next = e; } }
+      if (!next) break; seen.add(next); at = next; path.push({ x: next.x, y: next.y, up: next.def.flying }); this.queueDamage(next, Math.round(s.damage * p.share!), s.side, s.card);
+    }
+    if (path.length > 1) this.events.push({ type: 'chain', side: s.side, path });
+  }
+  /** Drags a light victim towards the one who hooked it. Heavy characters and buildings stay where they are. */
+  private reel(s: Projectile, t: Unit): void {
+    const p = CARDS[s.card].power, by = this.units.find((u) => u.id === s.from); if (p?.type !== 'reel' || !by || by.dead || t.def.kind === 'building' || t.def.mass > 6) return;
+    const d = dist(t.x, t.y, by.x, by.y) || 1, k = Math.min(p.pull!, d - 1.8) / d; if (k <= 0) return;
+    t.x = clamp(t.x + (by.x - t.x) * k, M.wallMargin, COLS - M.wallMargin); t.y = clamp(t.y + (by.y - t.y) * k, M.wallMargin, ROWS - M.wallMargin); t.windup = 0; t.siegeTile = -1; this.events.push({ type: 'reel', by, unit: t });
+  }
   private chill(e: Unit, s: Projectile): void { const p = CARDS[s.card].power; if (p?.type === 'chill' && e.def.kind === 'unit') e.slowUntil = Math.max(e.slowUntil, this.time + p.sec!); }
   private catcher(s: Projectile, ox: number, oy: number): Unit | null {
     const dx = s.x - ox, dy = s.y - oy, len2 = dx * dx + dy * dy;
@@ -992,7 +1020,7 @@ export class Match {
     const card = CARDS[s.card], def = card.spell!, near = (u: Unit) => !u.dead && dist(u.x, u.y, s.x, s.y) - u.def.radius <= def.radius, foe = (u: Unit) => near(u) && isValid(card, s.side, u), mine = (u: Unit) => near(u) && u.side === s.side && !u.def.tower;
     const power = (u: Unit) => Math.round(def.damage! * boost * (u.def.kind === 'building' ? def.vsBuilding ?? 1 : 1) * (u.def.tower ? RULES.towers.spellDamage : 1));
     switch (def.type) {
-      case 'bomb': for (const u of this.units) if (foe(u)) this.queueDamage(u, power(u), s.side, s.card); break;
+      case 'bomb': for (const u of this.units) if (foe(u)) { this.queueDamage(u, power(u), s.side, s.card); if (def.stun && u.def.kind === 'unit') u.stunUntil = this.time + def.stun; } break;
       case 'frost': for (const u of this.units) if (foe(u)) { u.slowUntil = this.time + def.duration! * boost; if (def.damage) this.queueDamage(u, power(u), s.side, s.card); } break;
       case 'rally': for (const u of this.units) if (mine(u) && u.def.kind === 'unit') { this.hurry(u, def.haste!, def.duration! * boost); if (def.heal) this.mend(u, def.heal * boost); } break;
       case 'pull':

@@ -397,12 +397,142 @@ export const MODELS: Record<CardId, Model> = {
     },
     pose(j, a) { const k = swing(a), up = max(0, -k), hit = max(0, k); j.gun.ry = a.turn; j.barrel.z = -0.26 * hit + 0.05 * up; j.barrel.rx = 0.08 - 0.12 * hit; j.fill.sy = max(0.03, a.swell); j.flag.ry = 0.3 + sin(a.t * 2.6) * 0.3; if (a.death > 0) { j.gun.y = -a.death * 0.6; j.gun.rz = a.death * 1.2; } },
   },
+  quills: {
+    tall: 1.0, wide: 1.1, detail: 0.75,
+    build(m, c) {
+      const F = '#c98f5a', FL = '#f0cfa0'; m.bone('body', 'root', [0, 0.3, 0]).bone('armR', 'body', [-0.2, 0.12, 0.08]).bone('armL', 'body', [0.2, 0.12, 0.08]).bone('legR', 'root', [-0.11, 0.18, 0]).bone('legL', 'root', [0.11, 0.18, 0]);
+      for (const k of ['legR', 'legL']) m.ball(k, FL, 0.09, [0, -0.11, 0.04], [1, 0.7, 1.5]);
+      m.ball('body', F, 0.31, [0, 0.16, 0], [1, 1.02, 0.95]).ball('body', FL, 0.24, [0, 0.12, 0.13], [0.95, 1, 0.85]).ball('body', FL, 0.1, [0, 0.14, 0.32], [1, 0.85, 1.2]).ball('body', '#2a1a2e', 0.05, [0, 0.17, 0.43]).eyes('body', 0.27, 0.27, 0.1, 0.07).both((q) => m.ball('body', F, 0.08, [q * 0.22, 0.42, 0.05]));
+      for (const [x, y, r] of [[0, 0.52, -0.5], [0.16, 0.44, -0.75], [-0.16, 0.44, -0.75], [0, 0.36, -1.0], [0.24, 0.28, -1.1], [-0.24, 0.28, -1.1], [0.1, 0.18, -1.45], [-0.1, 0.18, -1.45]] as const) m.cyl('body', '%#e6ecf8', 0, 0.062, 0.36, [x * 1.25, y + 0.02, -0.2 + (0.4 - y) * -0.18], [r, 0, -x * 1.6]).cyl('body', c.base, 0.064, 0.074, 0.1, [x * 1.1, y - 0.07, -0.12], [r, 0, -x * 1.6]);
+      m.ring('body', c.base, 0.27, 0.05, [0, -0.02, 0], [PI / 2, 0, 0]); for (const k of ['armR', 'armL']) m.cap(k, F, 0.05, 0.1, [0, -0.08, 0]); m.bone('nib', 'armR', [0, -0.17, 0]).cyl('nib', c.base, 0.035, 0.035, 0.3, [0, 0, 0.02], [PI / 2, 0, 0]).plate('nib', '%#e6ecf8', [[0, 0.24], [0.08, 0], [-0.08, 0]], 0.03, [0, 0, 0.16], [PI / 2, 0, 0]);
+    },
+    pose(j, a) { const s = sin(a.step), w = a.walk, k = swing(a), up = max(0, -k), hit = max(0, k); j.legR.rx = -s * w; j.legL.rx = s * w; j.body.y = abs(cos(a.step)) * 0.07 * w + sin(a.t * 4) * 0.012; j.body.rz = s * 0.12 * w; j.body.rx = -0.25 * up + 0.4 * hit; j.body.sy = 1 + 0.08 * up - 0.06 * hit; j.armR.rx = -0.5 - 2.2 * up - 0.9 * hit; j.armL.rx = -0.3 - 0.5 * up; j.nib.z = hit * 0.1; },
+  },
+  grumblers: {
+    tall: 1.3, wide: 1.3, detail: 0.85,
+    build(m, c) {
+      const B = '#7f8f5a', BL = '#a9b87a', D = '#5d6b41'; m.bone('body', 'root', [0, 0.36, 0]).bone('jaw', 'body', [0, 0.18, 0.2]).bone('armR', 'body', [-0.4, 0.42, 0]).bone('armL', 'body', [0.4, 0.42, 0]).bone('legR', 'root', [-0.19, 0.3, 0]).bone('legL', 'root', [0.19, 0.3, 0]);
+      for (const k of ['legR', 'legL']) m.cap(k, D, 0.11, 0.08, [0, -0.09, 0]).ball(k, BL, 0.13, [0, -0.21, 0.06], [1, 0.6, 1.4]);
+      m.ball('body', B, 0.44, [0, 0.38, -0.02], [1, 1.02, 0.86]).ball('body', BL, 0.3, [0, 0.22, 0.16], [1.05, 0.85, 0.8]).cyl('body', c.base, 0.4, 0.44, 0.2, [0, 0.06, 0], [0, 0, 0], [1, 1, 0.86]).ring('body', LEATHER, 0.41, 0.045, [0, 0.16, 0], [PI / 2, 0, 0], PI * 2, [1, 0.87, 1]).ball('body', GOLD, 0.075, [0, 0.16, 0.37]);
+      m.box('jaw', BL, [0.46, 0.15, 0.22], [0, 0.1, 0.14], [0, 0, 0], 0.07).both((q) => m.cyl('jaw', '#fff6dc', 0, 0.045, 0.15, [q * 0.15, 0.22, 0.2]).cyl('body', B, 0, 0.11, 0.3, [q * 0.48, 0.62, -0.05], [0, 0, -q * 1.15])).eyes('body', 0.56, 0.32, 0.13, 0.085, -0.45, '#3d472a').ball('body', D, 0.08, [0, 0.46, 0.4], [1.3, 0.9, 0.9]);
+      m.cap('body', '#2f2440', 0.05, 0.2, [0, 0.86, -0.02], [0.2, 0, 0]).ball('body', c.base, 0.075, [0, 0.8, 0]);
+      for (const k of ['armR', 'armL']) m.cap(k, B, 0.095, 0.2, [0, -0.17, 0]).ball(k, BL, 0.13, [0, -0.38, 0.02]).ring(k, c.base, 0.1, 0.035, [0, -0.25, 0], [PI / 2, 0, 0]); m.bone('club', 'armR', [0, -0.38, 0.05]).cyl('club', WOOD, 0.12, 0.05, 0.7, [0, 0, 0.3], [PI / 2, 0, 0]).ring('club', IRON, 0.115, 0.03, [0, 0, 0.5]); for (let i = 0; i < 5; i++) { const q = i * 1.256; m.cyl('club', IRON, 0, 0.035, 0.12, [sin(q) * 0.15, cos(q) * 0.15, 0.56], [cos(q) * 0, 0, -q]); }
+    },
+    pose(j, a) { const s = sin(a.step), w = a.walk, k = swing(a); j.legR.rx = -s * 0.9 * w; j.legL.rx = s * 0.9 * w; j.body.y = abs(cos(a.step)) * 0.06 * w; j.body.rz = s * 0.14 * w; j.body.sy = 1 + sin(a.t * 3) * 0.02; j.jaw.rx = 0.12 * max(0, sin(a.t * 5)) + 0.35 * max(0, k); j.armR.rx = s * 0.5 * w; j.armL.rx = -s * 0.5 * w; j.armR.rz = -0.35; j.armL.rz = 0.35; j.club.rx = -0.5; const up = max(0, -k), hit = max(0, k); j.armR.rx += -2.6 * up - 0.7 * hit; j.body.rx = -0.22 * up + 0.4 * hit; j.club.rx += 0.4 * hit; if (a.special > 0) { j.body.y += sin(a.special * PI) * 0.2; j.armL.rx -= 2.4 * a.special; j.armR.rx -= 2.4 * a.special; } },
+  },
+  fizz: {
+    tall: 1.45, wide: 0.95,
+    build(m, c) {
+      m.bone('body', 'root', [0, 0.3, 0]).bone('fuse', 'body', [0, 0.14, -0.3]).bone('armR', 'body', [-0.27, 0.36, 0]).bone('armL', 'body', [0.27, 0.36, 0]).bone('legR', 'root', [-0.12, 0.28, 0]).bone('legL', 'root', [0.12, 0.28, 0]);
+      for (const k of ['legR', 'legL']) m.cap(k, DARK, 0.055, 0.12, [0, -0.1, 0]).ball(k, CREAM, 0.1, [0, -0.22, 0.05], [1, 0.7, 1.5]);
+      m.cyl('body', c.base, 0.27, 0.27, 0.62, [0, 0.33, 0]).cyl('body', CREAM, 0.276, 0.276, 0.13, [0, 0.14, 0]).cyl('body', CREAM, 0.276, 0.276, 0.09, [0, 0.58, 0]).cyl('body', '#e8483f', 0, 0.35, 0.42, [0, 0.85, 0]).ring('body', GOLD, 0.29, 0.04, [0, 0.65, 0], [PI / 2, 0, 0]).ball('body', GOLD, 0.075, [0, 1.07, 0]).cyl('body', IRON, 0.2, 0.25, 0.09, [0, -0.02, 0]);
+      m.eyes('body', 0.4, 0.23, 0.1, 0.088).box('body', '#541326', [0.2, 0.1, 0.05], [0, 0.23, 0.26], [0, 0, 0], 0.04).box('body', '#ffffff', [0.15, 0.035, 0.04], [0, 0.26, 0.275]); m.both((q) => m.plate('body', '#e8483f', [[0, 0.22], [q * 0.2, 0], [q * 0.2, -0.14], [0, -0.02]], 0.05, [q * 0.24, 0.08, -0.06]));
+      for (const k of ['armR', 'armL']) m.cap(k, DARK, 0.045, 0.16, [0, -0.12, 0]).ball(k, CREAM, 0.085, [0, -0.26, 0]);
+      m.tube('fuse', '#e6d3a8', [[0, 0, 0.05], [0, 0.02, -0.12], [0, 0.16, -0.22], [0, 0.32, -0.16]], 0.03).ball('fuse', '*#ffb52e', 0.1, [0, 0.38, -0.15]).ball('fuse', '*#fff6b0', 0.06, [0, 0.42, -0.12]); for (let i = 0; i < 4; i++) m.cyl('fuse', '*#ff7a2a', 0, 0.035, 0.2, [sin(i * 1.57) * 0.09, 0.44, -0.15 + cos(i * 1.57) * 0.09], [cos(i * 1.57) * 0.8, 0, -sin(i * 1.57) * 0.8]);
+    },
+    pose(j, a) { const s = sin(a.step), w = a.walk, k = swing(a), up = max(0, -k), z = sin(a.t * 23); j.legR.rx = -s * 1.2 * w; j.legL.rx = s * 1.2 * w; j.body.y = abs(cos(a.step)) * 0.1 * w + abs(sin(a.t * 5)) * 0.05 * (1 - w); j.body.rx = 0.25 * w; j.body.rz = s * 0.1 * w; j.armR.rx = j.armL.rx = -0.4 - 2.2 * max(w * 0.9, up); j.armR.rz = -0.5; j.armL.rz = 0.5; j.fuse.sx = j.fuse.sz = 1 + z * 0.1; j.body.sx = j.body.sz = 1 + 0.22 * up + 0.35 * max(0, k); j.body.sy = 1 - 0.12 * up; },
+  },
+  shellback: {
+    tall: 1.75, wide: 1.35,
+    build(m, c) {
+      const G = '#6fa06a', GL = '#a3cc8f', SH = '#6b4a34'; m.bone('hips', 'root', [0, 0.4, 0]).bone('body', 'hips', [0, 0, 0]).bone('head', 'body', [0, 0.72, 0.36]).bone('armR', 'body', [-0.52, 0.56, 0.16]).bone('armL', 'body', [0.52, 0.56, 0.16]).bone('legR', 'root', [-0.26, 0.38, 0]).bone('legL', 'root', [0.26, 0.38, 0]);
+      for (const k of ['legR', 'legL']) m.cap(k, G, 0.16, 0.1, [0, -0.12, 0]).ball(k, GL, 0.18, [0, -0.28, 0.08], [1, 0.6, 1.35]);
+      m.ball('body', '#e8d6a0', 0.48, [0, 0.42, 0.1], [1, 1.1, 0.75]); for (const y of [0.24, 0.44, 0.64]) m.box('body', '#c9ae70', [0.62, 0.035, 0.05], [0, y, 0.455 - abs(y - 0.44) * 0.25], [0, 0, 0], 0.015);
+      m.ball('body', c.base, 0.72, [0, 0.52, -0.2], [1.02, 1.05, 0.82]).ring('body', SH, 0.66, 0.1, [0, 0.5, 0.0], [0, 0, 0], PI * 2, [1.02, 1.08, 1]).ball('body', c.dark, 0.3, [0, 0.62, -0.68], [1, 1, 0.45]); for (let i = 0; i < 6; i++) { const q = (i * PI) / 3 + 0.5; m.ball('body', i & 1 ? c.light : c.dark, 0.2, [sin(q) * 0.44, 0.56 + cos(q) * 0.46, -0.55], [1, 1, 0.5]); } for (const [x, y] of [[0, 1.2], [0.42, 1.0], [-0.42, 1.0]] as const) m.cyl('body', BONE, 0, 0.1, 0.28, [x, y, -0.35], [-0.5, 0, -x * 1.5]);
+      m.ball('head', G, 0.27, [0, 0.14, 0.05], [1, 0.95, 1.1]).ball('head', GL, 0.18, [0, 0.05, 0.22], [1.15, 0.75, 0.9]).eyes('head', 0.23, 0.22, 0.12, 0.075, -0.15, '#42663d').ball('head', STEEL, 0.29, [0, 0.24, -0.02], [1.02, 0.72, 1.05]).ring('head', GOLD, 0.285, 0.035, [0, 0.24, 0], [PI / 2 - 0.12, 0, 0]).cyl('head', c.base, 0, 0.07, 0.24, [0, 0.53, -0.02]);
+      for (const k of ['armR', 'armL']) m.cap(k, G, 0.13, 0.16, [0, -0.16, 0]).ball(k, GL, 0.17, [0, -0.36, 0.04]).ring(k, IRON, 0.14, 0.05, [0, -0.22, 0], [PI / 2, 0, 0]);
+    },
+    pose(j, a) { walk(j, a, 0.7, 0.05); const k = swing(a), up = max(0, -k), hit = max(0, k), L = a.combo === 1 ? j.armL : j.armR; j.armR.rz = -0.3; j.armL.rz = 0.3; L.rx += -1.9 * up - 1.5 * hit; j.body.rx += -0.15 * up + 0.32 * hit; j.body.ry += (a.combo === 1 ? -1 : 1) * (-0.4 * up + 0.5 * hit); j.hips.z = 0.12 * hit; if (a.guard) { const g = a.guard; j.head.z -= 0.24 * g; j.head.y -= 0.16 * g; j.body.rx += 0.3 * g; j.armR.rx -= 0.9 * g; j.armL.rx -= 0.9 * g; } },
+  },
+  angler: {
+    tall: 1.8, wide: 1.4,
+    build(m, c) {
+      human(m, { hip: 0.42, up: 0.46, head: 0.54, side: 0.29, leg: '#4c6a86', foot: '#33425c', legR: 0.11 });
+      m.lathe('body', c.base, [[0.43, -0.24], [0.36, 0.0], [0.27, 0.42], [0.14, 0.54], [0, 0.54]]).box('body', c.dark, [0.07, 0.6, 0.05], [0, 0.14, 0.33], [-0.18, 0, 0], 0.02); for (const y of [0.02, 0.2, 0.37]) m.ball('body', GOLD, 0.04, [0.09, y, 0.385 - y * 0.28]); m.ring('body', c.light, 0.21, 0.07, [0, 0.5, 0], [PI / 2, 0, 0]).box('body', WOOD, [0.34, 0.26, 0.22], [0, 0.12, -0.38], [0, 0, 0], 0.05).both((q) => m.ball('body', '#8fd0e8', 0.09, [q * 0.08, 0.3, -0.38], [0.6, 1.5, 0.6], [0, 0, q * 0.4]));
+      arm(m, 'armR', c.dark, SKIN, 0.085, 0.36); arm(m, 'armL', c.dark, SKIN, 0.085, 0.36);
+      m.ball('head', SKIN, 0.26, [0, 0.2, 0.02]).ball('head', '#e59a74', 0.075, [0, 0.17, 0.29], [1.1, 1, 1]).eyes('head', 0.25, 0.2, 0.1, 0.062).ball('head', '#f4f0ea', 0.2, [0, 0.05, 0.13], [1.15, 0.9, 0.85]).both((q) => m.ball('head', '#ffffff', 0.09, [q * 0.09, 0.11, 0.27], [1.3, 0.7, 0.7], [0, 0, -q * 0.3])).lathe('head', c.base, [[0.46, 0.3], [0.3, 0.36], [0.27, 0.56], [0.12, 0.66], [0, 0.66]], [0, 0, -0.02], [-0.12, 0, 0]).cyl('head', c.dark, 0.295, 0.3, 0.07, [0, 0.41, -0.03], [-0.12, 0, 0]).cyl('head', GOLD, 0, 0.03, 0.18, [0.24, 0.5, 0.1], [0.5, 0, -0.6]);
+      m.bone('rod', 'armR', [0, -0.38, 0.03]).cyl('rod', WOOD, 0.05, 0.05, 0.4, [0, -0.06, 0]).tube('rod', '#6b4326', [[0, 0, 0], [0, 0.6, 0.06], [0, 1.15, 0.26], [0, 1.45, 0.58]], 0.034).cyl('rod', IRON, 0.1, 0.1, 0.09, [0.08, 0.12, 0], [0, 0, PI / 2]).ball('rod', c.light, 0.045, [0.16, 0.12, 0.06]); m.bone('line', 'rod', [0, 1.45, 0.58]).cyl('line', '#f3f6ff', 0.012, 0.012, 0.66, [0, -0.33, 0]).ball('line', '*' + c.base, 0.085, [0, -0.62, 0]).ring('line', STEEL, 0.085, 0.025, [0.05, -0.8, 0], [0, 0, 2.6], PI * 1.35);
+    },
+    pose(j, a) { walk(j, a); const k = swing(a), up = max(0, -k), hit = max(0, k); j.armR.rx = -0.75 - 1.5 * up - 0.6 * hit; j.armR.rz = -0.2; j.rod.rx = 0.45 - 1.0 * up + 1.1 * hit; j.armL.rx = -0.85 - 0.8 * up; j.armL.rz = -0.35; j.line.rx = -(j.armR.rx + j.rod.rx) + sin(a.t * 3) * 0.12 - 0.9 * hit; j.line.sy = 1 - 0.7 * hit; j.body.rx += -0.22 * up + 0.32 * hit; j.head.rx += -0.1 * up; },
+  },
+  wildtusk: {
+    tall: 2.0, wide: 1.4,
+    build(m, c) {
+      const F = '#8a5a48', FD = '#643d35', P = '#e09a86'; m.bone('hips', 'root', [0, 0.52, 0]).bone('body', 'hips', [0, 0, 0]).bone('head', 'body', [0, 0.72, 0.18]).bone('armR', 'body', [-0.5, 0.58, 0]).bone('armL', 'body', [0.5, 0.58, 0]).bone('legR', 'root', [-0.21, 0.5, 0]).bone('legL', 'root', [0.21, 0.5, 0]);
+      for (const k of ['legR', 'legL']) m.cap(k, FD, 0.14, 0.18, [0, -0.18, 0]).cyl(k, DARK, 0.13, 0.17, 0.14, [0, -0.43, 0.02]);
+      m.ball('body', F, 0.46, [0, 0.46, 0], [1.12, 0.95, 0.85]).ball('body', F, 0.34, [0, 0.12, 0.02], [1, 0.9, 0.9]).cyl('body', c.base, 0.34, 0.42, 0.28, [0, -0.06, 0], [0, 0, 0], [1, 1, 0.88]).ring('body', LEATHER, 0.35, 0.055, [0, 0.09, 0], [PI / 2, 0, 0], PI * 2, [1, 0.9, 1]).ball('body', BONE, 0.12, [0, 0.09, 0.32], [1, 0.9, 0.6]).box('body', c.base, [0.16, 0.8, 0.07], [0, 0.42, 0.34], [-0.1, 0, 0.75], 0.03).both((q) => m.ball('body', FD, 0.22, [q * 0.42, 0.74, -0.02], [1.1, 0.8, 1]).cyl('body', BONE, 0, 0.07, 0.22, [q * 0.46, 0.94, -0.02], [0, 0, -q * 0.35]));
+      m.ball('head', F, 0.3, [0, 0.16, 0.05], [1, 0.95, 1.1]).cyl('head', F, 0.17, 0.24, 0.26, [0, 0.08, 0.32], [PI / 2, 0, 0]).cyl('head', P, 0.17, 0.17, 0.07, [0, 0.08, 0.47], [PI / 2, 0, 0], [1.1, 1, 0.85]).both((q) => m.ball('head', '#4d2526', 0.04, [q * 0.07, 0.09, 0.51], [0.8, 1.2, 0.5]).tube('head', '#fff4d8', [[q * 0.15, -0.02, 0.38], [q * 0.29, 0.02, 0.47], [q * 0.3, 0.22, 0.5]], 0.05).cyl('head', '#fff4d8', 0, 0.05, 0.12, [q * 0.3, 0.27, 0.5]).plate('head', FD, [[0, 0], [q * 0.26, 0.2], [q * 0.12, -0.08]], 0.06, [q * 0.24, 0.32, 0])).eyes('head', 0.27, 0.25, 0.13, 0.065, -0.55, '#3b1f1c'); for (let i = 0; i < 5; i++) m.cyl('head', c.base, 0, 0.09, 0.36 - abs(i - 1.5) * 0.04, [0, 0.52 - i * 0.07, 0.14 - i * 0.13], [-0.25 - i * 0.28, 0, 0]);
+      for (const k of ['armR', 'armL']) { m.cap(k, F, 0.13, 0.26, [0, -0.2, 0]).ball(k, FD, 0.15, [0, -0.46, 0.02]).ring(k, c.base, 0.14, 0.045, [0, -0.32, 0], [PI / 2, 0, 0]); m.bone(k + 'x', k, [0, -0.46, 0.04]).cyl(k + 'x', WOOD, 0.045, 0.045, 0.8, [0, 0, 0.2], [PI / 2, 0, 0]).plate(k + 'x', STEEL, [[-0.12, 0.05], [0.12, 0.05], [0.24, 0.34], [0, 0.42], [-0.24, 0.34]], 0.06, [0, 0, 0.5], [0, PI / 2, 0]).box(k + 'x', IRON, [0.1, 0.16, 0.24], [0, 0, 0.5], [0, 0, 0], 0.03); }
+    },
+    pose(j, a) { walk(j, a, 1.05, 0.09); const k = swing(a), up = max(0, -k), hit = max(0, k), L = a.combo === 1, f = L ? j.armL : j.armR, o = L ? j.armR : j.armL, q = L ? -1 : 1; j.armR.rz -= 0.2; j.armL.rz += 0.2; j.armRx.rx = j.armLx.rx = -0.4; f.rx += -2.6 * up - 0.8 * hit; o.rx += -0.6 * up + 0.4 * hit; j.body.ry += q * (-0.5 * up + 0.6 * hit); j.body.rx += 0.08 - 0.2 * up + 0.35 * hit; j.head.rx += -0.2 * up + 0.1 * sin(a.t * 6) * a.stance; j.hips.z = 0.14 * hit; },
+  },
+  puffwhale: {
+    tall: 1.6, wide: 1.75,
+    build(m, c) {
+      m.bone('body', 'root', [0, 0.85, 0]).bone('finR', 'body', [-0.6, -0.08, 0.1]).bone('finL', 'body', [0.6, -0.08, 0.1]).bone('tail', 'body', [0, 0.1, -0.82]).bone('bomb', 'body', [0, -0.62, 0.05]);
+      m.ball('body', c.base, 0.7, [0, 0.04, -0.02], [1, 0.86, 1.3]).ball('body', CREAM, 0.66, [0, -0.2, 0.1], [0.98, 0.8, 1.3]); for (const x of [-0.26, 0, 0.26]) m.tube('body', '#d9c39a', [[x, -0.4, 0.86 - abs(x) * 0.35], [x * 1.15, -0.67, 0.4], [x, -0.7, -0.1]], 0.024);
+      m.eyes('body', 0.16, 0.76, 0.34, 0.125).both((q) => m.ring('body', LEATHER, 0.165, 0.035, [q * 0.34, 0.16, 0.72], [0, q * 0.3, 0]).ball('body', '#f7a7a0', 0.09, [q * 0.48, -0.06, 0.76], [1, 0.6, 0.5])).box('body', '#5a2036', [0.3, 0.05, 0.06], [0, -0.14, 0.94], [0, 0, 0], 0.03).ring('body', LEATHER, 0.62, 0.04, [0, 0.03, -0.12], [0, 0, 0], PI * 2, [1.13, 0.98, 1]).cyl('body', LEATHER, 0.17, 0.2, 0.12, [0, 0.63, 0.1]).cyl('body', GOLD, 0.05, 0.08, 0.2, [0, 0.74, 0.1]).ball('body', '#bfeaff', 0.1, [0, 0.92, 0.1]).ball('body', '#e2f7ff', 0.08, [0.12, 0.99, 0.06]).ball('body', '#e2f7ff', 0.08, [-0.12, 0.99, 0.06]);
+      m.both((q) => m.plate(q > 0 ? 'finL' : 'finR', c.dark, [[0, 0.12], [q * 0.4, 0.06], [q * 0.56, -0.2], [q * 0.28, -0.18], [0, -0.14]], 0.07, [0, 0, 0], [PI / 2, 0, 0])).cyl('tail', c.base, 0.13, 0.3, 0.4, [0, 0.02, -0.1], [-PI / 2, 0, 0]).both((q) => m.plate('tail', c.dark, [[0, 0.1], [q * 0.34, -0.12], [q * 0.4, -0.36], [q * 0.12, -0.2], [0, -0.1]], 0.07, [0, 0.03, -0.24], [PI / 2, 0, 0]));
+      m.ball('bomb', DARK, 0.23, [0, -0.04, 0]).ring('bomb', c.base, 0.225, 0.04, [0, -0.04, 0], [PI / 2, 0, 0]).both((q) => m.cyl('bomb', LEATHER, 0.02, 0.02, 0.24, [q * 0.17, 0.16, 0], [0, 0, q * 0.25])).ball('bomb', '*#ffb52e', 0.06, [0, 0.2, 0.1]);
+    },
+    pose(j, a) { const b = sin(a.t * 1.9), k = swing(a), up = max(0, -k), hit = max(0, k), f = sin(a.t * 3.2); j.body.y = b * 0.09 + 0.14 * up; j.body.rx = 0.08 * a.walk - 0.2 * up + 0.25 * hit; j.body.rz = sin(a.t * 1.3) * 0.05; j.body.sx = 1 + 0.06 * up; j.finR.rz = f * 0.35; j.finL.rz = -f * 0.35; j.tail.rx = sin(a.t * 3.2 - 0.6) * 0.35; const gone = a.rel < 0.75 && a.wind <= 0; j.bomb.y = gone ? -0.7 * min(1, a.rel * 5) : 0; j.bomb.sx = j.bomb.sy = j.bomb.sz = gone && a.rel > 0.2 ? 0.01 : 1 + 0.2 * up; if (a.death > 0) { j.body.rz = a.death * 2.2; j.body.sy = 1 - a.death * 0.3; } },
+  },
+  stormcaller: {
+    tall: 2.05, wide: 1.25,
+    build(m, c) {
+      const R = '#3d4f8f', RL = '#6b83cf', Y = '*#ffe95a'; m.bone('body', 'root', [0, 0.5, 0]).bone('head', 'body', [0, 0.58, 0.02]).bone('armR', 'body', [-0.32, 0.46, 0]).bone('armL', 'body', [0.32, 0.46, 0]).bone('hem', 'body', [0, -0.02, 0]).bone('orb', 'head', [0, 0.78, 0.02]);
+      m.lathe('hem', R, [[0.5, -0.4], [0.44, -0.2], [0.32, 0.06]]).lathe('hem', c.base, [[0.53, -0.42], [0.54, -0.36], [0.49, -0.27], [0.47, -0.29]]).lathe('body', R, [[0.34, -0.02], [0.3, 0.2], [0.26, 0.46], [0.13, 0.56], [0, 0.56]]).box('body', c.base, [0.2, 0.62, 0.05], [0, 0.12, 0.33], [-0.12, 0, 0], 0.03).plate('body', Y, [[0.03, 0.17], [-0.1, -0.01], [-0.015, 0], [-0.05, -0.17], [0.1, 0.04], [0.015, 0.025]], 0.03, [0, 0.2, 0.37], [-0.12, 0, 0]).ring('body', GOLD, 0.24, 0.06, [0, 0.48, 0], [PI / 2, 0, 0]).both((q) => m.ball('body', RL, 0.17, [q * 0.33, 0.48, 0], [1.1, 0.8, 1]).cyl('body', GOLD, 0, 0.05, 0.2, [q * 0.4, 0.63, 0], [0, 0, -q * 0.5]));
+      for (const k of ['armR', 'armL']) m.lathe(k, R, [[0.17, -0.38], [0.11, -0.12], [0.08, 0.02]]).ring(k, c.base, 0.165, 0.035, [0, -0.37, 0], [PI / 2, 0, 0]).ball(k, '#8fa7d8', 0.1, [0, -0.42, 0.01]).ball(k, Y, 0.06, [0, -0.48, 0.07]);
+      m.ball('head', '#8fa7d8', 0.26, [0, 0.2, 0.02]).lathe('head', '#f3f6ff', [[0.02, -0.22], [0.13, -0.05], [0.2, 0.12], [0.1, 0.16]], [0, 0, 0.14]).both((q) => m.ball('head', Y, 0.06, [q * 0.1, 0.25, 0.24], [1.3, 0.8, 0.6], [0, 0, -q * 0.3]).box('head', '#f3f6ff', [0.16, 0.055, 0.07], [q * 0.11, 0.34, 0.25], [0, 0, -q * 0.35], 0.02).tube('head', '%#e39a55', [[q * 0.17, 0.36, 0], [q * 0.36, 0.55, 0], [q * 0.32, 0.82, 0.02], [q * 0.2, 0.92, 0.02]], 0.045).ball('head', GOLD, 0.075, [q * 0.19, 0.94, 0.02])).lathe('head', R, [[0.29, 0.2], [0.29, 0.32], [0.22, 0.46], [0, 0.52]], [0, 0, -0.04]).ring('head', GOLD, 0.285, 0.035, [0, 0.33, -0.02], [PI / 2, 0, 0]);
+      m.ball('orb', Y, 0.1).plate('orb', '*#ffffff', [[0.05, 0.24], [-0.12, -0.02], [-0.02, 0], [-0.06, -0.24], [0.12, 0.05], [0.02, 0.03]], 0.04, [0, 0, 0.04]);
+    },
+    pose(j, a) { const b = sin(a.t * 2.2), k = swing(a), up = max(0, -k), hit = max(0, k), z = sin(a.t * 21) * sin(a.t * 6); j.body.y = 0.08 + b * 0.05 + 0.08 * up; j.body.rx = 0.16 * a.walk - 0.18 * up + 0.28 * hit; j.hem.rx = 0.22 * a.walk + b * 0.05; j.hem.rz = sin(a.t * 1.7) * 0.06; j.armR.rx = -0.4 - 2.4 * up - 1.2 * hit; j.armL.rx = -0.4 - 2.4 * up - 1.2 * hit; j.armR.rz = -0.4 + 0.2 * hit; j.armL.rz = 0.4 - 0.2 * hit; j.orb.sx = j.orb.sy = j.orb.sz = 1 + z * 0.2 + 0.9 * up; j.orb.ry = a.t * 3; j.head.rx = -0.14 * up + 0.1 * hit; },
+  },
+  queenBlot: {
+    tall: 1.9, wide: 1.3,
+    build(m, c) {
+      m.bone('b', 'root', [0, 0.02, 0]).bone('top', 'b', [0, 0.72, 0]).bone('crown', 'top', [0, 0.66, 0]).bone('armR', 'b', [-0.42, 0.82, 0.1]).bone('armL', 'b', [0.42, 0.82, 0.1]).bone('jig', 'b', [0, 0, 0]);
+      m.lathe('jig', c.base, [[0, 0], [0.74, 0.02], [0.8, 0.14], [0.66, 0.34], [0.5, 0.62], [0.42, 0.86], [0.24, 0.98], [0, 1.0]]); for (let i = 0; i < 9; i++) { const q = (i * PI * 2) / 9; m.ball('jig', i & 1 ? c.light : c.base, 0.15 + (i % 3) * 0.03, [sin(q) * 0.72, 0.12, cos(q) * 0.72], [1, 0.8, 1]); }
+      m.lathe('jig', CREAM, [[0.53, 0.5], [0.58, 0.56], [0.5, 0.66], [0.46, 0.66]]).ball('jig', GOLD, 0.1, [0, 0.6, 0.53], [1, 1, 0.6]).ball('jig', '*' + c.light, 0.055, [0, 0.6, 0.6]).ball('jig', '#ffffff', 0.07, [-0.33, 0.38, 0.5], [0.6, 1.7, 0.5], [0, 0, 0.35]);
+      m.ball('top', c.base, 0.36, [0, 0.36, 0], [1, 1, 0.96]).ball('top', c.light, 0.09, [-0.17, 0.55, 0.24], [1.2, 0.8, 0.5], [0, 0, 0.6]).eyes('top', 0.38, 0.29, 0.135, 0.095).both((q) => m.both((n) => n > 0 ? m.box('top', '#2a1838', [0.1, 0.03, 0.03], [q * 0.24, 0.46, 0.34], [0, 0, q * 0.5], 0.01) : m).ball('top', '#ff9fb4', 0.06, [q * 0.23, 0.25, 0.29], [1.2, 0.7, 0.4]).ball('top', CREAM, 0.05, [q * 0.36, 0.26, 0.05])).ball('top', '#7c1633', 0.055, [0, 0.2, 0.345], [1.4, 0.8, 0.5]).ring('top', CREAM, 0.27, 0.07, [0, 0.07, 0], [PI / 2, 0, 0]);
+      m.cyl('crown', GOLD, 0.27, 0.23, 0.13, [0, 0.08, 0]); for (let i = 0; i < 6; i++) { const q = (i * PI) / 3; m.cyl('crown', GOLD, 0, 0.075, 0.24, [sin(q) * 0.24, 0.24, cos(q) * 0.24]).ball('crown', i & 1 ? '*#ff6f8f' : '*#8fe9ff', 0.045, [sin(q) * 0.255, 0.38, cos(q) * 0.255]); }
+      for (const k of ['armR', 'armL']) m.cap(k, c.base, 0.09, 0.2, [0, -0.13, 0.02]).ball(k, c.light, 0.12, [0, -0.32, 0.05]); m.bone('rod', 'armR', [0, -0.32, 0.08]).cyl('rod', GOLD, 0.035, 0.04, 0.8, [0, 0.12, 0]).ring('rod', GOLD, 0.12, 0.03, [0, 0.62, 0]).ball('rod', '*' + c.light, 0.09, [0, 0.62, 0]);
+    },
+    pose(j, a) { const b = sin(a.t * 3), s = sin(a.step), k = swing(a), up = max(0, -k), hit = max(0, k), w = a.walk, q = a.special; j.jig.sy = 1 + b * 0.035 + abs(s) * 0.09 * w - 0.25 * sin(q * PI); j.jig.sx = j.jig.sz = 1 - b * 0.025 - abs(s) * 0.05 * w + 0.2 * sin(q * PI); j.b.rz = s * 0.06 * w; j.top.y = (j.jig.sy - 1) * 0.7; j.top.rz = sin(a.t * 1.5) * 0.05; j.top.rx = -0.12 * up + 0.12 * hit; j.crown.y = max(0, sin(a.t * 3 + 0.8)) * 0.03 + 0.2 * sin(q * PI); j.armR.rx = -0.6 - 1.7 * up - 0.7 * hit; j.armR.rz = -0.45; j.rod.rx = -j.armR.rx * 0.8 + 0.6 * hit; j.armL.rx = -0.3 - 0.4 * up - 2 * q; j.armL.rz = 0.5; },
+  },
+  moonWell: {
+    tall: 1.95, wide: 1.1,
+    build(m, c) {
+      m.bone('moon', 'root', [0, 1.5, 0]).bone('water', 'root', [0, 0.62, 0]).cyl('root', STONE_D, 0.86, 0.96, 0.16, [0, 0.08, 0]); for (let y = 0; y < 2; y++) for (let i = 0; i < 9; i++) { const q = ((i + y * 0.5) * PI * 2) / 9; m.box('root', (i + y) % 3 ? STONE : STONE_L, [0.5, 0.24, 0.22], [sin(q) * 0.68, 0.28 + y * 0.24, cos(q) * 0.68], [0, q, 0], 0.06); }
+      m.ring('root', c.base, 0.7, 0.085, [0, 0.66, 0], [PI / 2, 0, 0]).cyl('water', '*#9fe8ff', 0.6, 0.6, 0.05).ring('water', '*#e9fbff', 0.34, 0.02, [0, 0.035, 0], [PI / 2, 0, 0]).ring('water', '*#e9fbff', 0.16, 0.02, [0, 0.035, 0], [PI / 2, 0, 0]);
+      m.both((q) => m.cyl('root', WOOD, 0.07, 0.08, 1.05, [q * 0.72, 1.12, -0.05]).ball('root', GOLD, 0.1, [q * 0.72, 1.68, -0.05]).plate('root', c.base, [[0, 0], [q * 0.06, -0.42], [q * 0.18, -0.34], [q * 0.28, -0.44], [q * 0.3, 0]], 0.04, [q * 0.76, 1.52, 0]).ball('root', '#5f9a4e', 0.15, [q * 0.55, 0.2, 0.62], [1.2, 0.8, 1])).cyl('root', WOOD, 0.045, 0.045, 1.5, [0, 1.6, -0.05], [0, 0, PI / 2]);
+      m.plate('moon', '*#fff3b8', [[0.24, 0.28], [0.14, 0.34], [0.02, 0.37], [-0.10, 0.36], [-0.21, 0.31], [-0.29, 0.22], [-0.35, 0.12], [-0.37, 0.00], [-0.35, -0.12], [-0.29, -0.22], [-0.21, -0.31], [-0.10, -0.36], [0.02, -0.37], [0.14, -0.34], [0.24, -0.28], [0.14, -0.28], [0.06, -0.24], [-0.01, -0.18], [-0.06, -0.09], [-0.07, 0.00], [-0.06, 0.09], [-0.01, 0.18], [0.06, 0.24], [0.14, 0.28]], 0.12, [0.04, 0, 0.05]);
+    },
+    pose(j, a) { j.moon.y = sin(a.t * 1.8) * 0.06; j.moon.ry = sin(a.t * 0.9) * 0.5; const q = 1 + 0.18 * a.special; j.moon.sx = j.moon.sy = j.moon.sz = q; j.water.y = sin(a.t * 2.4) * 0.02 + a.special * 0.08; j.water.ry = a.t * 0.4; },
+  },
+  inkCloud: {
+    tall: 1.35, wide: 1.5,
+    build(m, c) {
+      const D = '#4a3b72', L = '#6f5ca6'; m.bone('b', 'root', [0, 0.75, 0]).bone('rain', 'root', [0, 0.4, 0]); for (const [x, y, z, r, l] of [[0, 0, 0, 0.44, 0], [0.42, -0.06, 0.02, 0.33, 0], [-0.44, -0.05, 0, 0.35, 0], [0.2, 0.26, -0.05, 0.34, 1], [-0.2, 0.24, 0, 0.31, 1], [0.66, -0.13, -0.05, 0.21, 0], [-0.7, -0.12, -0.05, 0.22, 0], [0, -0.05, -0.32, 0.36, 0]] as const) m.ball('b', l ? L : D, r, [x, y, z]); m.ball('b', c.base, 0.4, [0, -0.17, 0.05], [1.7, 0.45, 0.95]);
+      m.eyes('b', 0.04, 0.37, 0.15, 0.1, -0.5, '#2a1f47').box('b', '#1d1433', [0.2, 0.045, 0.05], [0, -0.13, 0.42], [0, 0, 0], 0.02); for (const [x, y, z] of [[-0.5, 0, 0.1], [-0.2, -0.16, 0.25], [0.14, 0.02, 0.2], [0.46, -0.14, 0.08], [0, -0.1, -0.2]] as const) m.ball('rain', c.base, 0.07, [x, y, z], [0.8, 1.2, 0.8]).cyl('rain', c.base, 0, 0.055, 0.16, [x, y + 0.11, z]);
+    },
+    pose(j, a) { j.b.y = sin(a.t * 2.2) * 0.05; j.b.sx = 1 + sin(a.t * 3) * 0.03; j.b.sy = 1 - sin(a.t * 3) * 0.04; const q = (a.t * 1.6) % 1; j.rain.y = -q * 0.36; j.rain.sx = j.rain.sz = j.rain.sy = q > 0.85 ? (1 - q) / 0.15 + 0.01 : 1; },
+  },
+  fallingStar: {
+    tall: 1.7, wide: 1.2,
+    build(m, c) {
+      m.bone('b', 'root', [0, 0.62, 0]).bone('fl', 'b', [0, 0.3, -0.1]); const pts: [number, number][] = []; for (let i = 0; i < 10; i++) { const q = (i * PI) / 5 + PI, r = i & 1 ? 0.33 : 0.66; pts.push([sin(q) * r, cos(q) * r]); }
+      m.plate('b', '%#ffc62e', pts, 0.24).plate('b', '*#ffe98a', pts.map(([x, y]) => [x * 0.72, y * 0.72] as [number, number]), 0.3, [0, 0, 0.03]).eyes('b', 0.06, 0.24, 0.13, 0.1).box('b', '#7a3a10', [0.16, 0.05, 0.05], [0, -0.1, 0.25], [0, 0, 0], 0.02).both((q) => m.ball('b', '#ff9a5a', 0.06, [q * 0.24, -0.06, 0.23], [1.2, 0.7, 0.4]));
+      for (const [x, h, r, k] of [[0, 1.0, 0.3, c.base], [0.26, 0.72, 0.2, c.light], [-0.26, 0.72, 0.2, c.light], [0.12, 0.6, 0.15, '#fff6c0'], [-0.12, 0.6, 0.15, '#fff6c0']] as const) m.cyl('fl', '*' + k, 0, r, h, [x, h * 0.42 + 0.08, k === '#fff6c0' ? 0.05 : -0.05], [-0.2, 0, -x * 0.5]);
+    },
+    pose(j, a) { j.fl.sy = 1 + sin(a.t * 17) * 0.12; j.fl.sx = 1 + sin(a.t * 13) * 0.07; j.b.rz = sin(a.t * 2) * 0.08; j.b.y = sin(a.t * 2.6) * 0.04; },
+  },
 };
 
 /** Motions every character shares, before and after its own pose. */
 export function pose(card: CardId, j: Joints, a: Anim, flying: boolean, building: boolean): void {
   const model = MODELS[card], r = j.root; model.pose(j, a);
-  const own = card === 'bigBucket' || card === 'inkwyrm' || card === 'paperPlane';
+  const own = card === 'bigBucket' || card === 'inkwyrm' || card === 'paperPlane' || card === 'puffwhale';
   if (building) {
     if (a.hit > 0) { r.sx *= 1 + 0.05 * a.hit; r.sz *= 1 + 0.05 * a.hit; r.sy *= 1 - 0.05 * a.hit; }
     if (a.spawn < 1) { const k = a.spawn, e = elastic(clamp01(k * 1.15)); r.y -= (1 - easeOut(clamp01(k * 2.2))) * model.tall * 0.9; r.sy *= 0.7 + 0.3 * e; r.sx *= 1.2 - 0.2 * e; r.sz *= 1.2 - 0.2 * e; }

@@ -144,7 +144,7 @@ const ENTER: Record<ChestTier, (dx: number, dy: number) => Keyframe[]> = {
   epic: (dx, dy) => [{ transform: `translate(${dx}px, ${dy}px) rotate(-400deg) scale(.05)`, opacity: 0 }, { transform: `translate(${dx * 0.5 - dy * 0.3}px, ${dy * 0.5}px) rotate(-150deg) scale(.7)`, opacity: 1, offset: 0.4 }, { transform: 'rotate(8deg) scale(1.1)', offset: 0.82 }, { transform: 'none' }],
   legendary: () => [{ transform: 'translateY(-70vh) scale(1.25)', opacity: 0, filter: 'brightness(2.4)' }, { transform: 'translateY(-16px) scale(1.12)', opacity: 1, filter: 'brightness(1.5)', offset: 0.62 }, { transform: 'none', filter: 'none' }],
 };
-const HOLD: Record<Rarity, number> = { common: 0.3, rare: 0.52, epic: 1.2, legendary: 2.25 };
+const HOLD: Record<Rarity, number> = { uncommon: 0.28, common: 0.36, rare: 0.6, epic: 1.2, legendary: 2.25 };
 
 /** Plays the opening of a chest whose contents were already decided and saved. Every tap takes it one step further; once it is awake it can be skipped. */
 export function openChest(tier: ChestTier, loot: Loot, done: () => void, /** The chest was already on screen and has just been tapped. */ awake = false): void {

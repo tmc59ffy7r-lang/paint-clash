@@ -206,7 +206,7 @@ export class Bot {
       for (const e of seen) if (e.def.heavy && Math.abs(e.x - x) < 1.8 && (e.y - y) * fwd > 0) s -= 1.4 * this.def.useCounters;
     } else if (def.kind === 'building') {
       const home = Math.abs(y - (fwd < 0 ? ROWS : 0));
-      s += def.power?.type === 'summon' ? 0.8 : foe > 1 ? 0.7 : -0.6;
+      s += def.power?.type === 'summon' ? 0.8 : def.power?.type === 'heal' ? Math.min(1.6, friend * 0.5) - 0.6 : foe > 1 ? 0.7 : -0.6;
       if (home < 4) s -= 0.8;
     } else if (def.targets === 'air') {
       s += seen.some((e) => e.def.flying) ? 1 : -0.7;
@@ -292,12 +292,12 @@ export class Bot {
         }
         if (spell.type === 'frost') v += Math.min(1, mine.filter((a) => a.def.kind === 'unit' && dist(a.x, a.y, x, y) < R + 1.5).length * 0.3);
         if (spell.type === 'zap') v = Math.min(v, 5);
-        if (spell.type === 'bomb') v += this.countTiles(x, y, R, foeSide) * 0.075;
+        if (spell.paints && spell.type === 'bomb') v += this.countTiles(x, y, R, foeSide) * 0.075;
         consider(x, y, v - cost * (spell.type === 'bomb' ? 0.8 : 1));
       }
       // Finishing off a tower is worth more than anything else.
       if (spell.type === 'bomb') for (const u of m.towers(this.side === 0 ? 1 : 0)) { const hit = spell.damage! * pulses * (spell.vsBuilding ?? 1) * RULES.towers.spellDamage; consider(u.x, u.y, u.hp <= hit ? 6 : (hit / u.maxHp) * 8 - cost * 0.6); }
-      if (spell.type === 'bomb') {
+      if (spell.type === 'bomb' && spell.paints) {
         // Pure painting is a fair use too, mostly near the end of the match.
         const x = this.rng.range(2.5, COLS - 2.5), y = this.rng.range(2.5, ROWS - 2.5);
         const late = m.timeLeft() < 12 ? 1.2 : 0;

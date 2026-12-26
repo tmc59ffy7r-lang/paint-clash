@@ -12,7 +12,7 @@ const walkers = CARD_IDS.filter((c) => CARDS[c].kind === 'unit' && !CARDS[c].fly
 describe('ground is won by fighting, never by walking', () => {
   for (const c of CARD_IDS.filter((c) => CARDS[c].kind === 'unit')) it(`${c}: no tile changes hands without a blow landing`, () => {
     const m = arena(), specks = RULES.siege.pocketPerSec; RULES.siege.pocketPerSec = 0; add(m, 0, c, 9, 17); let landed = false, moved = false;
-    for (let i = 0; i < 14 / DT; i++) { const before = m.counts[0]; m.step(); landed = m.events.some((e) => (e.type === 'pound' && !CARDS[c].projectile) || e.type === 'land'); if (m.counts[0] !== before) { moved = true; expect(landed, `t=${m.time.toFixed(2)}`).toBe(true); } }
+    for (let i = 0; i < 14 / DT; i++) { const before = m.counts[0]; m.step(); if (CARDS[c].power?.type === 'summon') m.units = m.units.filter((u) => u.card === c); landed = m.events.some((e) => (e.type === 'pound' && !CARDS[c].projectile) || e.type === 'land'); if (m.counts[0] !== before) { moved = true; expect(landed, `t=${m.time.toFixed(2)}`).toBe(true); } }
     RULES.siege.pocketPerSec = specks; expect(moved).toBe(true);
   });
   it('a cut-off speck nobody defends drains into the color around it', () => { const m = arena(), i = 5 * COLS + 9; m.pressure(0, 'paintBomb', 9.5, 5.5, 0.3, 9); expect(m.grid[i]).toBe(0); run(m, 5); expect(m.grid[i]).toBe(1); });

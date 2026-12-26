@@ -1,4 +1,4 @@
-import { CARD_IDS, CONFIG, DECKS, RULES, STARTERS, type CardId, type Difficulty } from '../data';
+import { CARD_IDS, CARDS, CONFIG, DECKS, RULES, STARTERS, type CardId, type Difficulty } from '../data';
 import shop from '../data/shop.json';
 import type { ChestTier, Loot } from './rewards';
 
@@ -28,8 +28,8 @@ function load(): Save {
       s.owned = [...new Set([...STARTERS, ...s.owned])].filter((c) => CARD_IDS.includes(c)); if (raw.sound === false) s.music = s.sfx = 0; delete (s as any).sound;
       s.deck = [...new Set(s.deck)].filter((c) => s.owned.includes(c)).slice(0, RULES.deck.size);
       for (const c of s.owned) if (s.deck.length < RULES.deck.size && !s.deck.includes(c)) s.deck.push(c);
-      // Chests won before diamonds existed.
-      s.prizes = s.prizes.map((p) => ({ ...p, loot: { ...p.loot, gems: p.loot.gems ?? shop.chests[p.tier].gems[0] } }));
+      // Chests won before diamonds existed, or when cards had other rarities.
+      s.prizes = s.prizes.map((p) => ({ ...p, loot: { ...p.loot, gems: p.loot.gems ?? shop.chests[p.tier].gems[0], cards: p.loot.cards.map((c) => ({ ...c, rarity: CARDS[c.card].rarity })) } }));
       return s;
     }
   } catch { /* damaged or blocked storage: start fresh */ }

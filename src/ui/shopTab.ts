@@ -1,4 +1,4 @@
-import { CARD_IDS, CARDS, type CardId, type Rarity } from '../data';
+import { CARD_IDS, CARDS, RARITIES, type CardId } from '../data';
 import shop from '../data/shop.json';
 import { Rng } from '../sim/rng';
 import { t } from '../text';
@@ -29,8 +29,8 @@ export function shopTab(refresh: () => void): HTMLElement {
   const open = (tier: ChestTier) => { const loot = rollChest(tier); grant(loot); openChest(tier, loot, refresh); };
   const chest = (tier: ChestTier) => {
     const c = CHESTS[tier], art = h('div', 'chestart', chestPicture(tier, 150).el);
-    const odds = h('div', 'odds', h('span', 'ot', t('shop.odds')), ...(['common', 'rare', 'epic', 'legendary'] as Rarity[]).map((r) => h('span', `o r-${r}`, kit(({ common: 'i-blot-orange', rare: 'i-blot-blue', epic: 'i-blot-purple', legendary: 'i-blot-orange' } as const)[r]), `${t(`rarity.${r}`)} ${Math.round(c.odds[r] * 100)}%`)), c.guarantee ? h('span', 'sure', t(`shop.sure.${c.guarantee}`)) : null);
-    return h('div', `offer chest t-${tier}`, h('span', 'tier', t(`shop.tier.${tier}`)), art, h('h3', '', t(`shop.chest.${tier}`)), h('p', 'inside', t('shop.contains', { n: c.picks, lo: c.copies[0], hi: c.copies[1] })), h('p', 'inside', t('shop.coinsIn', { lo: c.coins[0], hi: c.coins[1] })), h('p', 'inside gemsin', svg(ICON.gem), t('shop.gemsIn', { lo: c.gems[0], hi: c.gems[1] })), odds, button('btn gold price', () => buy('gems', c.gemPrice, () => open(tier)), gems(c.gemPrice)));
+    const odds = h('div', 'odds', h('span', 'ot', t('shop.odds')), ...RARITIES.map((r) => h('span', `o r-${r}`, h('i', 'rdot'), `${t(`rarity.${r}`)} ${Math.round(c.odds[r] * 100)}%`)), null);
+    return h('div', `offer chest t-${tier}`, h('span', 'tier', t(`shop.sure.${c.guarantee ?? 'none'}`)), art, h('h3', '', t(`shop.chest.${tier}`)), h('p', 'inside', t('shop.contains', { n: c.picks, lo: c.copies[0], hi: c.copies[1] })), h('p', 'inside', t('shop.coinsIn', { lo: c.coins[0], hi: c.coins[1] })), h('p', 'inside gemsin', svg(ICON.gem), t('shop.gemsIn', { lo: c.gems[0], hi: c.gems[1] })), odds, button('btn gold price', () => buy('gems', c.gemPrice, () => open(tier)), gems(c.gemPrice)));
   };
   const daily = offers().map((o, i) => {
     const sold = save.daily.bought.includes(i);

@@ -116,6 +116,7 @@ npm start
 
 - שם המשחק: `src/data/config.json`
 - נתוני הקלפים: `src/data/cards.json`
+- דרגות הקלפים (`rarity` באותו קובץ): Uncommon אפור, Common כחול, Rare כתום, Epic סגול, Legendary זהב. דרגה גבוהה נדירה יותר בתיבות, לא חזקה יותר בקרב
 - סוגי הדמויות (Tank, Melee, Ranged, Support): `src/data/classes.json`
 - חוקי הקרב והמגדלים (`towers`): `src/data/rules.json`
 - כוח וחיים של המגדל: `tower` בתוך `src/data/cards.json`
