@@ -1,20 +1,22 @@
-import { randomInt, randomUUID } from 'node:crypto';
-import { CARDS, type CardId } from '../src/data';
-import ONLINE from '../src/data/online.json';
-import { fingerprint, type EndReason, type MatchKind, type MatchStart, type Play, type Push } from '../src/net/protocol';
-import { DT, Match } from '../src/sim/match';
-import type { MatchResult, Side } from '../src/sim/types';
-import { open, type PlayerRow } from './db';
+import { CARDS, type CardId } from '../data';
+import ONLINE from '../data/online.json';
+import { fingerprint, type EndReason, type MatchKind, type MatchStart, type Play, type PublicPlayer, type Push } from './protocol';
+import { DT, Match } from '../sim/match';
+import type { MatchResult, Side } from '../sim/types';
+import { open } from './check';
 
-const shuffled = (deck: CardId[]) => { const a = deck.slice(); for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const below = (n: number) => { const a = new Uint32Array(1), top = Math.floor(2 ** 32 / n) * n; do crypto.getRandomValues(a); while (a[0] >= top); return a[0] % n; };
+const shuffled = (deck: CardId[]) => { const a = deck.slice(); for (let i = a.length - 1; i > 0; i--) { const j = below(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-/** One online match. This is the only place where energy, placement, fights, ground and the result are decided. */
-export class Room {
-  readonly id = randomUUID(); readonly match: Match; readonly plays: Play[] = []; over = false;
+const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+/** One online match, run by the game server or by the phone of one of the players. This is the only place where energy, placement, fights, ground and the result are decided. */
+export class Room<P extends PublicPlayer & { id: string } = PublicPlayer & { id: string }> {
+  readonly id = newId(); readonly match: Match; readonly plays: Play[] = []; over = false;
   private orders: [CardId[], CardId[]]; private t0: number; private sent = 0; private fresh: Play[] = []; private seq: [number, number] = [0, 0];
   /** When each player's connection dropped, or 0. */
   private gone: [number, number] = [0, 0];
-  constructor(readonly kind: MatchKind, readonly players: [PlayerRow, PlayerRow], decks: [CardId[], CardId[]], private readonly send: (id: string, m: Push) => void, private readonly onEnd: (room: Room, r: MatchResult, reason: EndReason) => void, now: number) {
+  constructor(readonly kind: MatchKind, readonly players: [P, P], decks: [CardId[], CardId[]], private readonly send: (id: string, m: Push) => void, private readonly onEnd: (room: Room<P>, r: MatchResult, reason: EndReason) => void, now: number) {
     this.orders = [shuffled(decks[0]), shuffled(decks[1])]; this.match = new Match({ seed: 1, decks, orders: this.orders }); this.t0 = now + ONLINE.startSec * 1000;
     for (const s of [0, 1] as Side[]) send(players[s].id, { t: 'match', start: this.start(s, now) });
   }
@@ -36,6 +38,8 @@ export class Room {
     const spot = m.nearestSpot(side, c, Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000, 1.5); if (!spot || !m.play(side, slot, spot[0], spot[1])) return 'rejected';
     const p: Play = { k: m.tick, s: side, c, x: spot[0], y: spot[1] }; this.plays.push(p); this.fresh.push(p); return null;
   }
+  /** The phone that runs the match was away for too long, so its owner loses. */
+  forfeit(id: string): void { if (!this.over) this.stop((1 - this.sideOf(id)) as Side, 'left'); }
   surrender(id: string): void { if (!this.over) this.stop((1 - this.sideOf(id)) as Side, 'surrender'); }
   /** The connection dropped or came back. The match goes on either way. */
   presence(id: string, here: boolean, now: number): void { const s = this.sideOf(id); this.gone[s] = here ? 0 : this.gone[s] || now; this.send(this.players[1 - s].id, { t: 'foe', here, left: ONLINE.leaveSec }); }

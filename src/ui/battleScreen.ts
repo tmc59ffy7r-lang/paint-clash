@@ -77,7 +77,7 @@ export class BattleScreen {
     this.view.canvas.className = 'scene'; this.root.prepend(this.view.canvas);
     this.layout(); this.view.begin(this.match);
     window.addEventListener('resize', this.layout); document.addEventListener('visibilitychange', this.onHide);
-    if (import.meta.env.DEV) (window as any).__battle = this; // used by the automated browser checks
+    if (import.meta.env.DEV || import.meta.env.VITE_BROKER) (window as any).__battle = this; // used by the automated browser checks
     const go = () => { if (this.stopped) return; this.gated = false; this.intro = opened ? 0.45 : this.intro; this.refreshHand(true); feedback.play('start'); feedback.scene('battle'); if (!this.script && !this.online) this.say(t('hud.go'), 1000, 'strip'); };
     if (opened) void opened.then(go); else go();
     frames((dt) => this.frame(dt));

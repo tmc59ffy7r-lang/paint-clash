@@ -1,18 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import type { WebSocket } from 'ws';
-import { CARDS, RULES, type CardId } from '../src/data';
+import type { CardId } from '../src/data';
 import ONLINE from '../src/data/online.json';
 import { flipResult } from '../src/net/session';
-import { PROTOCOL, type EndReason, type ErrorCode, type Presence, type Push, type Social } from '../src/net/protocol';
+import { PROTOCOL, type EndReason, type Presence, type Push, type Social } from '../src/net/protocol';
 import type { MatchResult } from '../src/sim/types';
 import { meOf, open, type PlayerRow, type Store } from './db';
 import type { Google } from './google';
-import { Room } from './room';
+import { Bucket, deckOf, cleanName, elo, no, Refuse } from '../src/net/check';
+import { Room } from '../src/net/room';
 
-class Refuse extends Error { constructor(readonly code: ErrorCode) { super(code); } }
-const no = (code: ErrorCode): never => { throw new Refuse(code); };
-/** So many tries at once, refilled at a steady pace. */
-export class Bucket { private n: number; private at = 0; constructor(private readonly size: number, private readonly perSec: number) { this.n = size; } take(now: number): boolean { if (this.at) this.n = Math.min(this.size, this.n + ((now - this.at) / 1000) * this.perSec); this.at = now; if (this.n < 1) return false; this.n--; return true; } }
 
 interface Conn { ws: WebSocket; ip: string; id: string | null; all: Bucket; lookups: Bucket; alive: boolean }
 interface Waiting { id: string; deck: CardId[]; since: number }
@@ -20,12 +17,10 @@ interface Challenge { from: string; to: string; deck: CardId[]; until: number }
 interface Invite { host: string; deck: CardId[]; until: number }
 type Body = Record<string, unknown>;
 
-const deckOf = (v: unknown): CardId[] => { if (!Array.isArray(v) || v.length !== RULES.deck.size || new Set(v).size !== v.length || !v.every((c) => typeof c === 'string' && Object.hasOwn(CARDS, c))) return no('deck'); return v as CardId[]; };
-export const cleanName = (v: unknown): string => { const s = String(v ?? '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim(), n = [...s].length; return n >= 2 && n <= 16 ? s : no('name'); };
 
 /** Accounts, friends, waiting players and matches. Everything a client sends passes through handle(). */
 export class Hub {
-  private online = new Map<string, Conn>(); private rooms = new Set<Room>(); private playing = new Map<string, Room>();
+  private online = new Map<string, Conn>(); private rooms = new Set<Room<PlayerRow>>(); private playing = new Map<string, Room<PlayerRow>>();
   private queue: Waiting[] = []; private challenges = new Map<string, Challenge>(); private invites = new Map<string, Invite>(); private ips = new Map<string, { create: Bucket; login: Bucket }>(); private nextPair = 0;
   constructor(private readonly store: Store, private readonly publicUrl: string, private readonly google: Google) {}
 
@@ -149,9 +144,9 @@ export class Hub {
     const room = new Room(kind, [this.store.byId(ids[0])!, this.store.byId(ids[1])!], decks, this.send, this.finish, Date.now());
     this.rooms.add(room); for (const id of ids) { this.playing.set(id, room); this.tellFriends(id); if (!this.online.has(id)) room.presence(id, false, Date.now()); }
   }
-  private finish = (room: Room, result: MatchResult, reason: EndReason): void => {
+  private finish = (room: Room<PlayerRow>, result: MatchResult, reason: EndReason): void => {
     const [a, b] = room.players.map((p) => this.store.byId(p.id)!), score = result.winner === null ? 0.5 : result.winner === 0 ? 1 : 0;
-    const d = room.kind === 'global' && reason !== 'void' ? Math.round(ONLINE.elo * (score - 1 / (1 + 10 ** ((b.rating - a.rating) / 400)))) : 0, deltas: [number, number] = [d, -d];
+    const d = room.kind === 'global' && reason !== 'void' ? elo(a.rating, b.rating, score) : 0, deltas: [number, number] = [d, -d];
     if (reason !== 'void') this.store.record({ id: room.id, kind: room.kind, a: a.id, b: b.id, winner: result.winner, share: result.share, reason, deltas });
     this.rooms.delete(room); for (const p of room.players) if (this.playing.get(p.id) === room) this.playing.delete(p.id);
     for (const s of [0, 1] as const) { const p = this.store.byId(room.players[s].id)!; this.send(p.id, { t: 'end', end: { id: room.id, result: flipResult(result, s), reason, delta: deltas[s], rating: p.rating } }); this.send(p.id, { t: 'me', me: meOf(p) }); this.tellFriends(p.id); }

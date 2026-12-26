@@ -79,6 +79,7 @@ function settings(): void {
 }
 
 async function boot(): Promise<void> {
+  const invited = location.hash.length > 1; // the link is taken out of the address bar further down
   document.title = CONFIG.gameName; document.documentElement.lang = t('lang'); document.documentElement.dir = t('dir');
   applySettings(); paintCards();
   await Promise.race([Promise.all([document.fonts.load('900 20px "Rubik Variable"'), document.fonts.load('600 20px "Rubik Variable"')]), new Promise((r) => setTimeout(r, 1500))]);
@@ -97,7 +98,7 @@ async function boot(): Promise<void> {
   window.addEventListener('pointerdown', () => feedback.unlock(), { passive: true });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault());
-  welcome(() => { if (save.guide < CONFIG.guideVersion) howToPlay(); });
+  const first = () => { if (save.guide < CONFIG.guideVersion) howToPlay(); }; if (invited) first(); else welcome(first);
   backButton(() => {
     const top = [...app.querySelectorAll<HTMLElement>('.modal.on')].pop(); if (top) { top.querySelector<HTMLElement>('.x')?.click(); return true; }
     if (app.querySelector('.battle')) { app.querySelector<HTMLElement>('.kpause')?.click(); return true; }

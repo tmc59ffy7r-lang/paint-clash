@@ -5,6 +5,7 @@
   "online": {
     "site": "https://tmc59ffy7r-lang.github.io/paint-clash/",
     "server": "",
-    "googleClientId": ""
+    "googleClientId": "",
+    "broker": { "host": "0.peerjs.com", "port": 443, "path": "/", "secure": true }
   }
 }

@@ -33,12 +33,12 @@ export function searchGlobal(): void {
   const sec = h('b', '', t('online.wait', { s: 0 })), count = h('p', 'count', ''), t0 = Date.now();
   const end = () => { clearInterval(tick); clearTimeout(giveUp); off(); back(); }, stop = () => { end(); shut('search'); net.ask('unqueue').catch(() => {}); };
   const m = put('search', modal('search', h('div', 'radar', h('i'), h('i'), h('i'), hero(0, 150)), h('h1', '', t('online.searching')), kit('gauge', 'sgauge'), sec, h('p', '', t('online.searchHint')), count, h('p', 'small', t('online.level')), button('btn plain', stop, kit('i-back2'), t('online.cancel'))));
-  const show = (n: number) => { count.textContent = n > 1 ? t('online.others', { n }) : t('online.alone'); };
+  const show = (n: number) => { if (net.phone) { count.textContent = ''; return; } count.textContent = n > 1 ? t('online.others', { n }) : t('online.alone'); };
   const off = net.onPush((q) => { if (q.t === 'queue') show(q.online); }), tick = setInterval(() => { if (!m.root.isConnected) { end(); return; } sec.textContent = t('online.wait', { s: Math.floor((Date.now() - t0) / 1000) }); }, 500);
   const join = () => net.ask<{ online: number }>('queue', { deck: save.deck }).then((r) => show(r.online)); { if (net.state === 'on') join().catch((e) => { if (e instanceof NetError && e.code === 'net') return; stop(); fail(e); }); else count.textContent = t('modes.connecting'); }
   const back = net.onState((s) => { if (!m.root.isConnected || open.search !== m) { end(); return; } if (s === 'on') join().catch(() => {}); else count.textContent = t('modes.connecting'); });
   // Leave the queue first. If somebody was found in that very moment, their battle has already closed this window.
-  const giveUp = setTimeout(() => { void Promise.race([net.ask('unqueue').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]).then(() => { if (open.search !== m || !m.root.isConnected) return; end(); shut('search'); toast(t('online.noOne')); host.bot(); }); }, ONLINE.botAfterSec * 1000);
+  const giveUp = setTimeout(() => { void Promise.race([net.ask('unqueue').catch(() => {}), new Promise((r) => setTimeout(r, net.phone ? 4500 : 1500))]).then(() => { if (open.search !== m || !m.root.isConnected) return; end(); shut('search'); toast(t('online.noOne')); host.bot(); }); }, ONLINE.botAfterSec * 1000);
 }
 
 /** Opponent found: both players slide in while the server counts down, then the battle is already there. */
@@ -61,7 +61,7 @@ export function friendBattle(): void {
   if (net.state !== 'on') { fail(new NetError('net')); return; } const list = h('div', 'plist'), room = h('div', 'roombox');
   const draw = () => { const on = social.friends.filter((f) => f.presence !== 'offline'); list.replaceChildren(...(on.length ? on.map((f) => friendRow(f)) : [h('p', 'none', t('friends.battleNone'))])); };
   const close = () => { social.changed.delete(draw); shut('friend'); net.ask('uninvite').catch(() => {}); }; draw(); social.changed.add(draw); void loadSocial();
-  const make = button('btn go', () => { net.ask<{ token: string; minutes: number }>('invite', { deck: save.deck }).then((r) => { const url = linkFor({ kind: 'battle', token: r.token }); room.replaceChildren(h('p', 'linkbox', url), h('div', 'btns2', button('btn plain', () => void copy(url), t('friends.battleCopy')), whatsappButton(t('friends.battleSend'), t('friends.battleMessage', { game: CONFIG.gameName, link: url }))), h('p', 'small', t('friends.battleWait')), isLocal() ? h('p', 'small lan', t('friends.lanHint')) : ''); room.dataset.url = url; }).catch(fail); }, t('friends.newBattleLink'));
+  const make = button('btn go', () => { net.ask<{ token: string; minutes: number }>('invite', { deck: save.deck }).then((r) => { const url = linkFor({ kind: 'battle', token: r.token }); room.replaceChildren(h('p', 'linkbox', url), h('div', 'btns2', button('btn plain', () => void copy(url), t('friends.battleCopy')), whatsappButton(t('friends.battleSend'), t('friends.battleMessage', { game: CONFIG.gameName, link: url }))), h('p', 'small', t(net.phone ? 'friends.battleWaitPhone' : 'friends.battleWait')), isLocal() ? h('p', 'small lan', t('friends.lanHint')) : ''); room.dataset.url = url; }).catch(fail); }, t('friends.newBattleLink'));
   room.append(make);
   const m = put('friend', modal('sheetup', h('div', 'sheet', button('x', close, svg(ICON.close)), h('h2', '', t('friends.battleTitle')), h('h3', '', t('friends.battleOnline')), list, h('h3', '', t('friends.battleLink')), h('p', 'small', t('friends.battleLinkText', { n: 30 })), room))); m.root.addEventListener('click', (e) => { if (e.target === m.root) close(); });
 }
@@ -70,7 +70,7 @@ export function friendRow(f: Friend, more?: HTMLElement): HTMLElement {
 }
 
 // ---------------------------------------------------------------- invitation links
-async function openLink(l: Link): Promise<void> {
+async function openLink(l: Link, tries = 0): Promise<void> {
   const box = (title: string, p: PublicPlayer | null, text: string, ...btns: (HTMLElement | null)[]) => put('link', modal('small ask link', h('div', 'sheet', h('h2', '', title), p && playerLine(p), h('p', '', text), h('div', 'btns2', ...btns)))), later = () => button('btn plain', () => shut('link'), t('friends.later'));
   try {
     if (l.kind === 'battle') {
@@ -82,7 +82,11 @@ async function openLink(l: Link): Promise<void> {
     if (r.relation === 'friends' || r.relation === 'sent') { box(title, p, t(r.relation === 'sent' ? 'friends.isSent' : 'friends.isFriend', n), button('btn go', () => shut('link'), t('shop.done0'))); return; }
     const got = r.relation === 'received';
     box(title, p, t(got ? 'friends.acceptNow' : 'friends.invitedText', n), later(), button('btn go', () => { shut('link'); (got ? net.ask('accept', { code: p.code }) : net.ask('ask', { invite: l.token })).then(() => { feedback.play('ready'); toast(t(got ? 'friends.now' : 'friends.sent', n)); void loadSocial(); }).catch(fail); }, t(got ? 'friends.accept' : 'friends.ask')));
-  } catch (e) { fail(e); }
+  } catch (e) {
+    // Without a server the other phone has to be awake. Whoever sends a link is often still in WhatsApp, so keep trying for a while.
+    if (!net.phone || !(e instanceof NetError) || (e.code !== 'offline' && e.code !== 'net')) { shut('link'); fail(e); return; } if (tries > 40) { shut('link'); fail(new NetError('offline')); return; }
+    if (tries === 0) box(t('friends.wakeTitle'), null, t('friends.wakeText'), later()); const m = open.link; setTimeout(() => { if (m && open.link === m && m.root.isConnected) void openLink(l, tries + 1); }, 1500);
+  }
 }
 let pending: Link | null = null;
 export function useLink(l: Link): void { if (net.state === 'on') void openLink(l); else { pending = l; net.wake(); } }
@@ -107,5 +111,5 @@ export function startNet(h0: Host): void {
     if (s === 'replaced') put('replaced', modal('small ask', h('div', 'sheet', h('p', '', t('online.replaced')), button('btn go', () => net.takeOver(), t('online.resume')))));
     if (s !== 'connecting') host.refresh();
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) net.wake(); }); window.addEventListener('online', () => net.wake()); net.connect();
+  document.addEventListener('visibilitychange', () => net.hidden(document.hidden)); window.addEventListener('online', () => net.wake()); net.connect();
 }

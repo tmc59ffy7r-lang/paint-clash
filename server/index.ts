@@ -9,7 +9,7 @@ import { Google } from './google';
 /** Settings, all optional. They are explained in README.md. */
 const env = process.env, port = Number(env.PORT) || 5173, root = join(import.meta.dirname, '..', 'dist'), data = env.DATA_DIR || join(import.meta.dirname, '..', 'data');
 const lan = Object.values(networkInterfaces()).flat().find((n) => n && n.family === 'IPv4' && !n.internal && /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(n.address))?.address;
-const publicUrl = (env.PUBLIC_URL || (env.RENDER && CONFIG.online.site) || env.RENDER_EXTERNAL_URL || (lan ? `http://${lan}:${port}` : `http://localhost:${port}`)).replace(/\/+$/, '');
+const publicUrl = (env.PUBLIC_URL || (lan ? `http://${lan}:${port}` : `http://localhost:${port}`)).replace(/\/+$/, '');
 if (!existsSync(join(root, 'index.html'))) { console.error('The game is not built yet. Run: npm start'); process.exit(1); }
 
 const app = createApp({ file: join(data, 'game.db'), root, publicUrl, origins: (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean), trustProxy: env.TRUST_PROXY === '1', ipHeader: env.CLIENT_IP_HEADER?.toLowerCase(), google: new Google(env.GOOGLE_CLIENT_ID || CONFIG.online.googleClientId) });

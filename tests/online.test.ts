@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { createApp, type App } from '../server/app';
 import { Store, type PlayerRow } from '../server/db';
-import { Room } from '../server/room';
+import { Room } from '../src/net/room';
 import { CARDS, DECKS, type CardId } from '../src/data';
 import { fingerprint, PROTOCOL, type MatchEnd, type MatchStart, type Push } from '../src/net/protocol';
 import { OnlineSession } from '../src/net/session';

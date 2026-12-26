@@ -29,7 +29,7 @@ const OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="#2b1b3d" stroke-width
 const PLAIN = 'paint-battler-browser';
 const chosen = (): boolean => { try { return localStorage.getItem(PLAIN) === '1'; } catch { return true; } };
 export function welcome(next: () => void): void {
-  if (!canInstall() || !matchMedia('(pointer: coarse)').matches || !window.isSecureContext || chosen() || /#./.test(location.hash)) { next(); return; }
+  if (!canInstall() || !matchMedia('(pointer: coarse)').matches || !window.isSecureContext || chosen()) { next(); return; }
   const icon = h('img', 'wel-icon'); icon.src = './icons/icon-512.png'; icon.alt = '';
   const m = modal('welcome', h('div', 'wel', icon, h('h1', '', CONFIG.gameName), h('p', '', t('install.pitch')), h('div', 'wel-pts', ...(['full', 'fast', 'offline'] as const).map((k) => h('span', '', svg(OPEN, 'wel-ok'), t(`install.${k}`)))), button('btn go wel-go', () => void install(), t('install.button')), button('wel-skip', () => { try { localStorage.setItem(PLAIN, '1'); } catch { /* asked again next time */ } m.close(); next(); }, t('install.browser'))));
   window.addEventListener('appinstalled', () => m.root.querySelector('.wel p')!.replaceChildren(t('install.done')), { once: true });
