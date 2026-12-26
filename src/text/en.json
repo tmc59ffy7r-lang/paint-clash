@@ -344,53 +344,51 @@
   "tutorial": {
     "skip": "Skip",
     "step": "{n} of {of}",
-    "tank": {
-      "title": "Tank",
-      "text": "Big Bucket takes the hits. Drag it to the front."
+    "here": "Drop here",
+    "letGo": "Let go!",
+    "yes1": "Perfect!",
+    "yes2": "Great!",
+    "yes3": "Nice one!",
+    "turn": {
+      "watch": "Watch",
+      "go": "Your turn",
+      "no": "Not quite"
     },
-    "ranged": {
-      "title": "Ranged",
-      "text": "Needle hits from far away but breaks easily. Put it behind the Tank."
-    },
-    "melee": {
-      "title": "Melee",
-      "text": "Bristle leaps at enemies and hits shooters hard. Put it beside the Tank."
-    },
-    "fight": {
-      "title": "Here they come",
-      "text": "Your team stops and fights on its own."
-    },
-    "block": {
-      "title": "Blocked!",
-      "text": "The Tank catches shots meant for Needle."
-    },
-    "alone": {
-      "title": "Needle on its own",
-      "text": "Watch what happens without a Tank."
-    },
-    "lost": {
-      "title": "Gone",
-      "text": "Nobody held them off."
-    },
-    "again": {
-      "title": "Same attack, your turn",
-      "text": "Put Big Bucket in front of Needle."
-    },
-    "hold": {
-      "title": "Now it holds",
-      "text": "The Tank keeps them busy while Needle shoots."
+    "drag": {
+      "title": "Drag a card to the arena",
+      "text": "Hold the glowing card, slide it up to the circle and let go."
     },
     "ground": {
-      "title": "Now take their ground",
-      "text": "Your team breaks it blow by blow. Ground with defenders holds much longer."
+      "title": "It paints for you",
+      "text": "Bristle fights on its own and turns enemy ground your color. Cards cost paint, and it refills by itself."
+    },
+    "tank": {
+      "title": "Two enemies are coming!",
+      "text": "Put Big Bucket in front. It is big and takes the hits."
+    },
+    "ranged": {
+      "title": "Now add a shooter",
+      "text": "Put Needle behind Big Bucket, where nobody can reach it."
+    },
+    "hold": {
+      "title": "That's teamwork",
+      "text": "Big Bucket blocks while Needle shoots."
     },
     "tower": {
-      "title": "Go for the towers",
-      "text": "Bring down both enemy towers to win. Drop Bristle and break this one!"
+      "title": "Break the tower to win",
+      "text": "This one is almost down. Drop Bristle right in front of it."
     },
-    "towerWon": {
+    "won": {
       "title": "Tower down!",
-      "text": "One more and you'd win. Guard your own two. Good luck!"
+      "text": "In a real battle, bring down both of them."
+    },
+    "wrongCard": {
+      "title": "Use the glowing card",
+      "text": "The other cards wait for later."
+    },
+    "wrongSpot": {
+      "title": "Drop it inside the circle",
+      "text": "Follow the dotted line, and let go when the circle turns green."
     }
   },
   "card": {
@@ -457,7 +455,7 @@
     "paintBomb": {
       "name": "Paint Bomb",
       "desc": "Everyone sees it coming. Not everyone gets out.",
-      "power": "Lands after one second, damages all enemies in the circle and shatters the ground. Defenders soften it.",
+      "power": "Lands after one second, damages all enemies in the circle and always paints the whole circle, {radius} tiles in every direction.",
       "tip": "Aim where enemies are stuck fighting, so they can't walk away."
     },
     "frostCan": {
@@ -756,7 +754,7 @@
     "fountain>roller": "Won't budge, and sprays the whole way in.",
     "fountain>paperPlane": "Quick shots that reach the air.",
     "paintBomb>droplets": "One bomb pops them all.",
-    "varnish>paintBomb": "Shielded friends live, and the ground stays yours.",
+    "varnish>paintBomb": "Shielded friends live through the blast.",
     "varnish>popper": "Balloons bounce off while a fighter moves in.",
     "varnish>frostCan": "Slow but shielded beats slow and bare.",
     "frostCan>roller": "No speed, no rush. Your shooter does the rest.",
@@ -1106,19 +1104,12 @@
     "save": "Save",
     "record": "Online record",
     "phone": "Your name, friends and rating are kept on this phone.",
-    "history": "Last battles",
-    "noHistory": "No online battles yet.",
     "key": "Move to another phone",
     "keyText": "Make a key and type it on the other phone. Keep it private: whoever has it can use your account.",
     "makeKey": "Make a key",
     "useKey": "I have a key",
     "useKeyHint": "Paste your key",
     "use": "Use key",
-    "outcome": {
-      "win": "Win",
-      "lose": "Loss",
-      "draw": "Draw"
-    },
     "saved": "Saved"
   },
   "install": {
@@ -1194,5 +1185,16 @@
     "addFriend": "Add a friend",
     "rating": "Rating",
     "free": "Free!"
+  },
+  "launch": {
+    "loading": "Mixing the paint..."
+  },
+  "graduate": {
+    "tutorial": "Tutorial",
+    "done": "Completed!",
+    "place": "You can place cards",
+    "team": "You can build a team",
+    "tower": "You can break towers",
+    "play": "Let's Play"
   }
 }

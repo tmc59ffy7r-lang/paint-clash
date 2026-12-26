@@ -1,26 +1,35 @@
-/** Which music plays: the calm cave of the menus, the drums before a battle, the battle, its last seconds, the warm or quiet time after it, or silence. */
+/** Which music plays: the dancing tune of the menus, the drums before a battle, the battle, its last seconds, the warm or quiet time after it, or silence. */
 export type Mood = 'off' | 'menu' | 'versus' | 'battle' | 'fast' | 'glory' | 'dusk';
 type Layer = 'pad' | 'harp' | 'bass' | 'drums' | 'lead' | 'strings' | 'brass' | 'choir';
 
 /**
- * The music of the Underworld, played live by the browser instead of from a file, so it never has a seam.
- * Sixteen bars in D minor with a flat second. Every mood uses the same chords, so changing mood never jars: instruments simply join in.
+ * The music of the game, played live by the browser instead of from a file, so it never has a seam.
+ * Everything lives in E minor. The home theme is a bright, dancing tune that takes 48 bars before it comes around; the battle
+ * takes the same tune at a run. Changing mood never starts the song over: other instruments simply take it from there.
  * A battle has a heat of its own (0..1): the closer the fight, the more strings, voices and war drums play.
  */
-const CHORDS = [[38, 57, 62, 65], [38, 57, 62, 65], [39, 58, 63, 67], [38, 57, 62, 65], [34, 58, 62, 65], [36, 55, 60, 64], [39, 58, 63, 67], [33, 57, 61, 64]];
-/** Melody of the second half: [step in the bar, note]. 0 = rest. */
-const TUNE = [[[0, 74], [6, 77], [8, 76], [12, 74]], [[0, 69], [8, 72], [12, 74]], [[0, 75], [6, 79], [8, 77], [12, 75]], [[0, 74], [10, 69]], [[0, 70], [6, 74], [8, 77], [12, 81]], [[0, 79], [6, 76], [8, 72], [12, 76]], [[0, 75], [4, 77], [8, 79], [12, 82]], [[0, 81], [6, 79], [10, 76], [14, 73]]];
+const EM = [40, 59, 64, 67], C = [36, 60, 64, 67], G = [43, 59, 62, 67], D = [38, 57, 62, 66], AM = [45, 60, 64, 69], B7 = [35, 59, 63, 66];
+const CHORDS = [EM, EM, C, D, EM, EM, AM, B7, C, D, EM, G, AM, C, B7, B7];
+/** Melody notes: [step in the bar, note]. */
+type Line = [number, number][];
+const TUNE: Line[] = [[[0, 76], [3, 79], [6, 83], [10, 81], [12, 79]], [[0, 76], [6, 74], [8, 71]], [[0, 76], [3, 79], [6, 84], [10, 83], [12, 79]], [[0, 81], [6, 78], [8, 74], [12, 78]], [[0, 76], [3, 79], [6, 83], [10, 86], [12, 83]], [[0, 88], [6, 86], [8, 83]], [[0, 84], [6, 81], [8, 76], [12, 81]], [[0, 83], [6, 81], [8, 78], [12, 75]],
+  [[0, 84], [8, 83], [12, 79]], [[0, 81], [8, 78], [12, 81]], [[0, 83], [6, 86], [8, 88]], [[0, 86], [8, 83], [12, 79]], [[0, 81], [6, 84], [8, 88], [12, 86]], [[0, 84], [6, 83], [8, 79]], [[0, 78], [4, 81], [8, 83], [12, 87]], [[0, 87], [8, 83]]];
 const GLORY = [[38, 57, 62, 66], [45, 57, 61, 64], [35, 59, 62, 66], [43, 55, 59, 62], [38, 57, 62, 66], [40, 55, 59, 64], [43, 59, 62, 67], [45, 57, 61, 64]], DUSK = [[38, 57, 62, 65], [34, 58, 62, 65], [31, 55, 58, 62], [33, 57, 61, 64], [38, 57, 62, 65], [36, 55, 60, 64], [34, 58, 62, 65], [33, 57, 61, 64]];
 const ANTHEM = [[[0, 78], [6, 76], [8, 74]], [[0, 76], [8, 73], [12, 69]], [[0, 74], [6, 76], [8, 78]], [[0, 79], [8, 78], [12, 76]], [[0, 81], [6, 79], [8, 78]], [[0, 79], [6, 78], [8, 76]], [[0, 74], [4, 76], [8, 78], [12, 79]], [[0, 76]]], SIGH = [[], [[0, 74], [8, 70]], [], [[0, 73], [8, 69]], [], [[0, 72], [8, 67]], [], [[0, 69]]];
-/** The home theme, in F: a warm walking tune with an answer, sixteen bars before it comes around. */
-const HOME = [[41, 57, 60, 65], [36, 55, 60, 64], [38, 57, 62, 65], [34, 58, 62, 65], [41, 57, 60, 65], [33, 57, 60, 64], [34, 58, 62, 65], [36, 55, 60, 64], [38, 57, 62, 65], [34, 58, 62, 65], [41, 57, 60, 65], [36, 55, 60, 64], [38, 57, 62, 65], [31, 58, 62, 67], [34, 58, 62, 65], [36, 55, 60, 64]];
-const SONG = [[[0, 72], [6, 74], [8, 77]], [[0, 76], [6, 74], [8, 72]], [[0, 74], [6, 77], [8, 81], [14, 79]], [[0, 77], [8, 74]], [[0, 72], [6, 74], [8, 77]], [[0, 79], [6, 77], [8, 76], [12, 72]], [[0, 74], [4, 77], [8, 82], [12, 81]], [[0, 79]],
-  [[0, 81], [6, 79], [8, 77]], [[0, 82], [6, 81], [8, 77]], [[0, 84], [6, 82], [8, 81], [12, 77]], [[0, 79], [8, 76]], [[0, 81], [6, 79], [8, 77], [12, 74]], [[0, 82], [6, 79], [8, 77]], [[0, 74], [4, 76], [8, 77], [12, 81]], [[0, 79], [10, 76]]];
+/** The home theme in its parts, eight bars each: a hook, its answer that climbs, and a breather before it comes back bigger. */
+const HOOK = [EM, C, G, D, EM, C, AM, B7], RISE = [C, D, EM, G, C, D, EM, EM], REST = [AM, EM, C, G, AM, EM, D, B7];
+const HOOK_TUNE: Line[] = [[[0, 76], [3, 79], [6, 83], [10, 81], [12, 79]], [[0, 76], [3, 79], [6, 84], [10, 83], [12, 79]], [[0, 74], [3, 79], [6, 83], [10, 81], [12, 83]], [[0, 81], [6, 78], [8, 74], [12, 78]], [[0, 76], [3, 79], [6, 83], [10, 81], [12, 83]], [[0, 88], [6, 86], [8, 84], [12, 83]], [[0, 81], [3, 84], [6, 88], [10, 86], [12, 84]], [[0, 83], [6, 81], [8, 78], [12, 75]]];
+const RISE_TUNE: Line[] = [[[0, 84], [6, 83], [8, 79], [14, 81]], [[0, 81], [6, 78], [8, 81], [14, 83]], [[0, 83], [6, 81], [8, 79], [12, 76]], [[2, 79], [4, 81], [6, 83], [8, 86]], [[0, 84], [6, 86], [8, 88], [14, 86]], [[0, 86], [6, 84], [8, 81], [14, 84]], [[0, 83], [3, 86], [6, 88], [10, 91], [12, 88]], [[0, 88], [8, 83], [12, 86]]];
+const REST_TUNE: Line[] = [[[4, 76], [8, 72]], [[4, 71], [8, 67]], [[4, 76], [8, 79]], [[4, 74]], [[4, 76], [8, 81]], [[4, 79], [8, 83]], [[0, 81], [4, 78], [8, 81], [12, 86]], [[0, 87], [8, 83]]];
+/** [chords, tune, how much is playing: 0 breather, 1 groove, 2 tune, 3 everything]. The first round starts with the groove alone. */
+const SONG: [number[][], Line[], number][] = [[HOOK, [], 1], [HOOK, HOOK_TUNE, 2], [RISE, RISE_TUNE, 2], [REST, REST_TUNE, 0], [HOOK, HOOK_TUNE, 3], [RISE, RISE_TUNE, 3]];
+/** All moods count the same steps, so this many fit every one of them. */
+const ROUND = 48 * 16;
 const HARP = [0, 2, 3, 2, 1, 3, 2, 1, 0, 3, 2, 3, 1, 2, 3, 1];
 /** Which notes of the chord the strings saw through, sixteen to a bar. */
 const SAW = [0, 0, 1, 0, 2, 0, 1, 0, 0, 0, 1, 2, 3, 2, 1, 0];
 const TAIKO = [1, 0, 0, 0.55, 0, 0, 0.8, 0, 0, 0, 0.7, 0, 1, 0, 0.5, 0.6];
-const TEMPO: Record<Mood, number> = { off: 84, menu: 96, versus: 118, battle: 118, fast: 138, glory: 92, dusk: 66 };
+const TEMPO: Record<Mood, number> = { off: 84, menu: 114, versus: 128, battle: 128, fast: 146, glory: 92, dusk: 66 };
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
 export class Music {
@@ -37,7 +46,7 @@ export class Music {
   get playing(): Mood { return this.mood; }
   set(mood: Mood): void {
     if (mood === this.mood) return; const t = this.c.currentTime, was = this.mood; this.mood = mood;
-    this.balance(mood === 'versus' ? 0.12 : 0.5); this.out.gain.setTargetAtTime(mood === 'off' ? 0 : mood === 'menu' ? 1.7 : 1, t, mood === 'off' ? 0.35 : 0.8);
+    this.balance(mood === 'versus' ? 0.12 : 0.5); this.out.gain.setTargetAtTime(mood === 'off' ? 0 : mood === 'menu' ? 1.15 : mood === 'glory' || mood === 'dusk' ? 1 : 0.86, t, mood === 'off' ? 0.35 : 0.8);
     if (mood === 'off') { window.clearInterval(this.timer); this.timer = 0; return; }
     if (was === 'off') { this.step = 0; this.next = t + 0.12; this.timer = window.setInterval(() => this.ahead(), 60); }
   }
@@ -45,7 +54,7 @@ export class Music {
   heat(v: number): void { v = Math.max(0, Math.min(1, v)); if (Math.abs(v - this.hot) < 0.04) return; this.hot = v; this.balance(1.2); }
   private balance(ease: number): void {
     const v = this.hot, t = this.c.currentTime, mix: Record<Mood, number[]> = { // pad, harp, bass, drums, lead, strings, brass, choir
-      off: [0, 0, 0, 0, 0, 0, 0, 0], menu: [0.95, 1, 0.75, 0.6, 1, 0, 0.35, 0.3], versus: [0.3, 0, 0.7, 1, 0, 0.7, 0.9, 0.7],
+      off: [0, 0, 0, 0, 0, 0, 0, 0], menu: [0.9, 0.9, 0.8, 0.85, 0.95, 0.8, 0.6, 0], versus: [0.3, 0, 0.7, 1, 0, 0.7, 0.9, 0.7],
       battle: [0.5, 0.25 - v * 0.15, 0.85, 0.7 + v * 0.3, 0.45 + v * 0.35, 0.45 + v * 0.45, 0.45 + v * 0.5, v * 0.75], fast: [0.4, 0.1, 1, 1, 0.9, 1, 1, 0.55 + v * 0.45],
       glory: [0.8, 0.95, 0.4, 0.5, 0.9, 0, 0.55, 0.45], dusk: [0.9, 0.6, 0, 0, 0.4, 0, 0, 0.18] };
     (Object.keys(this.layers) as Layer[]).forEach((k, i) => this.layers[k].gain.setTargetAtTime(mix[this.mood][i], t, ease));
@@ -53,7 +62,7 @@ export class Music {
   /** Plans the notes a moment early, so a busy frame can never make the music stumble. */
   private ahead(): void {
     const now = this.c.currentTime; if (this.c.state !== 'running') return; if (this.next < now) this.next = now + 0.05;
-    while (this.next < now + 0.32) { this.note(this.next, this.step); this.next += 60 / TEMPO[this.mood] / 4; this.step = (this.step + 1) % 256; }
+    while (this.next < now + 0.32) { this.note(this.next, this.step); this.next += 60 / TEMPO[this.mood] / 4; this.step = (this.step + 1) % ROUND; }
   }
   private tone(to: GainNode, type: OscillatorType, f: number, t: number, dur: number, gain: number, attack: number, cut = 0, bend = 1): void {
     const c = this.c, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f * bend, t + dur * 0.6);
@@ -71,19 +80,33 @@ export class Music {
     if (proud) { if (s === 0 || s === 6 || s === 8) this.tone(bass, 'triangle', hz(ch[0] + (s === 6 ? 7 : 0)), t, sec * 1.4, 0.2, 0.01, 500); if (s === 0 || s === 10) this.tone(drums, 'sine', 84, t, 0.45, 0.32, 0.004, 0, 0.6); if (s % 4 === 2) this.hit(t, 'highpass', 7200, 0.05, 0.05); if (s === 0 && bar % 2 === 0) for (const m of [ch[0] + 12, ch[1], ch[3]]) this.tone(brass, 'sawtooth', hz(m), t, sec * 3.4, 0.045, 0.16, 760); }
     if (proud || bar % 2) for (const [at, m] of (proud ? ANTHEM : SIGH)[bar % 8]) if (at === s) { this.tone(lead, 'triangle', hz(m), t, sec * 2, 0.085, 0.03); this.tone(lead, 'sawtooth', hz(m), t, sec * 1.8, 0.022, 0.06, 1500); }
   }
-  /** The home screen: plucked chords over a soft walking bass, a whistled tune, and a light hand on the drums. */
+  /** The home screen: a bouncing bass and bright chords on the off-beat, a tune to hum, hands clapping. */
   private home(t: number, n: number): void {
-    const bar = Math.floor(n / 16), s = n % 16, ch = HOME[bar % 16], sec = 60 / TEMPO.menu, { pad, harp, bass, drums, lead, brass } = this.layers, full = bar >= 8;
-    if (s === 0) { for (const [i, m] of ch.slice(1).entries()) for (const c of [-6, 6]) this.tone(pad, 'sawtooth', hz(m) * Math.pow(2, c / 1200), t, sec * 4.7, 0.026, sec * (0.5 + i * 0.25), full ? 1000 : 760); if (full && bar % 2 === 0) for (const m of [ch[0] + 12, ch[2]]) this.tone(brass, 'sawtooth', hz(m), t, sec * 3.6, 0.035, 0.3, 560); }
-    const pick = [0, 2, 1, 2, 3, 2, 1, 2][(s / 2) % 8]; if (s % 2 === 0) { const m = (pick === 3 ? ch[1] + 12 : ch[1 + pick]) + 12, k = s % 8 ? 0.055 : 0.085; this.tone(harp, 'triangle', hz(m), t, 0.95, k, 0.004); this.tone(harp, 'sine', hz(m) * 2, t, 0.5, k * 0.35, 0.003); this.tone(harp, 'sine', hz(m) * 4, t, 0.09, k * 0.22, 0.002); }
-    if (s === 0 || s === 8 || s === 6 || (s === 14 && bar % 2)) this.tone(bass, 'triangle', hz(ch[0] + (s === 6 || s === 14 ? 7 : s === 8 ? 12 : 0) + (ch[0] < 34 ? 12 : 0)), t, sec * (s === 6 ? 0.5 : 1.3), s ? 0.17 : 0.24, 0.01, 620);
-    if (s === 0 || s === 10) this.tone(drums, 'sine', 96, t, 0.34, s ? 0.2 : 0.3, 0.004, 0, 0.5); if (s === 4 || s === 12) this.hit(t, 'bandpass', 1900, 0.08, 0.1); if (s % 2 === 0) this.hit(t, 'highpass', 7600, 0.035, s % 4 ? 0.055 : 0.03);
-    for (const [at, m] of SONG[bar % 16]) if (at === s) { this.tone(lead, 'triangle', hz(m), t, sec * 1.9, 0.1, 0.025); this.tone(lead, 'sine', hz(m) * 2, t, sec * 1.2, 0.022, 0.03); if (full) this.tone(lead, 'triangle', hz(m - 12), t, sec * 1.6, 0.04, 0.04); }
+    const bar = Math.floor(n / 16), s = n % 16, [chords, tune, all] = SONG[Math.floor(bar / 8) % SONG.length], b = bar % 8, ch = chords[b], sec = 60 / TEMPO.menu, { pad, harp, bass, drums, lead, strings, brass } = this.layers, low = ch[0] < 38 ? ch[0] + 12 : ch[0], turn = b === 7;
+    if (s === 0) for (const [i, m] of ch.slice(1).entries()) for (const c of [-7, 7]) this.tone(pad, 'sawtooth', hz(m) * Math.pow(2, c / 1200), t, sec * 4.5, all ? 0.017 : 0.028, sec * (0.3 + i * 0.2), all ? 900 : 1300);
+    // Short bright chords between the beats: this is what makes a foot tap.
+    if (all && (s === 3 || s === 6 || s === 11 || s === 14)) for (const m of ch.slice(1)) this.tone(strings, 'sawtooth', hz(m + 12), t, sec * 0.34, s === 6 || s === 14 ? 0.03 : 0.022, 0.005, all === 3 ? 3400 : 2500);
+    // The plucked run never plays the same bar twice in a row.
+    if (s % 2 === 0 || (all === 3 && s % 4 === 3)) { const k = [0, 1, 2, 1, 3, 2, 1, 2][(s / 2 + (b % 3) * 2) & 7], m = (k === 3 ? ch[1] + 12 : ch[1 + k]) + 12; this.tone(harp, 'triangle', hz(m), t, 0.55, s % 8 ? 0.05 : 0.08, 0.003); this.tone(harp, 'sine', hz(m) * 3, t, 0.12, 0.016, 0.002); }
+    const walk = all ? [1, 0, 0, 2, 0, 0, 1, 0, 3, 0, 1, 0, 0, 2, 4, 0][s] : s === 0 ? 1 : 0;
+    if (walk) { const f = hz(low + [0, 0, 12, 7, 10][walk] - 12); this.tone(bass, 'sawtooth', f, t, all ? sec * 0.42 : sec * 3, 0.2, 0.006, 520); this.tone(bass, 'sine', f, t, all ? sec * 0.5 : sec * 3.4, 0.26, 0.008); }
+    if (all) {
+      if (s % 4 === 0 && !(turn && s === 12)) { this.tone(drums, 'sine', 128, t, 0.24, 0.5, 0.002, 0, 0.36); this.hit(t, 'lowpass', 900, 0.03, 0.16); }
+      if (s === 4 || s === 12) { this.hit(t, 'bandpass', 1750, 0.11, 0.26); this.hit(t + 0.012, 'bandpass', 2300, 0.09, 0.18); }
+      this.hit(t, 'highpass', 8200, s % 4 === 2 ? 0.075 : 0.03, s % 4 === 2 ? 0.1 : all > 1 || s % 2 === 0 ? 0.04 : 0.0005);
+      if (turn && s > 9) this.tone(drums, 'triangle', 300 - (s - 10) * 26, t, 0.14, 0.2, 0.002, 0, 0.6);
+    } else { if (s % 4 === 2) this.hit(t, 'highpass', 8200, 0.05, 0.05); if (b > 5) this.hit(t, 'bandpass', 1500 + s * 45, 0.06, 0.03 + ((b - 6) * 16 + s) * 0.0045); }
+    if (b === 0 && s === 0 && all > 1) this.hit(t, 'highpass', 4800, 1.4, 0.13);
+    if (all === 3 && (s === 0 || (s === 6 && b % 2))) for (const m of [ch[0] + 12, ch[1], ch[3]]) this.tone(brass, 'sawtooth', hz(m), t, sec * (s ? 0.5 : 1.3), 0.05, 0.02, 1500);
+    for (const [at, m] of tune[b] ?? []) if (at === s) {
+      this.tone(lead, 'triangle', hz(m), t, sec * (all ? 1.1 : 1.9), 0.13, 0.008); this.tone(lead, 'square', hz(m), t, sec * 0.8, 0.022, 0.01, 2600); this.tone(lead, 'sine', hz(m) * 4, t, 0.08, 0.02, 0.002);
+      if (all === 3) this.tone(lead, 'triangle', hz(m - 12), t, sec, 0.07, 0.01);
+    }
   }
   private note(t: number, n: number): void {
     if (this.mood === 'menu') { this.home(t, n); return; }
     if (this.mood === 'glory' || this.mood === 'dusk') { this.after(t, n, this.mood === 'glory'); return; }
-    const bar = Math.floor(n / 16), s = n % 16, ch = CHORDS[bar % 8], half = bar >= 8, { pad, harp, bass, drums, lead, strings, brass, choir } = this.layers, fast = this.mood === 'fast', v = this.hot, sec = 60 / TEMPO[this.mood], spare = Math.random();
+    const bar = Math.floor(n / 16), s = n % 16, ch = CHORDS[bar % 16], half = bar % 32 >= 16, { pad, harp, bass, drums, lead, strings, brass, choir } = this.layers, fast = this.mood === 'fast', v = this.hot, sec = 60 / TEMPO[this.mood], spare = Math.random();
     if (s === 0) for (const [i, m] of ch.slice(1).entries()) for (const cents of [-6, 6]) this.tone(pad, 'sawtooth', hz(m) * Math.pow(2, cents / 1200), t, sec * 4.6, 0.028, sec * (0.8 + i * 0.3), 620);
     if (s === 0) this.tone(pad, 'sine', hz(ch[0]), t, sec * 4.6, 0.15, 0.5);
     // The harp leaves a few notes out, never the same ones.
@@ -91,13 +114,13 @@ export class Music {
     {
       if (s % 4 !== 1 && (s % 2 === 0 || this.mood === 'fast')) this.tone(bass, 'sawtooth', hz(ch[0] + (s === 14 ? 7 : s === 6 ? 12 : 0)), t, sec * 0.42, s % 8 ? 0.13 : 0.18, 0.006, fast ? 620 : 420);
       this.war(t, bar, s, ch, sec, fast, v, strings, brass, choir, drums);
-      if (s === 0 || s === 6 || s === 10 || (this.mood === 'fast' && s % 4 === 0)) { this.tone(drums, 'sine', 118, t, 0.32, s ? 0.34 : 0.5, 0.003, 0, 0.36); this.hit(t, 'lowpass', 420, 0.08, 0.2); }
+      if (s % 4 === 0 || s === 10) { this.tone(drums, 'sine', 118, t, 0.32, s ? 0.34 : 0.5, 0.003, 0, 0.36); this.hit(t, 'lowpass', 420, 0.08, 0.2); }
       if (s === 4 || s === 12) { this.hit(t, 'bandpass', 1500, 0.16, 0.26); this.tone(drums, 'triangle', 205, t, 0.13, 0.18, 0.002, 0, 0.6); }
       if (s % 2 === 0 || this.mood === 'fast') this.hit(t, 'highpass', 7600, 0.04, s % 4 ? 0.045 : 0.08);
       if (bar % 4 === 3 && s > 11) this.tone(drums, 'sine', 230 - (s - 12) * 34, t, 0.2, 0.3, 0.003, 0, 0.5); // a fill leads into the next four bars
       if (bar % 8 === 0 && s === 0) this.hit(t, 'highpass', 4200, 1.3, 0.1);
     }
-    if (half || this.mood === 'fast') for (const [at, m] of TUNE[bar % 8]) if (at === s) { this.tone(lead, 'square', hz(m), t, sec * 1.5, 0.034, 0.03, 1500); this.tone(lead, 'triangle', hz(m - 12), t, sec * 1.4, 0.05, 0.03); }
+    if (half || this.mood === 'fast') for (const [at, m] of TUNE[bar % 16]) if (at === s) { this.tone(lead, 'square', hz(m), t, sec * 1.5, 0.034, 0.03, 1500); this.tone(lead, 'triangle', hz(m - 12), t, sec * 1.4, 0.05, 0.03); }
   }
   /** The orchestra of a battle: sawing strings, low horns, a choir without words, and big drums. */
   private war(t: number, bar: number, s: number, ch: number[], sec: number, fast: boolean, v: number, strings: GainNode, brass: GainNode, choir: GainNode, drums: GainNode): void {

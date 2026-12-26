@@ -57,3 +57,17 @@ describe('deploying', () => {
     expect(m.canPlace(0, 'bristle', 6, 8)).toBe(true); expect(ROWS).toBe(28);
   });
 });
+
+describe('painting is dependable', () => {
+  const circle = (m: Match, x: number, y: number, r: number, side: 0 | 1) => { let holes = 0; for (let i = 0; i < TILES; i++) if (Math.hypot((i % COLS) + 0.5 - x, Math.floor(i / COLS) + 0.5 - y) <= r && m.grid[i] !== side) holes++; return holes; };
+  const land = (m: Match) => { for (let i = 0; i < 3 / DT; i++) { m.step(); if (m.events.some((e) => e.type === 'spellLand')) return; } throw new Error('never landed'); };
+  const R = CARDS.paintBomb.spell!.radius;
+  it('the Paint Bomb has a power of 3', () => { expect(R).toBe(3); });
+  it('a Paint Bomb fills its circle even when somebody who dies in it spills paint', () => { const m = arena(), u = add(m, 1, 'bigBucket', 9, 8); u.hp = 1; for (let k = 0; k < 3; k++) add(m, 1, 'droplets', 8 + k, 8); m.deploy(0, 'paintBomb', 9, 8); land(m); expect(u.dead).toBe(true); expect(circle(m, 9, 8, R, 0)).toBe(0); });
+  it('a Paint Bomb fills its circle on varnish, among defenders and beside a tower', () => { const m = new Match({ seed: 3, decks: [[], []] }), w = m.towers(1)[0]; tough(add(m, 1, 'bigBucket', w.x, w.y + 2)); m.deploy(1, 'varnish', w.x, w.y); run(m, 1.5); m.deploy(0, 'paintBomb', w.x, w.y); land(m); expect(circle(m, w.x, w.y, R, 0)).toBe(0); });
+  it('three bombs in a row all fill their circles, and the paint is still there ten seconds later', () => { const m = arena(), at = [[4, 5], [9, 9], [14, 4]]; for (const [x, y] of at) { m.deploy(0, 'paintBomb', x, y); land(m); expect(circle(m, x, y, R, 0)).toBe(0); } run(m, 10); for (const [x, y] of at) expect(circle(m, x, y, R, 0)).toBe(0); });
+  for (const c of walkers.filter((c) => CARDS[c].damage && CARDS[c].targets !== 'buildings')) it(`${c}: every blow at the ground colors a tile, even well-defended ground`, () => {
+const m = arena(); m.guardAt = () => RULES.siege.guardMax; add(m, 0, c, 9, 15.2); let blows = 0;
+    run(m, 12, (es) => { for (const e of es) if ((e.type === 'pound' && !e.unit.def.projectile) || (e.type === 'land' && e.shot.tile)) { blows++; expect(e.taken).toBeGreaterThan(0); } }); expect(blows).toBeGreaterThan(0);
+  });
+});

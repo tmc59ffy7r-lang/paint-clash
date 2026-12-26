@@ -10,9 +10,9 @@ const config = JSON.parse(readFileSync(new URL('./src/data/config.json', import.
 function pwa(): Plugin {
   return {
     name: 'pwa', apply: 'build',
-    // The launch picture for every iPhone size, and the icon on the loading screen.
+    // The launch picture for every iPhone size.
     transformIndexHtml: (html) => ({
-      html: html.replace('<div id="boot">', '<div id="boot"><img src="./icons/icon-512.png" alt="">'),
+      html,
       tags: readdirSync(join(import.meta.dirname, 'public/launch')).map((f) => { const [w, h, d] = f.match(/\d+/g)!; return { tag: 'link', injectTo: 'head' as const, attrs: { rel: 'apple-touch-startup-image', media: `(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:${d}) and (orientation:portrait)`, href: `./launch/${f}` } }; }),
     }),
     generateBundle(_o, bundle) {

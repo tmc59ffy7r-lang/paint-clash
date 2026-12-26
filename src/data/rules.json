@@ -100,6 +100,8 @@
     "momentumSec": 4,
     "momentumBonus": 0.5,
     "pocketPerSec": 0.6,
+    "pocketAfterSec": 4,
+    "claimReach": 1.5,
     "crashRun": 1,
     "crashBackSec": 0.45,
     "power": 1.45,

@@ -62,10 +62,10 @@ function spots(w: number, ht: number): HTMLElement {
   return h('div', 'ispots', h('div', 'sgood', scene(true), h('b', '', t('intro.spots.good'))), h('div', 'sbad', scene(false), h('b', '', t('intro.spots.bad'))));
 }
 
-/** Five short, moving slides. "play" starts the lesson, "skip" leaves for the menu. */
-export function showIntro(play: () => void, skip: () => void): void {
+/** Short, moving slides. "play" starts the lesson, "skip" leaves for the menu. A new player sees only the goal: the lesson shows the rest. */
+export function showIntro(play: () => void, skip: () => void, brief = false): void {
   const W = Math.min(400, Math.min(520, innerWidth) - 44), H = Math.max(150, Math.min(290, innerHeight * 0.34));
-  const slides: [string, () => HTMLElement][] = [['goal', () => goal(W, H)], ['cards', () => cards(W, H)], ['classes', classes], ['fight', () => fight(W, H)], ['spots', () => spots(W, H)]];
+  const slides: [string, () => HTMLElement][] = [['goal', () => goal(W, H)], ['cards', () => cards(W, H)], ['classes', classes], ['fight', () => fight(W, H)], ['spots', () => spots(W, H)]]; if (brief) slides.length = 1;
   let i = 0, x0 = 0; const body = h('div', 'ibody'), dots = h('div', 'idots', ...slides.map(() => h('i')));
   const next = button('btn go', () => { if (i < slides.length - 1) show(i + 1); else { m.close(); play(); } }, '');
   const prev = button('kbtn iback', () => i > 0 && show(i - 1), kit('i-back')); prev.setAttribute('aria-label', t('intro.back'));
@@ -74,7 +74,7 @@ export function showIntro(play: () => void, skip: () => void): void {
     const page = h('div', `ipage${back ? ' back' : ''}`, h('div', 'iart', make()), h('h1', '', t(`intro.${key}.title`)), h('p', '', t(`intro.${key}.text`))); body.replaceChildren(page);
     [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i)); prev.style.visibility = i ? '' : 'hidden'; next.textContent = t(i === slides.length - 1 ? 'intro.start' : 'intro.next');
   };
-  const m = modal('intro', button('iskip', () => { m.close(); skip(); }, t('intro.skip')), body, h('div', 'inav', prev, dots), next);
+  const m = modal('intro', button('iskip', () => { m.close(); skip(); }, t('intro.skip')), body, brief ? null : h('div', 'inav', prev, dots), next);
   body.addEventListener('pointerdown', (e) => (x0 = e.clientX)); body.addEventListener('pointerup', (e) => { const dx = e.clientX - x0; if (dx < -50 && i < slides.length - 1) show(i + 1); else if (dx > 50 && i > 0) show(i - 1); });
   show(0);
 }

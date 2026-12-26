@@ -441,7 +441,7 @@
     "rarity": "epic",
     "spell": {
       "type": "bomb",
-      "radius": 2.92,
+      "radius": 3,
       "damage": 191,
       "delay": 1,
       "paints": true
@@ -1745,7 +1745,7 @@
     "cost": 0,
     "kind": "building",
     "count": 1,
-    "hp": 3525,
+    "hp": 3772,
     "damage": 62,
     "interval": 1.2,
     "speed": 0,

@@ -4,6 +4,7 @@ import './ui/kit.css';
 import './ui/lux.css';
 import './ui/stage.css';
 import './ui/shop.css';
+import './ui/launch.css';
 import { paintCards } from './ui/cardArt';
 import { CARD_IDS, CONFIG } from './data';
 import { t } from './text';
@@ -26,6 +27,8 @@ import { shopTab } from './ui/shopTab';
 import { applyKit } from './ui/kit';
 import { showIntro } from './ui/intro';
 import { tutorialScript } from './ui/tutorial';
+import { launch, relaunch, sweep } from './ui/launch';
+import { graduate } from './ui/graduate';
 import shop from './data/shop.json';
 
 const app = document.getElementById('app')!;
@@ -42,14 +45,18 @@ function applySettings(): void {
 }
 function refresh(): void {
   const keep = Object.fromEntries(TABS.map((k) => [k, pages[k].firstElementChild?.scrollTop ?? 0]));
-  pages.shop.replaceChildren(shopTab(refresh)); pages.battle.replaceChildren(battleTab({ refresh, play: () => play(), how: howToPlay, settings, go })); pages.cards.replaceChildren(cardsTab(refresh)); drawFriends();
+  pages.shop.replaceChildren(shopTab(refresh)); pages.battle.replaceChildren(battleTab({ refresh, play: () => play(), how: howToPlay, settings, shelf: toShelf, go })); pages.cards.replaceChildren(cardsTab(refresh)); drawFriends();
   for (const k of TABS) pages[k].firstElementChild!.scrollTop = keep[k];
   purse.replaceChildren(coins(save.coins), h('i', 'plus', '+')); purse.setAttribute('aria-label', t('home.coins', { n: save.coins })); jewels.replaceChildren(gems(save.gems), h('i', 'plus', '+')); jewels.setAttribute('aria-label', t('home.gems', { n: save.gems })); rate.replaceChildren(svg(ICON.trophy), h('b', '', String(net.me?.rating ?? 1000))); rate.setAttribute('aria-label', t('home.rating'));
   go(tab);
 }
 function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; if (!pages.profile.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') pages.profile.replaceChildren(profileTab(refresh, settings, howToPlay)); pages.friends.replaceChildren(friendsTab()); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.children[TABS.indexOf('friends')]?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); const free = save.prizes.length + (dailyReady() ? 1 : 0), stall = nav.children[TABS.indexOf('shop')]; stall?.classList.add('gotup'); stall?.setAttribute('data-n', free ? String(free) : ''); }
-/** Opens the shop at one of its shelves. */
-function toShelf(cls: string): void { go('shop'); const page = pages.shop.firstElementChild as HTMLElement, at = page.querySelector<HTMLElement>(`.${cls}`); if (at) page.scrollTo({ top: at.offsetTop - page.offsetTop - 6, behavior: save.reducedMotion ? 'auto' : 'smooth' }); }
+/** Opens the shop with one of its things in the middle of the screen, lit up for a moment. */
+function toShelf(cls: string): void {
+  go('shop'); const page = pages.shop.firstElementChild as HTMLElement, at = page.querySelector<HTMLElement>(`.${cls}`); if (!at) return;
+  const a = at.getBoundingClientRect(), p = page.getBoundingClientRect(); page.scrollTop += a.top - p.top - Math.max(8, (p.height - a.height) / 2); // at once: a glide can be cut short by a redraw
+  at.classList.remove('found'); void at.offsetWidth; at.classList.add('found'); setTimeout(() => at.classList.remove('found'), 2400);
+}
 function go(next: Tab): void {
   tab = next; const i = TABS.indexOf(tab); track.style.transform = `translateX(${(-i * 100) / TABS.length}%)`;
   [...nav.children].forEach((c, k) => { c.classList.toggle('on', k === i); }); TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); });
@@ -70,11 +77,12 @@ function play(again: () => void = play): void {
   setTimeout(() => { if (current !== s) return; show(s.root); void s.start(v); }, save.reducedMotion ? 0 : 340);
 }
 /** The guided introduction, then a playable lesson. Runs on first launch and from "How to play". */
-function howToPlay(): void { showIntro(() => tutorial(), () => guideSeen()); }
-function guideSeen(): void { save.guide = CONFIG.guideVersion; if (!save.tutorialDone) { save.tutorialDone = true; save.coins += shop.rewards.tutorial; } persist(); show(null); }
+function howToPlay(): void { showIntro(() => tutorial(), () => guideSeen(), !save.tutorialDone); }
+function guideSeen(): number { const paid = save.tutorialDone ? 0 : shop.rewards.tutorial; save.guide = CONFIG.guideVersion; save.tutorialDone = true; save.coins += paid; persist(); show(null); return paid; }
 function tutorial(): void {
-  const done = () => guideSeen();
-  const s = current = new BattleScreen('easy', done, tutorialScript()); show(s.root); void s.start();
+  // Leaving early goes straight home. Only a lesson played to its end is celebrated.
+  let completed = false; const done = () => { const paid = guideSeen(); if (!completed) return; feedback.scene('off'); go('battle'); graduate(paid, () => sweep(() => { app.querySelector('.modal.grad')?.remove(); feedback.scene('menu'); })); };
+  const s = current = new BattleScreen('easy', done, tutorialScript(() => (completed = true))); show(s.root); void s.start();
 }
 function settings(): void {
   const toggle = (key: 'vibration' | 'reducedMotion' | 'colorblind', label: string) => { const b = button(`switch${save[key] ? ' on' : ''}`, () => { save[key] = !save[key]; persist(); applySettings(); b.classList.toggle('on', save[key]); b.setAttribute('aria-checked', String(save[key])); feedback.play('tap'); if (key === 'vibration') feedback.buzz(30); if (key === 'colorblind') refresh(); }, h('i')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(save[key])); b.setAttribute('aria-label', t(label)); return h('div', 'set', h('span', '', t(label)), b); };
@@ -85,9 +93,10 @@ function settings(): void {
 }
 
 async function boot(): Promise<void> {
+  let loaded = () => {}; const opening = new Promise<void>((r) => (loaded = r));
   const invited = location.hash.length > 1; // the link is taken out of the address bar further down
   document.title = CONFIG.gameName; document.documentElement.lang = t('lang'); document.documentElement.dir = t('dir');
-  applySettings(); paintCards(); feedback.scene('menu'); feedback.unlock();
+  applySettings(); const opened = launch(opening, true); paintCards(); feedback.scene('menu'); feedback.unlock();
   await Promise.race([Promise.all([document.fonts.load('900 20px "Rubik Variable"'), document.fonts.load('600 20px "Rubik Variable"')]), new Promise((r) => setTimeout(r, 1500))]);
   document.body.append(h('div', 'turn', t('install.turn'))); startInstall(); app.append(shell); refresh(); installChanged.add(() => { if (!app.querySelector('.battle')) refresh(); });
   social.changed.add(drawFriends);
@@ -106,12 +115,12 @@ async function boot(): Promise<void> {
   document.addEventListener('visibilitychange', () => (document.hidden ? feedback.suspend() : feedback.unlock())); window.addEventListener('pageshow', () => feedback.unlock());
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault());
-  const first = () => { if (save.guide < CONFIG.guideVersion) howToPlay(); }; if (invited) first(); else welcome(first);
   backButton(() => {
     const top = [...app.querySelectorAll<HTMLElement>('.modal.on')].pop(); if (top) { top.querySelector<HTMLElement>('.x')?.click(); return true; }
     if (app.querySelector('.battle')) { app.querySelector<HTMLElement>('.kpause')?.click(); return true; }
     if (tab !== 'battle') { go('battle'); return true; } return false;
   });
-  const splash = document.getElementById('boot'); if (splash) { splash.classList.add('gone'); setTimeout(() => splash.remove(), 400); }
+  loaded(); await opened; relaunch(() => !!app.querySelector('.battle, .modal') || (document.activeElement?.tagName === 'INPUT'));
+  const first = () => { if (save.guide < CONFIG.guideVersion) howToPlay(); }; if (invited) first(); else welcome(first);
 }
 void boot();

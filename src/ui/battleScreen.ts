@@ -23,10 +23,17 @@ export async function getView(): Promise<BattleView> { return (view ??= await Ba
 /** Lets the tutorial take control of a match. */
 export interface Script {
   match: Match;
-  update(dt: number, screen: BattleScreen): void;
+  /** "real" = seconds on the wall, also while the arena stands still. */
+  update(dt: number, screen: BattleScreen, real: number): void;
   /** Return false to reject a drop. */
   allow?(card: CardId, x: number, y: number): boolean;
   speed?(): number;
+  /** Where the card of this moment belongs. An accepted drop lands exactly there. */
+  spot?(): { card: CardId; x: number; y: number } | null;
+  /** The dragged card is over the right place, or not any more. */
+  hover?(on: boolean): void;
+  /** The player tried something else: another card, or another place. */
+  miss?(screen: BattleScreen, why: 'wrongCard' | 'wrongSpot'): void;
 }
 export interface BattleEnd { /** Never the same twice: a battle pays its reward once. */ id: string; match: Match; result: MatchResult; difficulty: Difficulty; /** Only after an online battle. */ online?: MatchEnd & { foe: string; kind: 'global' | 'friend'; me: string } }
 
@@ -137,14 +144,15 @@ export class BattleScreen {
   }
   /** Where a card would really land: the pointed spot, or the nearest legal one when the finger is just past the border. */
   private aim(card: CardId, x: number, y: number): { x: number; y: number; legal: boolean } {
-    const at = this.match.nearestSpot(0, card, x, y, SNAP), [ax, ay] = at ?? [x, y];
+    const at = this.match.nearestSpot(0, card, x, y, SNAP), [ax, ay] = at ?? [x, y], goal = this.script?.spot?.();
+    if (goal && (this.script!.allow!(card, x, y) || (at && this.script!.allow!(card, ax, ay)))) return { x: goal.x, y: goal.y, legal: true };
     return { x: ax, y: ay, legal: !!at && this.script?.allow?.(card, ax, ay) !== false };
   }
   private preview(card: CardId | null, px = 0, py = 0, touch = false): boolean {
     const spot = card ? this.tileAt(px, py, touch) : null;
-    if (!card || !spot?.[2]) { this.view.ghost = null; this.label.classList.remove('on'); return false; }
+    if (!card || !spot?.[2]) { this.view.ghost = null; this.label.classList.remove('on'); this.script?.hover?.(false); return false; }
     const a = this.aim(card, spot[0], spot[1]), need = Math.ceil(CARDS[card].cost - this.energy() - 1e-6), ok = a.legal && need <= 0;
-    this.view.ghost = { card, x: a.x, y: a.y, valid: ok, waiting: a.legal && !ok, px: spot[0], py: spot[1] };
+    this.script?.hover?.(ok); this.view.ghost = { card, x: a.x, y: a.y, valid: ok, waiting: a.legal && !ok, px: spot[0], py: spot[1] };
     const [text, tone] = !a.legal ? [t('hud.badSpot'), 'no'] : need > 0 ? [t('hud.waitEnergy', { n: need }), 'mid'] : [t(`card.${card}.name`), 'name'];
     const [lx, ly] = this.arenaPoint(a.x, a.y), r = this.host.getBoundingClientRect(), half = this.label.offsetWidth / 2 + 6;
     this.set(this.label, text); this.label.className = `glabel ${tone}${text ? ' on' : ''}`;
@@ -169,7 +177,8 @@ export class BattleScreen {
       // Dropped on the arena: play it. If it cannot be played yet it stays picked, ready for another try. Back on the tray means never mind.
       const [x, y, inside] = this.tileAt(d.x, d.y, d.touch);
       if (inside && this.tryPlay(d.slot, x, y)) { this.select(-1); d.el.remove(); slot.classList.remove('lifted'); return; }
-      this.select(inside ? d.slot : -1);
+      if (!inside) this.script?.miss?.(this, d.card === this.script.spot?.()?.card ? 'wrongSpot' : 'wrongCard');
+      this.select(inside && !this.script ? d.slot : -1);
     } else if (drop && !looked) this.select(this.selected === d.slot && !d.moved ? -1 : d.slot); // a shaky tap is still a tap
     else this.select(this.selected);
     // Not played: the card glides home instead of vanishing.
@@ -230,6 +239,7 @@ export class BattleScreen {
     const need = Math.ceil(CARDS[card].cost - this.energy() - 1e-6), a = this.aim(card, x, y);
     if (this.online && this.sent?.slot === slot) return false;
     if (need > 0) { feedback.play('deny'); feedback.buzz([12, 40, 12]); this.energyBar.classList.remove('shake'); void this.energyBar.offsetWidth; this.energyBar.classList.add('shake'); return false; }
+    if (!a.legal && this.script?.miss) { this.script.miss(this, card === this.script.spot?.()?.card ? 'wrongSpot' : 'wrongCard'); this.view.reject(x, y); return false; }
     if (!a.legal) { this.deny(t('hud.badSpot')); this.view.reject(x, y); return false; }
     if (this.online) return this.sendPlay(slot, card, a.x, a.y);
     m.events = []; if (!m.play(0, slot, a.x, a.y)) return false;
@@ -273,6 +283,8 @@ export class BattleScreen {
     });
     const n = p.queue[0] ?? null; if (n !== this.shownNext) { this.shownNext = n; const e = n && cardEl(n); this.nextSlot.replaceChildren(...(e ? [e] : [])); if (e && !save.reducedMotion) e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: first ? 380 : 170, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'backwards' }); }
   }
+  /** The lesson lights up the energy bar while it talks about it. */
+  teachEnergy(on: boolean): void { this.energyBar.classList.toggle('teach', on); }
   slotEl(card: CardId): HTMLElement | null { const i = this.match.players[0].hand.indexOf(card); return i < 0 ? null : this.slots[i]; }
   arenaPoint(x: number, y: number): [number, number] { const r = this.view.canvas.getBoundingClientRect(); const p = this.view.cam.at(x, y); return [r.left + p.x, r.top + p.y]; }
 
@@ -290,7 +302,7 @@ export class BattleScreen {
     else if (!this.over) {
       const run = (dt - this.view.takeFreeze(dt)) * (this.script?.speed?.() ?? 1);
       this.acc = Math.min(0.2, this.acc + run); simDt = run;
-      this.script?.update(run, this); this.flush();
+      this.script?.update(run, this, dt); this.flush();
       while (this.acc >= DT) { this.acc -= DT; this.bot?.update(); this.flush(); m.step(); this.view.handle(m.events, m); for (const e of m.events) this.onEvent(e); m.events = []; if (m.result) { this.finish(m.result); break; } }
     } else simDt = dt * 0.35;
     const painted = this.view.frame(m, dt, simDt, this.over ? 1 : this.online ? this.online.session.alpha : this.acc / DT);

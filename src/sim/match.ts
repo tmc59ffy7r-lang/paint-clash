@@ -27,6 +27,10 @@ export class Match {
   result: MatchResult | null = null;
   readonly grid = new Int8Array(TILES);
   readonly lockUntil = new Float32Array(TILES);
+  /** When each tile last changed color. */
+  private readonly takenAt = new Float32Array(TILES).fill(-99);
+  /** Explosions of this tick, colored at its end. */
+  private readonly blasts: { side: Side; card: CardId; x: number; y: number; r: number }[] = [];
   /** Resistance of each tile, 1 = firmly held. Enemy blows wear it down; at 0 the tile changes hands. */
   readonly hold = new Float32Array(TILES).fill(1);
   /** Last time a tile was hit. Ground recovers when it is left alone. */
@@ -157,7 +161,7 @@ export class Match {
   /** Empties the arena and splits it in half again. The tutorial uses it between lessons. */
   resetField(): void {
     this.units = []; this.shots = []; this.spells = []; this.damageQueue = [];
-    for (let i = 0; i < TILES; i++) { this.grid[i] = i < TILES / 2 ? 1 : 0; this.lockUntil[i] = 0; this.hold[i] = 1; this.touched[i] = -99; }
+    for (let i = 0; i < TILES; i++) { this.grid[i] = i < TILES / 2 ? 1 : 0; this.lockUntil[i] = 0; this.hold[i] = 1; this.touched[i] = this.takenAt[i] = -99; }
     this.footing.fill(0); this.counts = [TILES / 2, TILES / 2]; this.refreshDensity(); this.raiseTowers();
   }
 
@@ -220,6 +224,7 @@ export class Match {
     this.updateSpells();
     if (this.phase === 'overtime') this.meltTowers();
     this.applyDamage();
+    this.applyBlasts();
     if (this.units.some((u) => u.dead)) this.units = this.units.filter((u) => !u.dead);
     if (this.tick % RULES.tickRate === 0) this.history.push(this.share(0));
     this.checkEnd();
@@ -251,7 +256,7 @@ export class Match {
   /** A fallen tower bursts and its ground goes to the attacker. */
   private towerFell(u: Unit): void {
     const foe = (1 - u.side) as Side, T = RULES.towers; this.refreshFooting();
-    const taken = this.pressure(foe, 'tower', u.x, u.y, T.fallRadius, T.fallPower, 0);
+    const taken = this.capture(foe, 'tower', u.x, u.y, T.fallRadius);
     this.events.push({ type: 'rout', side: foe, x: u.x, y: u.y, r: T.fallRadius, taken }, { type: 'towerDown', unit: u, left: this.towers(u.side).length });
   }
 
@@ -294,8 +299,8 @@ export class Match {
    * The only way ground changes hands: blows wear down the hold of enemy tiles inside a circle.
    * Defenders nearby absorb part of it. Returns the tiles that gave way.
    */
-  pressure(side: Side, card: CardId, x: number, y: number, r: number, power: number, guard = this.guardAt((1 - side) as Side, x, y)): number {
-    let n = 0;
+  pressure(side: Side, card: CardId, x: number, y: number, r: number, power: number, guard = this.guardAt((1 - side) as Side, x, y), /** A blow meant for the ground: the tile it was aimed at always changes color. */ aimed = false): number {
+    let n = 0; if (aimed && this.claim(side, x, y, r)) n++;
     const c0 = Math.max(0, Math.floor(x - r)), c1 = Math.min(COLS - 1, Math.floor(x + r));
     const r0 = Math.max(0, Math.floor(y - r)), r1 = Math.min(ROWS - 1, Math.floor(y + r));
     const cc = Math.floor(x), cr = Math.floor(y), force = power * (1 - guard);
@@ -314,21 +319,28 @@ export class Match {
     let n = 0;
     for (let row = Math.max(0, Math.floor(y - r)); row <= Math.min(ROWS - 1, Math.floor(y + r)); row++) for (let col = Math.max(0, Math.floor(x - r)); col <= Math.min(COLS - 1, Math.floor(x + r)); col++) {
       const i = row * COLS + col; if (dist(col + 0.5, row + 0.5, x, y) > r && !(col === Math.floor(x) && row === Math.floor(y))) continue;
-      if (this.grid[i] !== side) { this.grid[i] = side; this.lockUntil[i] = 0; this.counts[side]++; this.counts[side === 0 ? 1 : 0]--; n++; }
-      this.hold[i] = Math.max(this.hold[i] < 1 ? S.captureHold : 0, S.captureHold); this.touched[i] = -99;
+      if (this.grid[i] !== side) { this.lockUntil[i] = 0; this.turn(side, i, S.captureHold); n++; } else { this.hold[i] = Math.max(this.hold[i], S.captureHold); this.touched[i] = -99; }
     }
     if (n) this.stat(side, card).tiles += n;
     return n;
   }
+  /** Turns over the nearest enemy tile inside a circle, however well it is held. Only varnish and a standing tower prevent it. */
+  private claim(side: Side, x: number, y: number, r: number): boolean {
+    let best = -1, bd = 1e9; r = Math.max(r, S.claimReach); // several small shots in a row each find a tile of their own
+    for (let row = Math.max(0, Math.floor(y - r)); row <= Math.min(ROWS - 1, Math.floor(y + r)); row++) for (let col = Math.max(0, Math.floor(x - r)); col <= Math.min(COLS - 1, Math.floor(x + r)); col++) {
+      const i = row * COLS + col, d = dist(col + 0.5, row + 0.5, x, y); if (d < bd && d <= r && this.grid[i] !== side && !this.fixed(i)) { bd = d; best = i; }
+    }
+    if (best < 0) return false; this.turn(side, best, S.freshHold); return true;
+  }
+  /** The one place where a tile changes color. */
+  private turn(side: Side, i: number, hold: number): void { this.grid[i] = side; this.hold[i] = hold; this.touched[i] = -99; this.takenAt[i] = this.time; this.counts[side]++; this.counts[1 - side]--; }
   private wear(side: Side, i: number, amount: number): boolean {
     if (this.grid[i] === side || this.fixed(i)) return false;
     // The final push: ground gives way faster in the last stretch, so a match stays open to the end.
     const late = this.phase === 'play' ? 1 : 1 + S.finalPush;
     this.hold[i] -= (amount * S.power * late) / this.toughness(i); this.touched[i] = this.time;
     if (this.hold[i] > 1e-4) return false;
-    this.grid[i] = side; this.hold[i] = S.freshHold; this.touched[i] = -99; // firms up right away
-    this.counts[side]++; this.counts[side === 0 ? 1 : 0]--;
-    return true;
+    this.turn(side, i, S.freshHold); return true; // firms up right away
   }
   private pressureLine(side: Side, card: CardId, x0: number, y0: number, x1: number, y1: number, power: number): number {
     const steps = Math.ceil(dist(x0, y0, x1, y1) * 2), force = power * (1 - this.guardAt((1 - side) as Side, x1, y1));
@@ -345,7 +357,7 @@ export class Match {
   private settleGround(dt: number): void {
     for (let i = 0; i < TILES; i++) {
       const own = this.grid[i] as Side, foe = (1 - own) as Side;
-      if (this.density[foe][i] <= 2 && !this.fixed(i) && !this.units.some((u) => u.side === own && dist(u.x, u.y, (i % COLS) + 0.5, Math.floor(i / COLS) + 0.5) <= S.pocketHoldRadius)) this.wear(foe, i, S.pocketPerSec * dt);
+      if (this.density[foe][i] <= 2 && this.time - this.takenAt[i] > S.pocketAfterSec && !this.fixed(i) && !this.units.some((u) => u.side === own && dist(u.x, u.y, (i % COLS) + 0.5, Math.floor(i / COLS) + 0.5) <= S.pocketHoldRadius)) this.wear(foe, i, S.pocketPerSec * dt);
       else if (this.hold[i] < 1 && this.time - this.touched[i] > S.recoverDelaySec) this.hold[i] = Math.min(1, this.hold[i] + S.recoverPerSec * dt);
     }
   }
@@ -563,7 +575,7 @@ export class Match {
   }
   /** Lands a blow on the ground by hand. The ground splashes back, harder when it is well defended. */
   private breakGround(u: Unit, x: number, y: number, power: number, r: number, sweep: boolean, crash: boolean): void {
-    const guard = this.guardAt((1 - u.side) as Side, x, y), taken = this.pressure(u.side, u.card, x, y, r, power, guard);
+    const guard = this.guardAt((1 - u.side) as Side, x, y), taken = this.pressure(u.side, u.card, x, y, r, power, guard, true);
     u.hp = Math.max(1, u.hp - u.maxHp * S.backlash * (1 + 2 * guard));
     if (taken) this.onTilesTaken(u, taken);
     this.events.push({ type: 'pound', unit: u, x, y, taken, guard, sweep, crash });
@@ -894,8 +906,13 @@ export class Match {
     }
   }
 
+  /**
+   * Explosions color the ground last, after everybody who died in them has fallen and spilled their own paint.
+   * That is what makes the full circle certain every single time.
+   */
+  private applyBlasts(): void { for (const b of this.blasts.splice(0)) this.capture(b.side, b.card, b.x, b.y, b.r); }
   private rout(u: Unit, side: Side, card: CardId): void {
-    const r = S.routRadius + S.routPerCost * (u.def.cost / u.def.count), taken = this.pressure(side, card, u.x, u.y, r, S.routPower / Math.sqrt(u.def.count));
+    const r = S.routRadius + S.routPerCost * (u.def.cost / u.def.count), taken = this.pressure(side, card, u.x, u.y, r, S.routPower / Math.sqrt(u.def.count), undefined, true);
     if (taken) this.events.push({ type: 'rout', side, x: u.x, y: u.y, r, taken });
   }
   private deathPower(u: Unit): void {
@@ -909,7 +926,7 @@ export class Match {
       return;
     }
     if (pw.blast) return this.burst(u, pw.radius!, pw.blast * (u.maxHp / u.def.hp));
-    this.pressure(u.side, u.card, u.x, u.y, pw.radius!, pw.spill!);
+    this.pressure(u.side, u.card, u.x, u.y, pw.radius!, pw.spill!, undefined, true);
     this.events.push({ type: 'splat', side: u.side, x: u.x, y: u.y, r: pw.radius! });
   }
 
@@ -962,7 +979,7 @@ export class Match {
       // A shot at the ground hits it with full force. One that reaches a character still digs into the ground around it.
       const g = CARDS[s.card].siege, power = s.tile || (CARDS[s.card].cls === 'ranged' || CARDS[s.card].cls === 'support' ? g.power * RANGED.grazeGround : 0); let taken = 0;
       if (power && s.def.linePaint) taken += this.pressureLine(s.side, s.card, s.sx, s.sy, s.tx, s.ty, power * 0.6);
-      if (power) taken += this.pressure(s.side, s.card, s.tx, s.ty, g.radius, power);
+      if (power) taken += this.pressure(s.side, s.card, s.tx, s.ty, g.radius, power, undefined, s.tile > 0);
       this.events.push({ type: 'land', shot: s, x: s.tx, y: s.ty, taken, r: g.radius, blocked: false });
     }
     this.shots = keep;
@@ -1026,8 +1043,8 @@ export class Match {
         break;
       case 'zap': {
         const hits = this.units.filter(foe).sort((a, b) => b.hp - a.hp || a.id - b.id).slice(0, def.count!);
-        for (const u of hits) { this.queueDamage(u, power(u), s.side, s.card); if (u.def.kind === 'unit') u.stunUntil = this.time + def.stun!; this.capture(s.side, s.card, u.x, u.y, def.splash!); }
-        if (!hits.length) this.capture(s.side, s.card, s.x, s.y, def.splash!);
+        for (const u of hits) { this.queueDamage(u, power(u), s.side, s.card); if (u.def.kind === 'unit') u.stunUntil = this.time + def.stun!; this.blasts.push({ side: s.side, card: s.card, x: u.x, y: u.y, r: def.splash! }); }
+        if (!hits.length) this.blasts.push({ side: s.side, card: s.card, x: s.x, y: s.y, r: def.splash! });
         this.events.push({ type: 'zap', side: s.side, x: s.x, y: s.y, hits }); return;
       }
       case 'lock':
@@ -1035,6 +1052,6 @@ export class Match {
         for (let i = 0; i < TILES; i++) if (this.grid[i] === s.side && dist((i % COLS) + 0.5, Math.floor(i / COLS) + 0.5, s.x, s.y) <= def.radius) this.lockUntil[i] = this.time + def.duration! * boost;
         break;
     }
-    if (def.paints) this.capture(s.side, s.card, s.x, s.y, def.radius);
+    if (def.paints) this.blasts.push({ side: s.side, card: s.card, x: s.x, y: s.y, r: def.radius });
   }
 }

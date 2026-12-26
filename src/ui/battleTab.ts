@@ -10,7 +10,7 @@ import { friendBattle, searchGlobal } from './online';
 import { DAILY, dailyReady } from './rewards';
 import { persist, save } from './save';
 
-export interface HomeActions { refresh(): void; play(): void; how(): void; settings(): void; go(tab: 'shop' | 'cards' | 'friends' | 'profile'): void }
+export interface HomeActions { refresh(): void; play(): void; how(): void; settings(): void; /** Opens the shop right at one of its things. */ shelf(cls: string): void; go(tab: 'shop' | 'cards' | 'friends' | 'profile'): void }
 const units = (): CardId[] => save.deck.filter((c) => CARDS[c].kind !== 'spell');
 
 /** The battlefield in small, always moving. Drawn at up to 30 pictures a second, and only while it can be seen. */
@@ -44,7 +44,7 @@ export function battleTab(a: HomeActions): HTMLElement {
       h('div', 'tiles', tile('', svg(ICON.friends), t('home.addFriend'), () => a.go('friends')), tile('howto', kit('i-play'), t('battle.how'), a.how), tile('gear', kit('i-gear'), t('settings.title'), a.settings))),
     h('div', 'hmid', h('div', 'glow'), stand(),
       h('div', 'coll0', h('span', '', t('home.collection', { n: owned, m: all })), h('i', '', (() => { const f = h('b'); f.style.width = `${(owned / all) * 100}%`; return f; })())),
-      h('div', 'hsides', prize ? side('hchest', chestPicture(prize.tier, 62).el, t('home.chest'), () => a.go('shop'), save.prizes.length) : null, side(`hchest${dailyReady() ? ' free' : ''}`, chestPicture(DAILY.look, 62).el, t(dailyReady() ? 'home.free' : 'home.daily'), () => a.go('shop'), dailyReady() ? 1 : 0), canInstall() ? side('getapp', kit('i-bucket'), t('home.install'), () => void install()) : null)),
+      h('div', 'hsides', prize ? side('hchest', chestPicture(prize.tier, 62).el, t('home.chest'), () => a.shelf('prizes'), save.prizes.length) : null, side(`hchest${dailyReady() ? ' free' : ''}`, chestPicture(DAILY.look, 62).el, t(dailyReady() ? 'home.free' : 'home.daily'), () => a.shelf('freebie'), dailyReady() ? 1 : 0), canInstall() ? side('getapp', kit('i-bucket'), t('home.install'), () => void install()) : null)),
     button(`hmode${!bot && !on ? ' nonet' : ''}`, () => chooseMode(a), h('span', 'hmh', svg(bot ? ICON.bot : ICON.globe), h('b', '', t(bot ? 'modes.bot.name' : 'modes.global.name')), h('em', '', t('home.change'))), h('span', 'hmt', !full ? t('modes.needDeck') : bot ? t(`battle.difficultyHint.${save.difficulty}`) : on ? t('modes.global.hint') : t(net.state === 'connecting' ? 'modes.connecting' : 'modes.offlineBot'))),
     h('div', 'hrow', deck,
       h('div', `bigplay${can ? '' : ' off'}`, h('i', 'bglow'), button(`btn play${can ? '' : ' off'}`, start, h('i', 'bshine'), h('span', 'btxt', h('b', '', t('modes.battle')), h('small', '', bot ? t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }) : t('modes.global.go'))))),
