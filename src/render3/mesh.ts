@@ -63,15 +63,25 @@ export class Maker {
   build(): THREE.BufferGeometry { const g = mergeGeometries(this.geos, false)!; for (const q of this.geos) q.dispose(); g.computeBoundingSphere(); return g; }
 }
 
+/** Only for the pictures on the cards: brush dabs, worn spots and a surface that is not perfectly smooth. Fixed to the resting body, so it never swims. */
+const GRAIN = `
+#ifdef FINE
+varying vec3 vRest;
+float h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float vnoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y), mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float fbm(vec3 p) { return vnoise(p) * 0.55 + vnoise(p * 2.1 + 3.0) * 0.3 + vnoise(p * 4.3 + 9.0) * 0.15; }
+#endif`;
+
 /** Shared look of everything made of vertex-colored shapes: soft plastic, polished metal, own light, bright rim, hit flash. */
 export function toyMaterial(rim = '#ffffff'): THREE.MeshStandardMaterial & { fx: { flash: { value: number }; tint: { value: THREE.Color }; rim: { value: THREE.Color }; power: { value: number } } } {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 }) as any;
   m.fx = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, rim: { value: new THREE.Color(rim) }, power: { value: 0.55 } };
   m.onBeforeCompile = (s: any) => {
     Object.assign(s.uniforms, { uFlash: m.fx.flash, uTint: m.fx.tint, uRim: m.fx.rim, uRimK: m.fx.power });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMat; varying vec2 vMat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat.xy;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMat; uniform float uFlash; uniform vec3 uTint; uniform vec3 uRim; uniform float uRimK;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 own = diffuseColor.rgb; diffuseColor.rgb *= uTint;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMat; varying vec2 vMat;\n#ifdef FINE\nvarying vec3 vRest;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat.xy;\n#ifdef FINE\nvRest = position;\n#endif');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMat; uniform float uFlash; uniform vec3 uTint; uniform vec3 uRim; uniform float uRimK;' + GRAIN)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 own = diffuseColor.rgb; diffuseColor.rgb *= uTint;\n#ifdef FINE\n{ float dab = fbm(vRest * vec3(5.0, 13.0, 5.0)), wear = fbm(vRest * 21.0 + 7.0); diffuseColor.rgb *= mix(vec3(0.84, 0.8, 0.9), vec3(1.14, 1.12, 1.06), smoothstep(0.25, 0.75, dab)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.35 + 0.03, smoothstep(0.66, 0.72, wear) * 0.4); diffuseColor.rgb *= 1.0 - smoothstep(0.66, 0.72, 1.0 - wear) * 0.2; }\n#endif')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifdef FINE\n{ float k = fbm(vRest * 9.0) * 0.016 + fbm(vRest * 38.0) * 0.0022; vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 g = sign(det) * (dFdx(k) * r1 + dFdy(k) * r2); normal = normalize(abs(det) * normal + g * (1.0 - vMat.x)); }\n#endif')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, vMat.y);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vMat.y * 0.55;')
       .replace('#include <opaque_fragment>', `float edge = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6);

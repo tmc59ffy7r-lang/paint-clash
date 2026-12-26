@@ -434,7 +434,7 @@
   },
   "paintBomb": {
     "cls": "spell",
-    "cost": 2,
+    "cost": 3,
     "kind": "spell",
     "count": 0,
     "role": "spell",
@@ -442,7 +442,7 @@
     "spell": {
       "type": "bomb",
       "radius": 3,
-      "damage": 191,
+      "damage": 265,
       "delay": 1,
       "paints": true
     },

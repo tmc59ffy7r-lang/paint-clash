@@ -9,9 +9,11 @@ import { paintCards } from './ui/cardArt';
 import { CARD_IDS, CONFIG } from './data';
 import { t } from './text';
 import { BattleScreen, getView } from './ui/battleScreen';
+import { paintTreasure } from './ui/treasure';
+import { vista } from './ui/vista';
 import { battleTab } from './ui/battleTab';
-import { cardsTab } from './ui/cardsTab';
-import { button, coins, gems, feedback, h, ICON, kit, modal, palettes, svg } from './ui/dom';
+import { cardsTab, unveiled } from './ui/cardsTab';
+import { button, coins, gems, feedback, h, ICON, kit, modal, palettes, short, svg } from './ui/dom';
 import { friendsTab } from './ui/friendsTab';
 import { finishSignIn, rematch, searchGlobal, social, startNet, useLink } from './ui/online';
 import { readBack } from './ui/google';
@@ -37,17 +39,22 @@ const TABS: Tab[] = ['shop', 'cards', 'battle', 'friends', 'profile'];
 let tab: Tab = 'battle';
 const pages: Record<Tab, HTMLElement> = { shop: h('div', 'pane'), cards: h('div', 'pane'), battle: h('div', 'pane'), friends: h('div', 'pane'), profile: h('div', 'pane') };
 const track = h('div', 'track', ...TABS.map((k) => pages[k])), purse = button('purse', () => toShelf('coinsat')), jewels = button('purse', () => toShelf('gemsat')), rate = button('purse rate', () => go('profile')), nav = h('nav', 'nav');
-const shell = h('div', 'shell', h('header', 'top', purse, jewels, rate), h('div', 'view', track), nav);
+const sky = h('div', 'sky');
+const shell = h('div', 'shell', sky, h('header', 'top', purse, jewels, rate), h('div', 'view', track), nav);
 
+/** The painted dusk behind the menus. Painted again when the phone's screen changes size. */
+function drawSky(): void { sky.replaceChildren(vista()); }
+{ let wait = 0, was = innerWidth + innerHeight; window.addEventListener('resize', () => { clearTimeout(wait); wait = window.setTimeout(() => { if (Math.abs(innerWidth + innerHeight - was) > 90) { was = innerWidth + innerHeight; drawSky(); } }, 300); }); }
 function applySettings(): void {
-  applyKit(); feedback.volumes(save.music, save.sfx); feedback.vibration = save.vibration; document.body.classList.toggle('calm', save.reducedMotion);
-  const [a, b] = palettes(), s = document.documentElement.style; for (const [k, p] of [['you', a], ['bot', b]] as const) { s.setProperty(`--${k}`, p.base); s.setProperty(`--${k}-l`, p.light); s.setProperty(`--${k}-d`, p.dark); s.setProperty(`--${k}-floor`, p.floor); s.setProperty(`--${k}-deep`, p.deep); }
+  applyKit(); paintTreasure(); feedback.volumes(save.music, save.sfx); feedback.vibration = save.vibration; document.body.classList.toggle('calm', save.reducedMotion);
+  const [a, b] = palettes(), s = document.documentElement.style; if (sky.dataset.pal !== a.base) { sky.dataset.pal = a.base; drawSky(); }
+  for (const [k, p] of [['you', a], ['bot', b]] as const) { s.setProperty(`--${k}`, p.base); s.setProperty(`--${k}-l`, p.light); s.setProperty(`--${k}-d`, p.dark); s.setProperty(`--${k}-floor`, p.floor); s.setProperty(`--${k}-deep`, p.deep); }
 }
 function refresh(): void {
   const keep = Object.fromEntries(TABS.map((k) => [k, pages[k].firstElementChild?.scrollTop ?? 0]));
   pages.shop.replaceChildren(shopTab(refresh)); pages.battle.replaceChildren(battleTab({ refresh, play: () => play(), how: howToPlay, settings, shelf: toShelf, go })); pages.cards.replaceChildren(cardsTab(refresh)); drawFriends();
   for (const k of TABS) pages[k].firstElementChild!.scrollTop = keep[k];
-  purse.replaceChildren(coins(save.coins), h('i', 'plus', '+')); purse.setAttribute('aria-label', t('home.coins', { n: save.coins })); jewels.replaceChildren(gems(save.gems), h('i', 'plus', '+')); jewels.setAttribute('aria-label', t('home.gems', { n: save.gems })); rate.replaceChildren(svg(ICON.trophy), h('b', '', String(net.me?.rating ?? 1000))); rate.setAttribute('aria-label', t('home.rating'));
+  purse.replaceChildren(coins(short(save.coins)), h('i', 'plus', '+')); purse.setAttribute('aria-label', t('home.coins', { n: save.coins })); jewels.replaceChildren(gems(short(save.gems)), h('i', 'plus', '+')); jewels.setAttribute('aria-label', t('home.gems', { n: save.gems })); rate.replaceChildren(h('span', 'coins cups', kit('cup', 'ico'), h('b', '', short(net.me?.rating ?? 1000)))); rate.setAttribute('aria-label', t('home.rating'));
   go(tab);
 }
 function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; if (!pages.profile.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') pages.profile.replaceChildren(profileTab(refresh, settings, howToPlay)); pages.friends.replaceChildren(friendsTab()); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.children[TABS.indexOf('friends')]?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); const free = save.prizes.length + (dailyReady() ? 1 : 0), stall = nav.children[TABS.indexOf('shop')]; stall?.classList.add('gotup'); stall?.setAttribute('data-n', free ? String(free) : ''); }
@@ -58,7 +65,7 @@ function toShelf(cls: string): void {
   at.classList.remove('found'); void at.offsetWidth; at.classList.add('found'); setTimeout(() => at.classList.remove('found'), 2400);
 }
 function go(next: Tab): void {
-  tab = next; const i = TABS.indexOf(tab); track.style.transform = `translateX(${(-i * 100) / TABS.length}%)`;
+  tab = next; shell.dataset.tab = tab; if (tab === 'cards' && !app.querySelector('.battle')) unveiled(refresh); const i = TABS.indexOf(tab); track.style.transform = `translateX(${(-i * 100) / TABS.length}%)`;
   [...nav.children].forEach((c, k) => { c.classList.toggle('on', k === i); }); TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); });
 }
 for (const k of TABS) { const b = button('tab', () => { if (tab !== k) feedback.play('tap'); go(k); }, kit(`n-${k}`), h('span', '', t(`tabs.${k}`))); b.setAttribute('aria-label', t(`tabs.${k}`)); nav.append(b); }
@@ -89,7 +96,7 @@ function howToPlay(): void { showIntro(() => tutorial(), () => guideSeen(), !sav
 function guideSeen(): number { const paid = save.tutorialDone ? 0 : shop.rewards.tutorial; save.guide = CONFIG.guideVersion; save.tutorialDone = true; save.coins += paid; persist(); show(null); return paid; }
 function tutorial(): void {
   // Leaving early goes straight home. Only a lesson played to its end is celebrated.
-  let completed = false; const done = () => { const paid = guideSeen(); if (!completed) return; feedback.scene('off'); go('battle'); graduate(paid, () => sweep(() => { app.querySelector('.modal.grad')?.remove(); feedback.scene('menu'); })); };
+  let completed = false; const done = () => { if (completed) save.learned = true; const paid = guideSeen(); if (!completed) return; feedback.scene('off'); go('battle'); graduate(paid, () => sweep(() => { app.querySelector('.modal.grad')?.remove(); feedback.scene('menu'); })); };
   const s = current = new BattleScreen('easy', done, tutorialScript(() => (completed = true))); show(s.root); void s.start();
 }
 function settings(): void {

@@ -7,6 +7,7 @@ import { shootChest, type ChestKind, type ChestPose } from './chests';
 import { light, puppet, surroundings } from './library';
 import { shootPodium, type PodiumPose } from './podium';
 import type { Puppet } from './mesh';
+import { FineStudio } from './fine';
 import { MODELS, pose, type Colors } from './models';
 
 /** One hidden 3D stage photographs characters for cards, menus and results. */
@@ -30,7 +31,11 @@ class Studio {
     this.cam.position.set(0, mid + Math.sin(0.3) * d, Math.cos(0.3) * d); this.cam.lookAt(0, mid, 0); this.r.render(this.scene, this.cam); return this.r.domElement;
   }
 }
-let studio: Studio | null = null;
+let studio: Studio | null = null, fine: FineStudio | null = null;
+/** The slow, detailed picture for a card, drawn into the square (x, y, size) in real pixels. Taken at twice the size, so its lines stay sharp. */
+export function photoFine(g: CanvasRenderingContext2D, card: CardId, c: Colors, glow: string, x: number, y: number, size: number): void {
+  studio ??= new Studio(); const px = Math.max(256, Math.min(1024, Math.ceil(size * 2))), cv = studio.stage(px, (r) => { r.setPixelRatio(1); (fine ??= new FineStudio(r)).shoot(r, card, c, glow, px); }); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, cv.height - px, px, px, x, y, size, size);
+}
 /** Draws a character standing in the square (x, y, size), y at the top. */
 export function photograph(g: CanvasRenderingContext2D, card: CardId, c: Colors, x: number, y: number, size: number, a: Anim = restAnim(), yaw = 0.3, flying = false, building = false): void {
   studio ??= new Studio(); const t = g.getTransform(), px = Math.max(16, Math.min(1024, Math.ceil(size * Math.abs(t.a || 1)))), cv = studio.shoot(card, c, px, a, yaw, flying, building);
@@ -42,9 +47,9 @@ export function photoChest(g: CanvasRenderingContext2D, k: ChestKind, paint: str
   if (o.veil) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0d0618'; g.fillRect(0, 0, px, px); g.globalCompositeOperation = 'source-over'; }
 }
 let stand: Diorama | null = null;
-/** Draws the little battlefield of the home screen over the whole canvas. */
+/** Draws the hill of the home screen over the whole canvas. */
 export function photoStand(g: CanvasRenderingContext2D, you: CardId, foe: CardId, a: Palette, b: Palette, t: number): void {
-  studio ??= new Studio(); const px = Math.min(1024, g.canvas.width), cv = studio.stage(px, (r) => (stand ??= new Diorama(r)).shoot(r, you, foe, a, b, t)); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.drawImage(cv, 1, cv.height - px + 1, px - 2, px - 2, 0, 0, g.canvas.width, g.canvas.height);
+  studio ??= new Studio(); const { width: w, height: ht } = g.canvas, cv = studio.stage(Math.max(w, ht), (r) => { r.setViewport(0, 0, w, ht); (stand ??= new Diorama(r)).shoot(r, w, ht, you, foe, a, b, t); }); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, ht); g.drawImage(cv, 0, cv.height - ht, w, ht, 0, 0, w, ht);
 }
 /** Draws a player's stand with cups and hero over the whole canvas (see PODIUM_RATIO). */
 export function photoPodium(g: CanvasRenderingContext2D, o: PodiumPose): void {

@@ -55,7 +55,7 @@ export function tutorialScript(completed: () => void): Script {
       goal.style.left = x1 + 'px'; goal.style.top = y1 + 'px'; goal.style.setProperty('--r', r + 'px');
       // A gentle arc, so the eye can follow it.
       const mx = (x0 + x1) / 2 + (x0 < root.width / 2 ? -34 : 34), my = (y0 + y1) / 2, curve = `M${x0} ${y0 - a.height * 0.42} Q${mx} ${my} ${x1} ${y1 + r * 0.8}`, path = h('div', 'tpath'); path.innerHTML = `<svg width="100%" height="100%" style="overflow:visible"><path class="u" d="${curve}"/><path class="o" d="${curve}"/></svg>`;
-      const card = cardEl(w.card); card.style.width = a.width + 'px'; card.style.height = a.height + 'px'; const box = h('div', 'tdemo', card); box.insertAdjacentHTML('beforeend', `<svg class="thand" viewBox="0 0 60 70">${HAND}</svg>`); const hand = box.lastElementChild as SVGElement;
+      const card = cardEl(w.card, { plain: true }); card.style.width = a.width + 'px'; card.style.height = a.height + 'px'; const box = h('div', 'tdemo', card); box.insertAdjacentHTML('beforeend', `<svg class="thand" viewBox="0 0 60 70">${HAND}</svg>`); const hand = box.lastElementChild as SVGElement;
       s.root.append(path, goal); if (!save.reducedMotion) s.root.append(box);
       const on = (k: number) => [x0 + (2 * mx - 2 * x0) * k + (x0 - 2 * mx + x1) * k * k, y0 + (2 * my - 2 * y0) * k + (y0 - 2 * my + y1) * k * k], T = { duration: 2600, iterations: Infinity };
       const carry = Array.from({ length: 11 }, (_, i) => { const k = i / 10, e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, [x, y] = on(e); return { x, y, e, at: 0.24 + k * 0.44 }; });

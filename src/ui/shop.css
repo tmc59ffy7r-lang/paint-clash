@@ -49,7 +49,6 @@
 .hbtn.free .disc { box-shadow:0 0 0 3px #8dfb62, 0 0 16px 4px rgba(120,255,110,.6), 0 4px 0 3px #120821; } .hbtn.free small { color:#a6ff8f; } .hbtn.free canvas { animation:bob 1.8s ease-in-out infinite; }
 .calm .dart .chcv, .calm .freebie .dprice, .calm .freebie .dglow, .calm .hbtn.free canvas, .calm .pack .dpic::after, [data-idle] .dart .chcv, [data-idle] .freebie .dprice, [data-idle] .freebie .dglow, [data-idle] .pack .dpic::after { animation:none; }
 @media (max-width:370px) { .rib h2 { height:42px; } .rib h2 span { font-size:22px; } .deals { gap:9px 7px; } .page.shop { padding-inline:9px; } }
-.coll0 span { padding:1px 9px; border-radius:8px; background:rgba(18,8,40,.55); }
 .freebie .dname { max-width:4.6em; } .giftwrap .ibadge { width:27px; height:27px; right:-5px; top:-9px; }
 .adview .x { position:relative; right:auto; top:auto; } .adview .dcap { color:var(--ink); } .adcard .dtext h4 { color:#fff; font-size:19px; } .adcard .dtext.down h4 { color:#ff9d9d; } .adcard .dtext.up h4 { color:#a6ff8f; } .adcard .dsteps i { background:rgba(255,255,255,.25); } .adcard .dsteps i::before { background:#ffd95a; }
 .offcard { color:#fff; background:linear-gradient(#5b3f9c,#3d2878); border:2.5px solid #170a2e; box-shadow:inset 0 2px 0 rgba(255,255,255,.3), 0 4px 0 rgba(12,4,28,.55); border-radius:18px; margin-bottom:14px; } .offcard p { color:#dccfff; }

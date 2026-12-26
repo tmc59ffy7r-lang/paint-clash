@@ -6,8 +6,9 @@ export interface Prize { id: string; tier: ChestTier; loot: Loot }
 export interface Save {
   v: 1; coins: number; /** Diamonds: found in chests, spent on chests. */ gems: number; deck: CardId[]; levels: Record<CardId, number>; copies: Record<CardId, number>;
   /** Cards already found. Only these can go into a deck. */ owned: CardId[];
+  /** Found, but not yet seen in the collection: these come to life there once. */ unveil: CardId[];
   /** Which kind of battle the big button starts. */ mode: 'global' | 'friend' | 'bot';
-  difficulty: Difficulty; tutorialDone: boolean; /** Which version of the how-to-play guide was seen. */ guide: number; wins: number; losses: number; draws: number;
+  difficulty: Difficulty; tutorialDone: boolean; /** Played the lesson to its end, not just skipped it. */ learned: boolean; /** Which version of the how-to-play guide was seen. */ guide: number; wins: number; losses: number; draws: number;
   /** 0 to 1. */ music: number; sfx: number; vibration: boolean; reducedMotion: boolean; colorblind: boolean; daily: { day: string; bought: number[] };
   /** Chests won but not opened yet, with their contents already decided. */
   prizes: Prize[];
@@ -19,7 +20,7 @@ export interface Save {
 }
 const fresh = (): Save => ({
   v: 1, coins: shop.startCoins, gems: shop.startGems, deck: DECKS.starter.slice(), levels: Object.fromEntries(CARD_IDS.map((c) => [c, 1])) as any, copies: Object.fromEntries(CARD_IDS.map((c) => [c, 0])) as any,
-  owned: STARTERS.slice(), mode: 'global', difficulty: 'easy', tutorialDone: false, guide: 0, wins: 0, losses: 0, draws: 0, music: 0.6, sfx: 0.9, vibration: true,
+  owned: STARTERS.slice(), unveil: [], mode: 'global', difficulty: 'easy', tutorialDone: false, learned: false, guide: 0, wins: 0, losses: 0, draws: 0, music: 0.6, sfx: 0.9, vibration: true,
   reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, colorblind: false, daily: { day: '', bought: [] }, prizes: [], freeChest: '', ads: { day: '', gems: 0, coins: 0 }, receipts: [], paid: [],
 });
 const count = (v: unknown, lo: number, hi = 1e9) => { const n = Math.round(Number(v)); return v === null || !Number.isFinite(n) ? lo : Math.max(lo, Math.min(hi, n)); };
@@ -30,6 +31,7 @@ export function adopt(raw: any): Save {
   // A card that was upgraded, collected or played with is yours, even if an older version did not write that down.
   const list = (v: unknown): CardId[] => (Array.isArray(v) ? v : []), had = CARD_IDS.filter((c) => s.levels[c] > 1 || s.copies[c] > 0);
   s.owned = [...new Set([...STARTERS, ...list(raw.owned), ...list(raw.deck), ...had])].filter((c) => CARD_IDS.includes(c)); if (raw.sound === false) s.music = s.sfx = 0; delete (s as any).sound;
+  s.unveil = list(raw.unveil).filter((c) => s.owned.includes(c)); if (raw.learned === undefined) s.learned = !!raw.tutorialDone; // older versions did not tell the two apart
   s.deck = [...new Set(list(s.deck))].filter((c) => s.owned.includes(c)).slice(0, RULES.deck.size);
   for (const c of s.owned) if (s.deck.length < RULES.deck.size && !s.deck.includes(c)) s.deck.push(c);
   // Chests won before diamonds existed, or when cards had other rarities.
@@ -59,7 +61,7 @@ export function upgradeNeeds(card: CardId): { copies: number; coins: number } | 
 }
 export const owns = (card: CardId) => save.owned.includes(card);
 /** Adds copies to the collection. A card that comes for the first time is yours right away. Returns whether it was new. */
-export function collect(card: CardId, copies: number): boolean { const isNew = !owns(card); if (isNew) save.owned.push(card); save.copies[card] += copies; return isNew; }
+export function collect(card: CardId, copies: number): boolean { const isNew = !owns(card); if (isNew) { save.owned.push(card); save.unveil.push(card); } save.copies[card] += copies; return isNew; }
 export function canUpgrade(card: CardId): boolean { const n = upgradeNeeds(card); return !!n && owns(card) && save.copies[card] >= n.copies && save.coins >= n.coins; }
 export function upgrade(card: CardId): boolean {
   const n = upgradeNeeds(card); if (!n || !canUpgrade(card)) return false;

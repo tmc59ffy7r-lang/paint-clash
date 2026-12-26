@@ -126,7 +126,7 @@ export class BattleScreen {
   private grab(e: PointerEvent, slot: number): void {
     const card = this.match.players[0].hand[slot]; if (!card || !this.view || this.drag || this.over || this.paused || this.halt) return;
     e.preventDefault(); feedback.unlock(); feedback.play('pick'); feedback.buzz(8);
-    const src = this.slots[slot], r = src.getBoundingClientRect(), el = cardEl(card); el.classList.add('dragging'); el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
+    const src = this.slots[slot], r = src.getBoundingClientRect(), el = cardEl(card, { plain: true }); el.classList.add('dragging'); el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
     document.getElementById('app')!.append(el); src.classList.add('lifted'); window.clearTimeout(this.holdTimer); this.holdTimer = window.setTimeout(() => { if (this.drag?.card === card && !this.drag.moved) this.showPeek(card, slot); }, HOLD_MS);
     const app = document.getElementById('app')!.getBoundingClientRect(), hx = r.left + r.width / 2, hy = r.top + r.height / 2;
     this.drag = { slot, card, el, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, out: false, touch: e.pointerType !== 'mouse', id: e.pointerId, rx: hx, ry: hy, scale: 1, tilt: 0, ox: app.left, oy: app.top };
@@ -287,13 +287,13 @@ export class BattleScreen {
     p.hand.forEach((c, i) => {
       if (this.shown[i] === c) return; this.shown[i] = c;
       if (!c) { this.slots[i].replaceChildren(); return; }
-      const el = cardEl(c); el.append(h('div', 'dim')); this.slots[i].replaceChildren(el); if (save.reducedMotion) return;
+      const el = cardEl(c, { plain: true }); el.append(h('div', 'dim')); this.slots[i].replaceChildren(el); if (save.reducedMotion) return;
       // A drawn card travels from "Next" to its slot. The opening hand is dealt from below.
       const r = this.slots[i].getBoundingClientRect(), k = Math.max(0.3, from.width / (r.width || 1));
       const start = first ? 'translateY(90px) rotate(9deg) scale(.7)' : `translate(${from.left + from.width / 2 - r.left - r.width / 2}px, ${from.top + from.height / 2 - r.top - r.height / 2}px) scale(${k})`;
       el.animate([{ transform: start, opacity: first ? 0 : 1 }, { transform: first ? 'translateY(-6px)' : 'translateY(-9px) scale(1.05)', opacity: 1, offset: 0.72 }, { transform: 'none' }], { duration: 380, delay: first ? i * 75 : 0, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
     });
-    const n = p.queue[0] ?? null; if (n !== this.shownNext) { this.shownNext = n; const e = n && cardEl(n); this.nextSlot.replaceChildren(...(e ? [e] : [])); if (e && !save.reducedMotion) e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: first ? 380 : 170, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'backwards' }); }
+    const n = p.queue[0] ?? null; if (n !== this.shownNext) { this.shownNext = n; const e = n && cardEl(n, { plain: true }); this.nextSlot.replaceChildren(...(e ? [e] : [])); if (e && !save.reducedMotion) e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: first ? 380 : 170, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'backwards' }); }
   }
   /** The lesson lights up the energy bar while it talks about it. */
   teachEnergy(on: boolean): void { this.energyBar.classList.toggle('teach', on); }

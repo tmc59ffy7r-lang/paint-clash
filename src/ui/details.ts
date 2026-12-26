@@ -51,7 +51,7 @@ export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck:
   const use = deck && !deck.inDeck ? button('btn go', () => { m.close(); deck.use(); }, t('cards.use')) : null;
   const foot = offer ? h('div', 'cfoot2 sale', h('div', 'have', h('b', '', t('shop.copies', { n: offer.copies })), h('small', '', t(mine ? 'shop.youHave' : 'shop.newCard', { n: save.copies[card] }))), button('btn gold', () => { if (offer.take()) m.close(); }, h('span', '', t('shop.buy')), coins(offer.price)))
     : h('div', 'cfoot2', gain.length ? h('div', 'gain', h('em', '', t('cards.nextLevel', { n: lv + 1 })), ...gain) : null, h('div', 'cbtns', use, up));
-  const m = modal('cinfo', h('div', `csheet r-${d.rarity}`,
+  const m = modal('cinfo', h('div', `csheet r-${d.rarity}${mine ? '' : ' notyet'}`,
     h('div', 'chero', h('i', 'cglow'), stage),
     h('div', 'cpanel', button('x', () => m.close(), svg(ICON.close)), h('div', 'cost', kit('drop-big', 'dropico'), h('b', '', String(d.cost))),
       h('h2', '', t(`card.${card}.name`)), h('p', 'ckind', h('span', 'rar', t(`rarity.${d.rarity}`)), classTag(d.cls)),

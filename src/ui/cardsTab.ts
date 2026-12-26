@@ -1,6 +1,6 @@
 import { CARD_IDS, CARDS, RULES, type CardId, type UnitClass } from '../data';
 import { t } from '../text';
-import { cardEl, button, classTag, feedback, h, ICON, kit, svg } from './dom';
+import { cardEl, button, classTag, feedback, h, kit } from './dom';
 import { showDetails } from './details';
 import { canUpgrade, owns, persist, save, upgradeNeeds } from './save';
 
@@ -20,8 +20,10 @@ export function deckWarnings(deck: CardId[]): string[] {
   return out;
 }
 let swapping: CardId | null = null;
+/** The collection is on screen: new cards turn from grey to color now, and only this once. */
+export function unveiled(done: () => void): void { if (!save.unveil.length) return; const now = save.unveil.slice(), t0 = performance.now(), wait = () => { if (document.querySelector('.unveil .soon') && performance.now() - t0 < 6000) { setTimeout(wait, 80); return; } feedback.play('revealRare'); setTimeout(() => { save.unveil = save.unveil.filter((c) => !now.includes(c)); persist(); done(); }, 2600); }; wait(); }
 export function cardsTab(refresh: () => void): HTMLElement {
-  const deck = save.deck, byCost = (a: CardId, b: CardId) => CARDS[a].cost - CARDS[b].cost, rest = save.owned.filter((c) => !deck.includes(c)).sort(byCost), hiddenOnes = CARD_IDS.filter((c) => !owns(c)).sort(byCost);
+  const deck = save.deck, byCost = (a: CardId, b: CardId) => CARDS[a].cost - CARDS[b].cost, rest = save.owned.filter((c) => !deck.includes(c)).sort((a, b) => Number(save.unveil.includes(b)) - Number(save.unveil.includes(a)) || byCost(a, b)), hiddenOnes = CARD_IDS.filter((c) => !owns(c)).sort(byCost);
   /** Under every card: how close it is to its next level. Green and hopping means it can be upgraded right now. */
   const boxed = (c: CardId, e: HTMLElement) => {
     const need = upgradeNeeds(c), have = save.copies[c], go = canUpgrade(c), bar = h('div', `upbar${!need ? ' max' : go ? ' go' : have >= need.copies ? ' full' : ''}`, h('i'), h('span', '', !need ? t('cards.max') : go ? t('cards.ready') : `${have}/${need.copies}`));
@@ -33,12 +35,12 @@ export function cardsTab(refresh: () => void): HTMLElement {
     return boxed(c, e);
   });
   const restEls = rest.map((c) => {
-    const e = cardEl(c, { level: true }); if (swapping === c) e.classList.add('picked');
+    const e = cardEl(c, { level: true }); if (swapping === c) e.classList.add('picked'); if (save.unveil.includes(c)) { e.classList.add('unveil'); e.append(h('i', 'uray')); }
     e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); showDetails(c, refresh, { inDeck: false, use: () => { swapping = c; refresh(); document.querySelector('.page.cards')?.scrollTo({ top: 0, behavior: 'smooth' }); } }); });
     return boxed(c, e);
   });
-  /** Not found yet: a dark shape with a lock. Tapping still shows everything about it. */
-  const lockedEls = hiddenOnes.map((c) => { const e = cardEl(c); e.classList.add('locked'); e.append(svg(ICON.lock, 'lockico')); e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); showDetails(c, refresh); }); return h('div', 'cardbox', e); });
+  /** Not found yet: the picture without its color, and where to look for it. Tapping still shows everything about it. */
+  const lockedEls = hiddenOnes.map((c) => { const e = cardEl(c); e.classList.add('locked'); e.append(h('i', 'mist')); e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); showDetails(c, refresh); }); return h('div', 'cardbox', e, h('div', `where r-${CARDS[c].rarity}`, h('b', '', t('cards.locked')), h('small', '', t('cards.lockedIn')))); });
   const classes = (['tank', 'melee', 'ranged', 'support', 'building', 'spell'] as UnitClass[]).map((k) => [k, deck.filter((c) => CARDS[c].cls === k).length] as const).filter(([, n]) => n);
   const warn = deckWarnings(deck);
   return h('div', `page cards${swapping ? ' swapping' : ''}`, h('h1', '', t('cards.title')),

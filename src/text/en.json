@@ -140,7 +140,7 @@
     "levelWord": "Level",
     "levelUp": "Level {n}!",
     "great": "Great!",
-    "locked": "Not found yet",
+    "locked": "Not found",
     "lockedHint": "Hidden in chests and daily offers",
     "found": "{n} of {of} found",
     "newTag": "NEW",
@@ -158,7 +158,8 @@
     "levelAt": "At level {n}",
     "levelNeeds": "Upgrade the card to unlock level {n}",
     "levelFirst": "Unlock level {n} first",
-    "needCopies": "{n} more copies needed. Find them in chests"
+    "needCopies": "{n} more copies needed. Find them in chests",
+    "lockedIn": "In chests"
   },
   "stats": {
     "cost": "Cost",
@@ -1193,14 +1194,16 @@
     "chest": "Chest",
     "daily": "Daily",
     "install": "Install",
-    "friend": "Friend battle",
     "deck": "Deck",
-    "change": "Change",
-    "collection": "Characters {n}/{m}",
+    "collection": "Cards {n}/{m}",
     "pick": "Choose a battle",
     "addFriend": "Add a friend",
     "rating": "Rating",
-    "free": "Free!"
+    "free": "Free!",
+    "random": "Random match",
+    "friendly": "Friendly match",
+    "practice": "Practice",
+    "mode": "Mode"
   },
   "launch": {
     "loading": "Mixing the paint..."
