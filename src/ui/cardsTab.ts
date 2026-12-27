@@ -1,4 +1,5 @@
 import { CARD_IDS, CARDS, RARITIES, RULES, type CardId, type UnitClass } from '../data';
+import { arenaNumber, arenaOf } from '../data/arenas';
 import { t } from '../text';
 import { cardEl, button, classTag, feedback, h, ICON, kit, svg } from './dom';
 import { showDetails } from './details';
@@ -41,7 +42,7 @@ export function cardsTab(refresh: () => void): HTMLElement {
     return boxed(c, e);
   };
   /** Not found yet: the picture without its color, and where to look for it. Tapping still shows everything about it. */
-  const lockedEl = (c: CardId): HTMLElement => { const e = cardEl(c); e.classList.add('locked'); e.append(h('i', 'mist')); e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); showDetails(c, refresh); }); return h('div', 'cardbox', e, h('div', `where r-${CARDS[c].rarity}`, h('b', '', t('cards.locked')), h('small', '', t('cards.lockedIn')))); };
+  const lockedEl = (c: CardId): HTMLElement => { const e = cardEl(c); e.classList.add('locked'); e.append(h('i', 'mist')); e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); showDetails(c, refresh); }); const from = arenaOf(c), later = !save.arenas.includes(from.id); return h('div', 'cardbox', e, h('div', `where${later ? ' later' : ''}`, h('b', '', t('cards.locked')), h('small', '', later ? t('arena.found', { n: arenaNumber(from) }) : t('cards.lockedIn')))); };
   // Two parts that never mix: first everything the player has, then everything still missing. Each has one shelf per rarity.
   const { mine, missing } = shelves(save.owned, save.unveil), left = CARD_IDS.length - save.owned.length;
   const shelf = (part: 'mine' | 'missing', { rarity: r, cards, of }: Shelf): HTMLElement => {

@@ -209,7 +209,7 @@ export class Bot {
       const p = def.power?.type; let near = 0; for (const e of seen) { const d = dist(e.x, e.y, x, y); if (d < 8 && !(p === 'trap' && (e.def.flying || (e.y - y) * fwd < 0))) near += unitValue(e) * (1 - d / 10); }
       // The bell is worth as much as the buildings that hear it; decoys and traps need somebody to fool.
       const heard = p === 'bell' ? m.units.filter((b) => b.side === this.side && b.def.kind === 'building' && !hidden(b) && dist(b.x, b.y, x, y) <= def.power!.radius! + b.def.radius).reduce((a, b) => a + (b.def.power?.type === 'bell' ? -2 : b.def.damage || b.def.power ? 0.9 : 0), 0) : 0;
-      s += p === 'bell' ? heard - 1.1 + Math.min(1, near * 0.3) : p === 'taunt' || p === 'trap' ? (near > 1 ? 0.9 : -0.5) : p === 'summon' ? 0.8 : p === 'heal' ? Math.min(1.6, friend * 0.5) - 0.6 : foe > 1 ? 0.7 : -0.6;
+      s += p === 'bell' ? heard - 1.1 + Math.min(1, near * 0.3) : p === 'taunt' || p === 'trap' ? (near > 1 ? 0.9 : -0.5) : p === 'summon' ? 0.8 : p === 'mint' ? (near < 1 && m.timeLeft() > 25 ? 1.3 : -0.9) : p === 'reflect' ? Math.min(1.4, seen.filter((e) => e.def.projectile && dist(e.x, e.y, x, y) < 8).reduce((a, e) => a + unitValue(e), 0) * 0.4) - 0.4 : p === 'heal' || p === 'banner' ? Math.min(1.6, friend * 0.5) - 0.6 : foe > 1 ? 0.7 : -0.6;
       if (home < 4) s -= 0.8;
     } else if (def.targets === 'air') {
       s += seen.some((e) => e.def.flying) ? 1 : -0.7;
@@ -286,6 +286,11 @@ export class Bot {
     } else if (spell.type === 'fortify') {
       const own = m.units.filter((u) => u.side === this.side && u.def.kind === 'building' && !hidden(u) && m.time >= u.coatUntil);
       for (const e of own) { let v = 0; for (const b of own) if (dist(e.x, e.y, b.x, b.y) - b.def.radius <= R) { let threat = 0; for (const a of seen) if (a.target === b || (canTarget(a.def, b.def) && a.def.damage && dist(a.x, a.y, b.x, b.y) < 3.5)) threat += unitValue(a); v += Math.min(b.def.tower ? 3.6 : 2.4, threat * 0.6) + (threat ? Math.min(1, (b.maxHp - b.hp) / b.maxHp) * 0.5 : 0); } consider(e.x, e.y, v * this.def.useCombos - cost * 0.8); }
+    } else if (spell.type === 'clone') {
+      for (const a of mine) { const v = mine.filter((b) => b.def.kind === 'unit' && !b.copy && b.deploy <= 0 && dist(a.x, a.y, b.x, b.y) <= R).map(unitValue).sort((p, q) => q - p).slice(0, spell.count!).reduce((p, q) => p + q, 0); consider(a.x, a.y, v * (0.2 + spell.shield!) * this.def.useCombos * (seen.length ? 1 : 0.8) - cost * 0.8); }
+    } else if (spell.type === 'cloak') {
+      // Worth it for friends who are being aimed at, or who are about to strike.
+      for (const a of mine) { let v = 0; for (const b of mine) if (b.def.kind === 'unit' && dist(a.x, a.y, b.x, b.y) <= R) v += unitValue(b) * (m.units.some((e) => e.target === b) ? 0.7 : seen.some((e) => dist(e.x, e.y, b.x, b.y) < 5) ? 0.4 : 0.1); consider(a.x, a.y, v * this.def.useCombos - cost); }
     } else if (spell.type === 'rally') {
       for (const a of mine) { let v = 0; for (const b of mine) if (b.def.kind === 'unit' && dist(a.x, a.y, b.x, b.y) <= R) v += unitValue(b) * (b.combat || b.siegeTile >= 0 ? 0.62 : 0.3); consider(a.x, a.y, v * this.def.useCombos - cost); }
     } else {
@@ -300,9 +305,10 @@ export class Bot {
           else if (spell.type === 'pull') v += o.def.mass > 6 ? 0.1 : (o.def.cost / o.def.count) * 0.3 + (mine.some((a) => a.def.projectile?.splash && dist(a.x, a.y, x, y) < 7) ? 0.5 : 0.1);
           else {
             const engaged = mine.some((a) => dist(a.x, a.y, o.x, o.y) < Math.max(3, a.def.range + 1));
-            v += unitValue(o) * (engaged ? 0.5 : 0.08);
+            v += unitValue(o) * (engaged ? (spell.type === 'freeze' ? 0.75 : 0.5) : 0.08);
           }
         }
+        if (spell.type === 'freeze') for (const u of m.towers(foeSide)) if (dist(u.x, u.y, x, y) < R + u.def.radius) v += Math.min(1.6, mine.filter((a) => a.def.kind === 'unit' && dist(a.x, a.y, u.x, u.y) < 5.5).reduce((q, a) => q + unitValue(a), 0) * 0.35);
         if (spell.type === 'frost') v += Math.min(1, mine.filter((a) => a.def.kind === 'unit' && dist(a.x, a.y, x, y) < R + 1.5).length * 0.3);
         if (spell.type === 'zap') v = Math.min(v, 5);
         if (spell.paints && spell.type === 'bomb') v += this.countTiles(x, y, R, foeSide) * 0.075;

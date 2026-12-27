@@ -1,4 +1,6 @@
 import { CARDS, DECKS, RULES, type CardId, type Difficulty } from '../data';
+import { deckFor, type Arena } from '../data/arenas';
+import { stageArena } from './arenas';
 import { BattleView } from '../render3/battleView';
 import { Bot } from '../sim/bot';
 import { NetError } from '../net/client';
@@ -19,7 +21,7 @@ const HOLD_MS = 280;
 /** How far past the border (in tiles) a drop still counts. */
 const SNAP = 2;
 let view: BattleView | null = null;
-export async function getView(): Promise<BattleView> { return (view ??= await BattleView.create(palettes(), 0.1, feedback)); }
+export async function getView(): Promise<BattleView> { return (view ??= await BattleView.create(palettes(), 0.1, stageArena().id, feedback)); }
 
 /** Lets the tutorial take control of a match. */
 export interface Script {
@@ -36,7 +38,9 @@ export interface Script {
   /** The player tried something else: another card, or another place. */
   miss?(screen: BattleScreen, why: 'wrongCard' | 'wrongSpot'): void;
 }
-export interface BattleEnd { /** Never the same twice: a battle pays its reward once. */ id: string; match: Match; result: MatchResult; difficulty: Difficulty; /** Only after an online battle. */ online?: MatchEnd & { foe: string; kind: 'global' | 'friend'; me: string; /** On the friend list, so a rematch is one tap away. */ known: boolean } }
+/** How a battle against a bot is set up. */
+export interface Setup { arena: Arena; difficulty: Difficulty; /** Stands in for a random opponent, so it counts for trophies. */ ranked: boolean }
+export interface BattleEnd { /** Never the same twice: a battle pays its reward once. */ id: string; match: Match; result: MatchResult; difficulty: Difficulty; /** Trophies won or lost against a stand-in bot. */ trophies?: number; /** Only after an online battle. */ online?: MatchEnd & { foe: string; kind: 'global' | 'friend'; me: string; /** On the friend list, so a rematch is one tap away. */ known: boolean } }
 
 export class BattleScreen {
   readonly root = h('div', 'battle');
@@ -70,7 +74,7 @@ export class BattleScreen {
     else if (script) this.match = script.match;
     else {
       const avg = Math.floor(save.deck.reduce((a, c) => a + save.levels[c], 0) / save.deck.length);
-      const deck = DECKS.bot[seed % DECKS.bot.length];
+      const deck = deckFor(DECKS.bot[seed % DECKS.bot.length], stageArena());
       this.match = new Match({ seed, decks: [save.deck.slice(), deck.slice()], levels: [save.levels, Object.fromEntries(deck.map((c) => [c, avg]))] });
       this.bot = new Bot(this.match, 1, difficulty, seed + 1);
     }
@@ -81,7 +85,7 @@ export class BattleScreen {
   async start(opened?: Promise<void>): Promise<void> {
     this.gated = !!opened;
     this.view = await getView();
-    this.view.setPalette(palettes(), save.colorblind ? 0.2 : 0.11); this.view.reducedMotion = save.reducedMotion; this.view.warm([this.match.players[0].deck, this.match.players[1].deck]); this.view.fromSky = !!this.script;
+    this.view.setPalette(palettes(), save.colorblind ? 0.2 : 0.11, stageArena().id); this.view.reducedMotion = save.reducedMotion; this.view.warm([this.match.players[0].deck, this.match.players[1].deck]); this.view.fromSky = !!this.script;
     this.view.canvas.className = 'scene'; this.root.prepend(this.view.canvas);
     this.layout(); this.view.begin(this.match);
     window.addEventListener('resize', this.layout); document.addEventListener('visibilitychange', this.onHide);

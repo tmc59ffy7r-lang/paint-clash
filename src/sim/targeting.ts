@@ -25,8 +25,8 @@ export function canTarget(def: CardDef, t: CardDef): boolean {
     case 'buildings': return t.kind === 'building';
   }
 }
-/** Diggers are under the ground until they surface, and a Snap Jar is covered with leaves until it snaps. */
-export const hidden = (u: Unit) => (u.deploy > 0 && u.def.power?.type === 'burrow') || u.def.power?.type === 'trap';
+/** Diggers are under the ground until they surface, a Snap Jar is covered with leaves until it snaps, and pixie dust hides friends for a while. */
+export const hidden = (u: Unit) => (u.deploy > 0 && u.def.power?.type === 'burrow') || u.def.power?.type === 'trap' || u.cloakUntil > 0;
 export const isValid = (def: CardDef, side: Side, t: Unit) => !t.dead && t.side !== side && !hidden(t) && canTarget(def, t.def);
 export const gap = (a: Unit, b: Unit) => dist(a.x, a.y, b.x, b.y) - a.def.radius - b.def.radius;
 /** Fights hand to hand on the ground. */

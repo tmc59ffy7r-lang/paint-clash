@@ -40,6 +40,10 @@ export interface Unit {
   stunUntil: number;
   /** Hurried on by a Thumper or War Paint, and by how much. */
   hasteUntil: number; haste: number;
+  /** A ghostly copy of somebody else: weaker, and it can never be copied or called back again. */ copy: boolean;
+  /** Marked by a Fox Bard / hit harder next to a forge / hidden by pixie dust / tied down by a web / frozen solid / on fire, until this time. */
+  markUntil: number; mightUntil: number; might: number; cloakUntil: number; rootUntil: number; iceUntil: number; fireUntil: number; fire: { amount: number; side: Side; card: CardId; next: number } | null;
+  /** When its once-in-a-while trick is ready again. */ readyAt: number; /** No web holds it before this time. */ webFreeAt: number;
   /** Tile of enemy ground it is breaking right now, or -1. */
   siegeTile: number;
   /** Extra strength against ground after a won fight, until this time. */
@@ -67,7 +71,7 @@ export interface Projectile {
   id: number; side: Side; card: CardId; def: ProjectileDef; damage: number;
   sx: number; sy: number; tx: number; ty: number; x: number; y: number;
   t: number; total: number; target: Unit | null; /** Aimed at enemy ground instead of a character. */ tile: number; from: number; tag: DamageTag;
-  /** Boomerang: who it already hit on this way, and whether it is flying home. */ struck?: number[]; back?: boolean;
+  /** Boomerang: who it already hit on this way, and whether it is flying home. */ struck?: number[]; back?: boolean; /** Freezes whoever it hits, for this many seconds. */ freeze?: number;
 }
 
 export interface PendingSpell { id: number; side: Side; card: CardId; x: number; y: number; t: number; total: number; /** How often it already worked. */ n: number }
@@ -121,12 +125,15 @@ export type SimEvent =
   | { type: 'blast'; side: Side; x: number; y: number; r: number }
   /** Characters thrown back by a gust. */
   | { type: 'gust'; unit: Unit; dx: number; dy: number; r: number; hit: Unit[] }
+  /** A special power did its thing. "x, y" is where it came from, when that is somewhere else. */
+  | { type: 'magic'; kind: Magic; side: Side; unit: Unit | null; x: number; y: number; r: number }
   /** A Snap Jar went off. */
   | { type: 'snap'; unit: Unit; r: number }
   | { type: 'splat'; side: Side; x: number; y: number; r: number }
   | { type: 'phase'; phase: Phase }
   | { type: 'end'; result: MatchResult };
 
+export type Magic = 'pounce' | 'grow' | 'breed' | 'mirage' | 'freeze' | 'rebirth' | 'hatch' | 'root' | 'finish' | 'mint' | 'landing' | 'reflect' | 'loot' | 'raise' | 'blink' | 'clone' | 'cloak' | 'reveal';
 export type Phase = 'play' | 'fast' | 'overtime' | 'ended';
 /** takeover = both towers of the loser fell. towers = how many each side has left. */
 export interface MatchResult { winner: Side | null; takeover: boolean; towers: [number, number]; overtime: boolean; share: number; time: number }

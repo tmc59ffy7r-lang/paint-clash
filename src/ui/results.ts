@@ -51,7 +51,7 @@ export function showResults(end: BattleEnd, again: () => void, home: () => void)
   if (fresh) { save.coins += earn; if (w === 0) save.wins++; else if (w === 1) save.losses++; else if (!voided) save.draws++; persist(); }
   const prize = w === 0 && !voided ? awardWin(end.id) : null;
 
-  const you = end.online?.me ?? t('result.you'), foe = end.online?.foe ?? t(`hud.bot`, { level: t(`battle.difficulty.${difficulty}`) }), rated = end.online?.kind === 'global' && !voided;
+  const you = end.online?.me ?? t('result.you'), foe = end.online?.foe ?? t(`hud.bot`, { level: t(`battle.difficulty.${difficulty}`) }), delta = end.online ? end.online.delta : end.trophies ?? 0, rated = (end.online?.kind === 'global' && !voided) || end.trophies !== undefined;
   const score = (s: CardStats) => s.tiles * 12 + s.damage, ranking = (side: 0 | 1) => (Object.entries(match.players[side].stats) as [CardId, CardStats][]).filter(([c]) => !CARDS[c].tower).sort((a, b) => score(b[1]) - score(a[1])), stats = ranking(0);
   const kind = w === 0 ? 'win' : w === 1 ? 'lose' : 'draw', sub = voided ? 'voided' : end.online?.reason === 'surrender' || end.online?.reason === 'left' ? (w === 0 ? 'foeLeft' : 'youLeft') : w === null ? 'even' : result.takeover ? (w === 0 ? 'takeover' : 'lostTakeover') : result.towers[0] === result.towers[1] ? (w === 0 ? 'groundWin' : 'groundLoss') : w === 0 ? 'byTime' : 'lostTime';
   const pal = palettes(), ground = Math.round(result.share * 100), calm = save.reducedMotion, sent = stats.reduce((a, [c, s]) => a + (CARDS[c].kind === 'spell' ? 0 : s.played * Math.max(1, CARDS[c].count)), 0), sec = Math.round(match.time);
@@ -85,7 +85,7 @@ export function showResults(end: BattleEnd, again: () => void, home: () => void)
   const run = (to: number, sign = '+') => { const b = h('b', '', ''), show = (n: number) => (b.textContent = `${n < 0 ? '-' : sign}${Math.abs(n)}`); show(0); let last = 0, seen = false; frames(() => { if (!b.isConnected) return !seen; seen = true; const k = Math.max(0, Math.min(1, (now() - T.gifts - 0.35) / 0.8)), n = Math.round(to * (1 - (1 - k) ** 3)); if (n !== last) { last = n; show(n); if (!skip) feedback.play('tick'); } return k < 1; }); return b; };
   const gift = (cls: string, name: string, ...kids: (HTMLElement | null)[]) => h('div', `gift ${cls}`, h('div', 'gpic', ...kids), h('small', '', name));
   const mvp = stats.find(([c]) => CARDS[c].kind !== 'spell') ?? stats[0], chest = prize ? gift(`gchest t-${prize.tier}`, t(`shop.tier.${prize.tier}`), h('i', 'gray'), chestPicture(prize.tier, 116, { charge: 0.5 }).el, h('span', 'gtap', t('result.tap'))) : null;
-  const gifts = h('div', 'gifts', chest, voided ? null : gift('gcoin', t('result.coinsWon'), kit('coin'), run(earn)), rated ? gift(end.online!.delta < 0 ? 'grate down' : 'grate', t('result.rating'), kit('cup'), run(end.online!.delta)) : null, mvp ? gift('gmvp', t('result.mvp'), portrait(mvp[0], 78, 78)) : null); [...gifts.children].forEach((e, i) => (e as HTMLElement).style.setProperty('--i', String(i)));
+  const gifts = h('div', 'gifts', chest, voided ? null : gift('gcoin', t('result.coinsWon'), kit('coin'), run(earn)), rated ? gift(delta < 0 ? 'grate down' : 'grate', t('result.rating'), kit('cup'), run(delta)) : null, mvp ? gift('gmvp', t('result.mvp'), portrait(mvp[0], 78, 78)) : null); [...gifts.children].forEach((e, i) => (e as HTMLElement).style.setProperty('--i', String(i)));
 
   // ---- further down: how the battle went
   const maxT = Math.max(1, ...stats.map((s) => s[1].tiles)), maxD = Math.max(1, ...stats.map((s) => s[1].damage));

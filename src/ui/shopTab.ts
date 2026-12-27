@@ -1,4 +1,4 @@
-import { CARD_IDS, CARDS, RARITIES, type CardId } from '../data';
+import { CARDS, RARITIES, type CardId } from '../data';
 import shop from '../data/shop.json';
 import { Rng } from '../sim/rng';
 import { t } from '../text';
@@ -9,13 +9,14 @@ import { button, cardEl, coins, feedback, gems, h, ICON, kit, modal, svg, toast 
 import { showDetails } from './details';
 import { buyPack, PACKS, priceText, type Pack } from './payments';
 import { adGift, adsLeft, CHESTS, claimDaily, claimPrize, DAILY, dailyReady, grant, rollChest, TIERS, WIN_ODDS, type ChestDef, type ChestTier, type Money } from './rewards';
+import { findable } from '../data/arenas';
 import { collect, owns, persist, save, today, upgradeNeeds } from './save';
 
 /** The offers of the day. The date is the seed, so reopening the game shows the same ones. */
 function offers(): { card: CardId; copies: number; price: number }[] {
-  const day = today(); if (save.daily.day !== day) { save.daily = { day, bought: [] }; persist(); }
-  const seed = [...day].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
-  return new Rng(seed).shuffle(CARD_IDS.slice()).slice(0, shop.daily.offers).map((card) => { const r = CARDS[card].rarity; return { card, copies: shop.daily.copies[r], price: shop.daily.price[r] * shop.daily.copies[r] }; });
+  const day = today(); const n = shop.daily.offers, seed = [...day].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
+  if (save.daily.day !== day || save.daily.cards.length !== n) { save.daily = { day, bought: save.daily.day === day ? save.daily.bought : [], cards: new Rng(seed).shuffle(findable(save.arenas)).slice(0, n) }; persist(); }
+  return save.daily.cards.map((card) => { const r = CARDS[card].rarity; return { card, copies: shop.daily.copies[r], price: shop.daily.price[r] * shop.daily.copies[r] }; });
 }
 /** Time until midnight on this phone, when the deals and the free chest come back. */
 function untilTomorrow(): string { const n = new Date(), m = Math.max(1, Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime() - n.getTime()) / 60000)); return m >= 60 ? t('shop.hours', { h: Math.floor(m / 60), m: m % 60 }) : t('shop.minutes', { m }); }

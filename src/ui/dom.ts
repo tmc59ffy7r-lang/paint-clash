@@ -1,14 +1,14 @@
 import { CARDS, CLASSES, RULES, type CardId, type UnitClass } from '../data';
 import { Feedback } from '../audio/feedback';
 import { photograph } from '../render3/portrait';
-import { PAIRS, type Palette } from '../render/pen';
 import { restAnim, type Anim } from '../render3/anim';
 import { t } from '../text';
 import { kit } from './kit';
+import { palettes } from './arenas';
 import { owns, save } from './save';
 
 export const feedback = new Feedback();
-export const palettes = (): [Palette, Palette] => PAIRS[save.colorblind ? 'colorblind' : 'classic'];
+export { palettes };
 
 type Kid = Node | string | null | undefined | false;
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: Kid[]): HTMLElementTagNameMap[K] {
@@ -58,6 +58,7 @@ export const CLASS_ICON: Record<UnitClass, string> = {
   spell: '<svg viewBox="0 0 24 24"><path d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600L12 22.500l-2.600-7.900L1.500 12l7.900-2.600z" fill="currentColor"/></svg>',
 };
 export const STAT_ICON: Record<string, string> = {
+  stomp: `<svg viewBox="0 0 24 24"><path d="M12 2v11M7 9l5 5 5-5M3 20h18" ${W}/></svg>`, burn: '<svg viewBox="0 0 24 24"><path d="M12 1c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 2-4 2-7 2 1 3 2 3 4 2-2 3-5 2-10z" fill="currentColor"/></svg>',
   hp: '<svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12 2 8a5.300 5.300 0 0 1 10-2.500A5.300 5.300 0 0 1 22 8c0 4-3 8-10 13z" fill="currentColor"/></svg>',
   damage: '<svg viewBox="0 0 24 24"><path d="M12 1l2.500 6L20 4l-1.500 6L24 12l-5.500 2L20 20l-5.500-3L12 23l-2.500-6L4 20l1.500-6L0 12l5.500-2L4 4l5.500 3z" fill="currentColor"/></svg>',
   range: `<svg viewBox="0 0 24 24"><path d="M2 12h20M6.500 7L2 12l4.500 5M17.500 7L22 12l-4.500 5" ${W}/></svg>`,

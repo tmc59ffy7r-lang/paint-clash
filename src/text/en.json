@@ -195,7 +195,9 @@
       "medium": "Medium",
       "fast": "Fast",
       "veryFast": "Very fast"
-    }
+    },
+    "stomp": "Landing",
+    "burn": "Burns per second"
   },
   "roles": {
     "fighter": "Fighter",
@@ -746,6 +748,156 @@
       "desc": "Behind me. No, further behind me.",
       "power": "Takes {share}% of all damage dealt to friends within {radius} tiles on its own shield.",
       "tip": "Put it next to your most expensive character."
+    },
+    "cloverHare": {
+      "name": "Clover Hare",
+      "desc": "Lucky foot. Even luckier landing.",
+      "power": "Leaps up to {radius} tiles, right over anybody in the way, and the landing hits everyone around.",
+      "tip": "Leap over their Tank and land on the shooters behind it."
+    },
+    "turnipTitan": {
+      "name": "Turnip Titan",
+      "desc": "Give it time, and stand back.",
+      "power": "Grows every few seconds, up to {every} times: more health and a harder punch each time.",
+      "tip": "Play it early and deep on your side. An old turnip is a big turnip."
+    },
+    "foxBard": {
+      "name": "Fox Bard",
+      "desc": "One sour note and you are finished.",
+      "power": "Marks whoever the music hits: they take {share}% more damage from everybody for {sec} seconds.",
+      "tip": "Bring friends. The mark works for all of them."
+    },
+    "scarabs": {
+      "name": "Scarab Swarm",
+      "desc": "Three walked in. Nobody counts how many walk out.",
+      "power": "Whenever a scarab defeats a character, another scarab crawls out of the ground.",
+      "tip": "Send them at small, weak enemies and watch the swarm grow."
+    },
+    "tombGuard": {
+      "name": "Tomb Guard",
+      "desc": "Three thousand years on the job, no sick days.",
+      "power": "Gets {share}% of the damage of every blow back as health.",
+      "tip": "Give it a long fight against one enemy. It wins those."
+    },
+    "duneDjinn": {
+      "name": "Dune Djinn",
+      "desc": "You wished for one. You got three.",
+      "power": "At half health two mirages of it appear and fight along, weaker but just as loud.",
+      "tip": "Do not leave it half beaten. That is when it gets crowded."
+    },
+    "frostWolves": {
+      "name": "Frost Wolves",
+      "desc": "They share everything. Mostly your army.",
+      "power": "While they run close together, both move and bite {haste}% faster.",
+      "tip": "Keep them side by side. Alone they are only big dogs."
+    },
+    "icicleTower": {
+      "name": "Icicle Tower",
+      "desc": "Cold shoulder, sharp tongue.",
+      "power": "Every {every}th shot freezes its target solid for {sec} seconds.",
+      "tip": "Place it so that they walk towards it for a long time."
+    },
+    "deepFreeze": {
+      "name": "Deep Freeze",
+      "desc": "Everybody hold still. Perfect.",
+      "power": "Freezes all enemies in the circle for {duration} seconds: nobody walks, nobody hits. Towers thaw in half the time.",
+      "tip": "Freeze the defence the moment your friends arrive."
+    },
+    "coalImps": {
+      "name": "Coal Imps",
+      "desc": "Snowball fight, but wrong.",
+      "power": "Their coals set enemies on fire. The flames keep burning for {sec} seconds.",
+      "tip": "Spread them out behind a Tank and set everybody on fire."
+    },
+    "obsidianForge": {
+      "name": "Obsidian Forge",
+      "desc": "Bring your sword dull, take it back angry.",
+      "power": "Friends within {radius} tiles hit {share}% harder. Buildings too.",
+      "tip": "Put it right behind the place where the fight will be."
+    },
+    "phoenix": {
+      "name": "Ember Phoenix",
+      "desc": "Falls down seven times, gets up on fire.",
+      "power": "When it falls it leaves an egg. Nobody breaks it in time? A smaller phoenix hatches.",
+      "tip": "Protect the egg. Two lives are better than one."
+    },
+    "pixieDust": {
+      "name": "Pixie Dust",
+      "desc": "Now you see them. Now you really do not.",
+      "power": "Your characters in the circle vanish for {duration} seconds: nobody can aim at them. Their first blow ends it and lands {shield}% harder.",
+      "tip": "Cast it on friends who are being shot at on the way in."
+    },
+    "webSpinner": {
+      "name": "Web Spinner",
+      "desc": "Made you a scarf. Hold still.",
+      "power": "Her webs hold the victim in place for {sec} seconds. It can still hit whoever is close.",
+      "tip": "Stop strong fighters before they reach your shooters."
+    },
+    "elderTreant": {
+      "name": "Elder Treant",
+      "desc": "Older than the arena. Slower too.",
+      "power": "Grows {amount} health back every second when nobody has hit it for a while.",
+      "tip": "Send it, let it rest, send it again."
+    },
+    "crownDuelist": {
+      "name": "Crown Duelist",
+      "desc": "He never starts a fight. He ends them.",
+      "power": "Strikes for double damage at anybody with less than {share}% health left.",
+      "tip": "Let others start the fight, and let him finish it."
+    },
+    "treasury": {
+      "name": "Royal Treasury",
+      "desc": "Paint does not grow on trees. It grows here.",
+      "power": "Mints {amount} energy every {sec} seconds for as long as it stands.",
+      "tip": "Place it far back, and only when nobody is attacking."
+    },
+    "royalGriffin": {
+      "name": "Royal Griffin",
+      "desc": "The crown fits. Do not mention the feathers.",
+      "power": "Drops out of the sky: {amount} damage and a short stun for everybody around the landing spot.",
+      "tip": "Land it on top of a crowd that has just arrived."
+    },
+    "mirrorIdol": {
+      "name": "Mirror Idol",
+      "desc": "Says nothing. Repeats everything.",
+      "power": "Catches shots that fly past it and sends {share}% of their damage back to the shooter.",
+      "tip": "Put it in front of friends who are being shot at."
+    },
+    "relicRaider": {
+      "name": "Relic Raider",
+      "desc": "It belongs in her backpack.",
+      "power": "Every enemy she defeats gives you {amount} energy, up to {every} times.",
+      "tip": "Send her after small enemies and buy the next card with them."
+    },
+    "graveOracle": {
+      "name": "Grave Oracle",
+      "desc": "You are not done yet, dear.",
+      "power": "Every few seconds calls a friend who fell nearby back as a spirit with {share}% health.",
+      "tip": "Keep it right behind a big fight. The more fall, the more return."
+    },
+    "moonDancer": {
+      "name": "Moon Dancer",
+      "desc": "You hit where she was. How sweet.",
+      "power": "Every {every} seconds she slips away from a blow and takes no damage at all.",
+      "tip": "Great against few big hits, bad against many small ones."
+    },
+    "starWeaver": {
+      "name": "Star Weaver",
+      "desc": "Has one star for everybody.",
+      "power": "Throws {every} stars at once, each at another enemy, on the ground or in the air.",
+      "tip": "The more of them there are, the better she gets."
+    },
+    "twinMoon": {
+      "name": "Twin Moon",
+      "desc": "Why have one when the sky has two?",
+      "power": "Copies up to {count} of your characters in the circle. The copies have {shield}% of their health and hit just as hard.",
+      "tip": "Cast it on your best fighters just before they arrive."
+    },
+    "phoenixEgg": {
+      "name": "Phoenix Egg",
+      "desc": "",
+      "power": "",
+      "tip": ""
     }
   },
   "classes": {
@@ -998,7 +1150,98 @@
     "shieldBadger>shade": "The friend it jumps on is not alone.",
     "needle>shieldBadger": "A Tank is a Tank, and Needle melts Tanks.",
     "slagheart>shieldBadger": "It burns the friend and the badger at once.",
-    "rustMoth>moonWell": "The well heals others, never itself."
+    "rustMoth>moonWell": "The well heals others, never itself.",
+    "cloverHare>needle": "One leap and the sniper has company.",
+    "cloverHare>popper": "Lands next to him before the second balloon.",
+    "roller>cloverHare": "Nobody leaps over a steamroller for free.",
+    "paperPlane>cloverHare": "She jumps high, but not that high.",
+    "turnipTitan>shellback": "Keeps growing while the shell stays the same.",
+    "turnipTitan>bellowsBear": "Hard to blow away something that big.",
+    "needle>turnipTitan": "A big target, and a slow one.",
+    "popper>turnipTitan": "Splashed all over before it has grown.",
+    "foxBard>bigBucket": "Plays from afar, and every hit hurts more than the last.",
+    "foxBard>slagheart": "Never has to stand next to the fire.",
+    "droplets>foxBard": "One song, six listeners, all angry.",
+    "shade>foxBard": "Skips the front row and boos.",
+    "scarabs>droplets": "Every drop that falls makes another scarab.",
+    "scarabs>quills": "Three easy bites, three more scarabs.",
+    "fizz>scarabs": "One bang and there is nobody left to multiply.",
+    "thornwall>scarabs": "They bite it, and it bites back.",
+    "tombGuard>wildtusk": "The angrier the boar, the more health it gives.",
+    "tombGuard>trojanDuck": "Opens the duck and drinks up what comes out.",
+    "needle>tombGuard": "Cannot drink from somebody that far away.",
+    "paperPlane>tombGuard": "Nothing up there to swing at.",
+    "duneDjinn>queenBlot": "Three of them against one queen.",
+    "duneDjinn>bigBucket": "Too slow to catch even one of them.",
+    "mirrorIdol>duneDjinn": "Fights three mirrors at once, and loses.",
+    "frostWolves>needle": "She gets one shot. There are two of them.",
+    "frostWolves>boomerangLynx": "Reach her before the boomerang is back.",
+    "bristle>frostWolves": "The sweep hits both of them at once.",
+    "fizz>frostWolves": "They run together, so they fall together.",
+    "icicleTower>bigBucket": "Frozen again and again on the way.",
+    "icicleTower>moonDancer": "She can dodge a blow, but not every shot.",
+    "needle>icicleTower": "Shoots it from where no icicle reaches.",
+    "inkMortar>icicleTower": "Out of reach, and in no hurry.",
+    "coalImps>sponge": "Burns faster than it can soak.",
+    "coalImps>shieldBadger": "A shield does not put out a fire.",
+    "droplets>coalImps": "Water beats fire, and there are six of them.",
+    "fizz>coalImps": "One bang, two imps gone.",
+    "obsidianForge>shellback": "Every blow lands harder, all the way through the shell.",
+    "rustMoth>obsidianForge": "Nobody near the forge can reach the moth.",
+    "ramhorn>obsidianForge": "Straight through the anvil.",
+    "phoenix>stormcaller": "Falls once, stands up again, wins.",
+    "phoenix>gravel": "Rocks do not reach that high.",
+    "needle>phoenix": "One shot for the bird, one for the egg.",
+    "skyhook>phoenix": "Pulls it down, and the egg comes with it.",
+    "pixieDust>needle": "You cannot aim at what you cannot see.",
+    "pixieDust>stormcaller": "Lightning needs a target.",
+    "droplets>pixieDust": "Six pairs of feet find anybody.",
+    "webSpinner>bristle": "Tied up halfway, painted all the way.",
+    "webSpinner>crownDuelist": "A fine sword, stuck in a web.",
+    "roller>webSpinner": "Rolls the web up and her with it.",
+    "cinders>webSpinner": "Too quick, too many, too high.",
+    "elderTreant>bristle": "You need more than a brush to cut that down.",
+    "elderTreant>wildtusk": "Runs out of anger before the tree runs out of bark.",
+    "needle>elderTreant": "Never lets it rest long enough to heal.",
+    "foxBard>elderTreant": "One long song, one marked tree.",
+    "crownDuelist>grumblers": "Finishes the first before the second is angry.",
+    "crownDuelist>shade": "Sees the ambush coming and ends it.",
+    "shieldBadger>crownDuelist": "Too solid for a quick finish.",
+    "cinders>crownDuelist": "A sword does not reach the sky.",
+    "treasury>paintBomb": "One bomb is not enough to crack the vault.",
+    "ramhorn>treasury": "Knocks on the door with his head.",
+    "needle>treasury": "It pays no guards, so nobody shoots back.",
+    "royalGriffin>grumblers": "Lands on both, and they stay down.",
+    "royalGriffin>bristle": "The brush does not reach a flyer.",
+    "skyhook>royalGriffin": "Made for exactly this kind of guest.",
+    "needle>royalGriffin": "A big target, and she never misses.",
+    "mirrorIdol>needle": "Her best shot comes straight back.",
+    "mirrorIdol>stormcaller": "Lightning strikes twice. The second time at home.",
+    "droplets>mirrorIdol": "Nothing to bounce back, only six wet fists.",
+    "bristle>mirrorIdol": "A brush is not a shot.",
+    "relicRaider>popper": "Dodges the balloons, takes the prize.",
+    "relicRaider>foxBard": "Not a music lover.",
+    "wildtusk>relicRaider": "Too angry to be robbed.",
+    "tombGuard>relicRaider": "Has dealt with raiders for three thousand years.",
+    "graveOracle>bigBucket": "Friends keep coming back until the bucket is empty.",
+    "graveOracle>gravel": "Rocks fall. Spirits rise.",
+    "shade>graveOracle": "Skips the spirits and visits her in person.",
+    "roller>graveOracle": "Flattens the whole seance.",
+    "moonDancer>needle": "The one big shot hits thin air.",
+    "moonDancer>wildtusk": "He swings, she is somewhere else.",
+    "cinders>moonDancer": "Three flames, one dodge.",
+    "webSpinner>moonDancer": "Hard to slip away in a web.",
+    "starWeaver>droplets": "Three stars at a time, and they are gone.",
+    "starWeaver>queenBlot": "One star for each guard and one for the queen.",
+    "needle>starWeaver": "Reaches further and hits harder.",
+    "shade>starWeaver": "Comes out right behind her.",
+    "deepFreeze>wildtusk": "All that anger, frozen in place.",
+    "deepFreeze>royalGriffin": "A frozen bird is easy to paint.",
+    "bigBucket>deepFreeze": "So much bucket that a short break changes nothing.",
+    "twinMoon>bristle": "Two brushes against one.",
+    "twinMoon>grumblers": "Twins against twins, and yours are stronger.",
+    "popper>twinMoon": "One balloon, both of them painted.",
+    "obsidianForge>grumblers": "With a sharp brush the fight is short."
   },
   "demo": {
     "title": "See it in action",
@@ -1071,7 +1314,31 @@
       "stoneCoat": "Buildings take much less damage",
       "signalBell": "Buildings nearby work faster",
       "bellowsBear": "Blows everybody back",
-      "shieldBadger": "Takes part of every hit on its friends"
+      "shieldBadger": "Takes part of every hit on its friends",
+      "cloverHare": "Leaps right over the front line",
+      "turnipTitan": "Bigger and stronger every few seconds",
+      "foxBard": "Marked enemies take more damage",
+      "scarabs": "Every kill brings another scarab",
+      "tombGuard": "Every blow gives health back",
+      "duneDjinn": "At half health there are three of them",
+      "frostWolves": "Together they are faster",
+      "icicleTower": "Every fourth shot freezes",
+      "deepFreeze": "Nobody moves, nobody hits",
+      "coalImps": "Whoever they hit keeps burning",
+      "obsidianForge": "Friends nearby hit harder",
+      "phoenix": "Hatches again from its egg",
+      "pixieDust": "Friends vanish and strike first",
+      "webSpinner": "Webs hold enemies in place",
+      "elderTreant": "Heals when it is left alone",
+      "crownDuelist": "Double damage to the wounded",
+      "treasury": "Makes energy for you",
+      "royalGriffin": "Lands with a crash",
+      "mirrorIdol": "Shots bounce back to the shooter",
+      "relicRaider": "Every kill pays energy",
+      "graveOracle": "Calls fallen friends back",
+      "moonDancer": "Slips away from a blow",
+      "starWeaver": "Three stars, three targets",
+      "twinMoon": "Copies your strongest friends"
     },
     "weakTo": "Weak against {name}",
     "strongTo": "Strong against {name}"
@@ -1159,7 +1426,8 @@
       "google": "Google sign-in didn't work. Try again."
     },
     "back": "Rematch",
-    "noOne": "No players right now. This one is a bot."
+    "noOne": "No players right now. This one is a bot.",
+    "lostTrophies": "You left the battle: -{n} trophies"
   },
   "friends": {
     "title": "Friends",
@@ -1353,5 +1621,73 @@
     "team": "You can build a team",
     "tower": "You can break towers",
     "play": "Let's Play"
+  },
+  "arena": {
+    "grass": {
+      "name": "Meadowbrook",
+      "theme": "Grasslands",
+      "text": "Windmills, hay and the first paint of the war."
+    },
+    "desert": {
+      "name": "Sunscorch Sands",
+      "theme": "Desert",
+      "text": "Hot sand, an old stone cat and a market that never closes."
+    },
+    "frozen": {
+      "name": "Frostholm",
+      "theme": "Frozen Kingdom",
+      "text": "Two castles, one frozen river and nowhere to hide."
+    },
+    "volcanic": {
+      "name": "Cinderforge",
+      "theme": "Volcanic Lands",
+      "text": "The ground glows here. Do not stand still."
+    },
+    "forest": {
+      "name": "Whisperwood",
+      "theme": "Enchanted Forest",
+      "text": "The oldest tree keeps the light on for you."
+    },
+    "royal": {
+      "name": "Crownhall",
+      "theme": "Royal Kingdom",
+      "text": "Marble, gold and very little mercy."
+    },
+    "ruins": {
+      "name": "Forgotten Temple",
+      "theme": "Ancient Ruins",
+      "text": "The stones remember every battle."
+    },
+    "celestial": {
+      "name": "Starfall Heights",
+      "theme": "Celestial",
+      "text": "The last stop before the stars."
+    },
+    "title": "Trophy Road",
+    "number": "Arena {n}",
+    "needs": "{n} trophies",
+    "here": "You are here",
+    "best": "Highest arena",
+    "now": "Current arena",
+    "open": "Unlocked",
+    "locked": "Locked",
+    "next": "{n} more trophies to {name}",
+    "top": "You reached the last arena!",
+    "unlocks": "New cards",
+    "also": "Also found from here",
+    "progress": "{have} / {need}",
+    "practice": "Practice here",
+    "practiceNote": "Against a bot. No trophies.",
+    "colors": "Paint colors",
+    "toHere": "Jump to your arena",
+    "ok": "OK",
+    "opened": "New arena!",
+    "openedText": "{n} new cards can now be found in chests and in the shop.",
+    "goThere": "Let's go!",
+    "found": "Arena {n}",
+    "keep": "Unlocked arenas and their cards stay yours, even if you lose trophies.",
+    "owned": "You have it",
+    "see": "See all arenas",
+    "reach": "Reach arena {n}: {name}"
   }
 }

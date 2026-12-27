@@ -29,11 +29,11 @@ describe('finding new cards', () => {
     grant(a); expect(a.cards[0]).toMatchObject({ isNew: true }); expect(save.owned).toContain('inkwyrm'); grant(b); expect(b.cards[0]).toMatchObject({ isNew: false }); expect(save.owned.filter((c) => c === 'inkwyrm').length).toBe(1); save.owned = STARTERS.slice();
   });
   it('chests prefer cards the player does not have, and every card can be found', () => {
-    const r = new Rng(3), seen = new Set<string>(); let fresh = 0, n = 0; for (let i = 0; i < 6000; i++) for (const q of rollChest('epic', () => r.next(), STARTERS).cards) { seen.add(q.card); n++; if (!STARTERS.includes(q.card)) fresh++; }
+    const r = new Rng(3), seen = new Set<string>(); let fresh = 0, n = 0; for (let i = 0; i < 6000; i++) for (const q of rollChest('epic', () => r.next(), STARTERS, CARD_IDS).cards) { seen.add(q.card); n++; if (!STARTERS.includes(q.card)) fresh++; }
     expect(seen.size).toBe(CARD_IDS.length); expect(fresh / n).toBeGreaterThan(0.75);
   });
   it('a collection can be completed with a sensible number of chests', () => {
-    const r = new Rng(9); let sum = 0; for (let k = 0; k < 40; k++) { const own = STARTERS.slice(); let n = 0; while (own.length < CARD_IDS.length && n < 500) { n++; const tier = rollWinTier(() => r.next()); for (const q of rollChest(tier, () => r.next(), own).cards) if (!own.includes(q.card)) own.push(q.card); } sum += n; } expect(sum / 40).toBeLessThan(60);
+    const r = new Rng(9); let sum = 0; for (let k = 0; k < 40; k++) { const own = STARTERS.slice(); let n = 0; while (own.length < CARD_IDS.length && n < 500) { n++; const tier = rollWinTier(() => r.next()); for (const q of rollChest(tier, () => r.next(), own, CARD_IDS).cards) if (!own.includes(q.card)) own.push(q.card); } sum += n; } /* chests per missing card, so new cards do not change the rule */ expect(sum / 40 / (CARD_IDS.length - STARTERS.length)).toBeLessThan(1.36);
   });
   it('diamonds: chests are harder to get than by winning alone, but never out of reach, and no chest pays for itself', () => {
     const mean = (k: (typeof TIERS)[number]) => (CHESTS[k].gems[0] + CHESTS[k].gems[1]) / 2, perWin = TIERS.reduce((a, k) => a + WIN_ODDS[k] * mean(k), 0);

@@ -8,6 +8,8 @@ SHEETS = {
     10: ['rumble', 'whirlpool', 'sparkJar', 'warPaint'], 11: ['quills', 'grumblers', 'fizz', 'shellback'], 12: ['moonWell', 'angler', 'inkCloud', 'wildtusk'],
     13: ['puffwhale', 'stormcaller', 'queenBlot', 'fallingStar'], 14: ['trojanDuck', 'ballistaBeetle', 'stickyJam', 'tinkerToad'], 15: ['rustMoth', 'strawMan', 'snapJar', 'boomerangLynx'],
     16: ['stoneCoat', 'signalBell', 'bellowsBear', 'shieldBadger'], 17: ['bristle', 'bigBucket', 'needle', 'roller'], 18: ['cinders', 'digger', 'ramhorn', 'thumper'],
+    19: ['cloverHare', 'turnipTitan', 'foxBard', 'scarabs'], 20: ['tombGuard', 'duneDjinn', 'frostWolves', 'icicleTower'], 21: ['deepFreeze', 'coalImps', 'obsidianForge', 'phoenix'],
+    22: ['pixieDust', 'webSpinner', 'elderTreant', 'crownDuelist'], 23: ['treasury', 'royalGriffin', 'mirrorIdol', 'relicRaider'], 24: ['graveOracle', 'moonDancer', 'twinMoon', 'starWeaver'],
 }
 # How far down the picture is moved, 0 = keep the top, 1 = keep the bottom.
 SHIFT = {}

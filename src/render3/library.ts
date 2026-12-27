@@ -31,9 +31,10 @@ export function surroundings(r: THREE.WebGLRenderer): THREE.Texture {
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.6, 4) })); lamp.position.set(-4, 7, 3); s.add(lamp);
   const pm = new THREE.PMREMGenerator(r), t = pm.fromScene(s, 0.03).texture; pm.dispose(); skies.set(r, t); return t;
 }
-/** The same light everywhere: warm key from the upper left, cool fill, violet bounce. */
-export function light(scene: THREE.Scene): THREE.DirectionalLight {
-  scene.add(new THREE.HemisphereLight('#fdf6ff', '#8f74b4', 1.35));
+/** The same light everywhere: warm key from the upper left, cool fill, violet bounce. A battle colors it for its arena. */
+export function light(scene: THREE.Scene): THREE.DirectionalLight { return lights(scene).sun; }
+export function lights(scene: THREE.Scene): { sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; back: THREE.DirectionalLight } {
+  const hemi = new THREE.HemisphereLight('#fdf6ff', '#8f74b4', 1.35); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffeccb', 3.2); sun.position.set(-7, 15, 6); scene.add(sun, sun.target);
-  const back = new THREE.DirectionalLight('#a79aff', 1.3); back.position.set(6, 6, -10); scene.add(back); return sun;
+  const back = new THREE.DirectionalLight('#a79aff', 1.3); back.position.set(6, 6, -10); scene.add(back); return { sun, hemi, back };
 }

@@ -1,0 +1,74 @@
+{
+ "//": "Order = the way up. trophies: needed to open. colors: [the player, the opponent]; the other shades are worked out from them, or given in 'shades'. bot: level of the bot that steps in there. fresh: cards made for this arena. cards: older cards that are found from here on.",
+ "bot": {
+  "win": 24,
+  "draw": 0,
+  "loss": -12
+ },
+ "arenas": [
+  {
+   "id": "grass",
+   "trophies": 0,
+   "bot": "easy",
+   "colors": ["#35c25a", "#ee3f3c"],
+   "fresh": ["cloverHare", "turnipTitan", "foxBard"],
+   "cards": ["bristle", "droplets", "bigBucket", "popper", "needle", "roller", "sponge", "paperPlane", "fountain", "varnish", "paintBomb", "frostCan", "strawMan", "snapJar", "grumblers", "quills", "thornwall", "ramhorn", "digger", "warPaint", "shade", "queenBlot"]
+  },
+  {
+   "id": "desert",
+   "trophies": 1100,
+   "bot": "easy",
+   "colors": ["#2f7df0", "#ff8f1f"],
+   "fresh": ["scarabs", "tombGuard", "duneDjinn"],
+   "cards": ["boomerangLynx", "skyhook", "ballistaBeetle", "sinker", "rustMoth", "angler"]
+  },
+  {
+   "id": "frozen",
+   "trophies": 1200,
+   "bot": "normal",
+   "colors": ["#2fd0f0", "#2a45bd"],
+   "fresh": ["frostWolves", "icicleTower", "deepFreeze"],
+   "cards": ["frostling", "chillTotem", "bellowsBear", "shellback", "puffwhale", "wildtusk"]
+  },
+  {
+   "id": "volcanic",
+   "trophies": 1350,
+   "bot": "normal",
+   "colors": ["#ff7a1a", "#8a3bdb"],
+   "fresh": ["coalImps", "obsidianForge", "phoenix"],
+   "cards": ["cinders", "fizz", "inkMortar", "slagheart", "rumble"]
+  },
+  {
+   "id": "forest",
+   "trophies": 1500,
+   "bot": "normal",
+   "colors": ["#14bd7a", "#e2369f"],
+   "fresh": ["webSpinner", "elderTreant", "pixieDust"],
+   "cards": ["tinkerToad", "wispKeeper", "moonWell", "stickyJam", "inkCloud", "bubblePit"]
+  },
+  {
+   "id": "royal",
+   "trophies": 1700,
+   "bot": "hard",
+   "colors": ["#f4b81e", "#bd1c3f"],
+   "fresh": ["crownDuelist", "treasury", "royalGriffin"],
+   "cards": ["signalBell", "trojanDuck", "shieldBadger", "thumper"]
+  },
+  {
+   "id": "ruins",
+   "trophies": 1900,
+   "bot": "hard",
+   "colors": ["#17c9b8", "#b06a2c"],
+   "fresh": ["mirrorIdol", "relicRaider", "graveOracle"],
+   "cards": ["gravel", "stoneCoat", "inkwyrm", "whirlpool"]
+  },
+  {
+   "id": "celestial",
+   "trophies": 2200,
+   "bot": "hard",
+   "colors": ["#8b57f2", "#c3cddf"],
+   "fresh": ["moonDancer", "starWeaver", "twinMoon"],
+   "cards": ["sparkJar", "stormcaller", "fallingStar"]
+  }
+ ]
+}

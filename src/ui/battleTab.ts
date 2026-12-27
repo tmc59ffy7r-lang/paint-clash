@@ -5,10 +5,12 @@ import { button, cardPicture, feedback, h, ICON, kit, modal, svg } from './dom';
 import { chestPicture } from './chestArt';
 import { canInstall, install } from './install';
 import { friendBattle, searchGlobal } from './online';
+import { homeArena, trophies } from './arenas';
+import { diorama, nameOf, progress, tinted } from './diorama';
 import { DAILY, dailyReady } from './rewards';
 import { persist, save } from './save';
 
-export interface HomeActions { refresh(): void; play(): void; how(): void; settings(): void; /** Opens the shop right at one of its things. */ shelf(cls: string): void; go(tab: 'shop' | 'cards' | 'friends' | 'profile'): void }
+export interface HomeActions { refresh(): void; play(): void; how(): void; settings(): void; /** Opens the shop right at one of its things. */ shelf(cls: string): void; go(tab: 'shop' | 'cards' | 'friends' | 'profile'): void; /** All arenas. */ road(): void }
 const units = (): CardId[] => save.deck.filter((c) => CARDS[c].kind !== 'spell');
 
 /** What the big button starts. Opens above the small button next to it, and only when asked for. */
@@ -25,6 +27,10 @@ function chooseMode(a: HomeActions, by: HTMLElement): void {
   m.root.addEventListener('click', (e) => { if (e.target === m.root) close(); });
 }
 
+/** The arena the player is in. A tap opens the whole road. */
+function arenaButton(open: () => void): HTMLElement {
+  const a = homeArena(), b = button('homearena', open, h('span', 'harena', diorama(a, true), h('span', 'hplate', h('b', '', nameOf(a)), progress(trophies(), a)))); b.setAttribute('aria-label', `${nameOf(a)}. ${t('arena.see')}`); return tinted(b, a);
+}
 /** The home screen. Everything fits on one screen, so it never scrolls: who you are, the battlefield, and the way into a battle. */
 export function battleTab(a: HomeActions): HTMLElement {
   const full = save.deck.length === RULES.deck.size, on = net.state === 'on', bot = save.mode === 'bot' || !net.possible, can = full && (bot || on || net.possible), lead = units()[0] ?? 'bristle';
@@ -37,7 +43,7 @@ export function battleTab(a: HomeActions): HTMLElement {
   return h('div', 'page home',
     h('div', 'hhead', button('hcard', () => a.go('profile'), h('span', `medal r-${CARDS[lead].rarity}`, cardPicture(lead)), h('span', 'hname', h('b', '', net.me?.name ?? t('hud.you')), h('span', 'hbar', got, h('em', '', t('home.collection', { n: owned, m: all }))))),
       h('div', 'tiles', tile('', svg(ICON.friends), t('home.addFriend'), () => a.go('friends')), save.learned ? null : tile('howto', kit('i-play'), t('battle.how'), a.how), tile('gear', kit('i-gear'), t('settings.title'), a.settings))),
-    h('div', 'hmid',
+    h('div', 'hmid', arenaButton(a.road),
       h('div', 'hsides', prize ? side('hchest', chestPicture(prize.tier, 62).el, t('home.chest'), () => a.shelf('wintrack'), save.prizes.length) : null, side(`hchest${dailyReady() ? ' free' : ''}`, chestPicture(DAILY.look, 62).el, t(dailyReady() ? 'home.free' : 'home.daily'), () => a.shelf('freebie'), dailyReady() ? 1 : 0), canInstall() ? side('getapp', kit('i-bucket'), t('home.install'), () => void install()) : null)),
     h('div', 'hrow', deck,
       h('div', `bigplay${can ? '' : ' off'}`, h('i', 'bglow'), button(`btn play${can ? '' : ' off'}`, start, h('i', 'bshine'), h('span', 'btxt', h('b', '', t('modes.battle')), h('small', '', !full ? t('modes.needDeck') : bot ? t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }) : t('home.random'))))),

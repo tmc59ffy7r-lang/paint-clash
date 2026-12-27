@@ -43,6 +43,59 @@ vec4 field(vec2 tile) {
   return (texture2D(uField, vec2(h0.x, h0.y)) * g0.x + texture2D(uField, vec2(h1.x, h0.y)) * g1.x) * g0.y
        + (texture2D(uField, vec2(h0.x, h1.y)) * g0.x + texture2D(uField, vec2(h1.x, h1.y)) * g1.x) * g1.y;
 }
+// Distance to the nearest edge between random plates, and the plate's own number.
+vec2 plates(vec2 p) { vec2 n = floor(p), f = fract(p), mr = vec2(0.0); float md = 8.0, id = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), c = n + g, r = g + vec2(hash(c), hash(c + 17.3)) * 0.85 - f; float d = dot(r, r); if (d < md) { md = d; mr = r; id = hash(c + 5.1); } }
+  md = 8.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), c = n + g, r = g + vec2(hash(c), hash(c + 17.3)) * 0.85 - f; if (dot(mr - r, mr - r) > 0.0001) md = min(md, dot(0.5 * (mr + r), normalize(r - mr))); }
+  return vec2(md, id); }
+float line(float d, float w) { return 1.0 - smoothstep(w * 0.4, w, d); }
+// What lies under the paint. Every arena has its own; the paint keeps its color, so the two sides always read the same.
+vec3 surface(vec3 col, vec3 deep, vec2 t, vec2 wob, vec2 fine) {
+  vec3 lit = mix(col, vec3(1.0), 0.32);
+  // Every second square is a little lighter: gives the eye a sense of distance without shouting "grid".
+  vec2 ck = floor(t / 2.0); float chk = mod(ck.x + ck.y, 2.0);
+#if FLOOR == 0
+  // Mown meadow: broad bands, blades of grass and a few daisies.
+  col = mix(col, lit, chk * 0.34); col = mix(col, deep, (1.0 - chk) * 0.1);
+  float blade = noise(vec2(t.x * 7.0 + sin(t.y * 1.7) * 0.6, t.y * 1.7)); col = mix(col, deep, smoothstep(0.62, 0.8, blade) * 0.3); col = mix(col, lit, smoothstep(0.3, 0.14, blade) * 0.45);
+  vec2 c = floor(t * 0.8), p = fract(t * 0.8) - vec2(0.3 + 0.4 * hash(c), 0.3 + 0.4 * hash(c + 9.0)); float r = length(p), pet = 0.085 + 0.03 * cos(atan(p.y, p.x) * 5.0); float has = step(0.86, hash(c + 3.0));
+  col = mix(col, vec3(1.0), has * (1.0 - smoothstep(pet - 0.02, pet, r)) * 0.75); col = mix(col, vec3(1.0, 0.82, 0.25), has * (1.0 - smoothstep(0.03, 0.045, r)));
+#elif FLOOR == 1
+  // Sand: long ripples left by the wind, and flat stones half buried.
+  col = mix(col, lit, chk * 0.16); float w = t.y * 7.5 + sin(t.x * 0.55 + noise(t * 0.35) * 6.0) * 2.4 + noise(t * 0.7) * 4.0, rip = sin(w), old = smoothstep(0.35, 0.65, noise(t * 0.4 + 21.0));
+  col = mix(col, lit, smoothstep(0.1, 1.0, rip) * 0.3 * old); col = mix(col, deep, smoothstep(-0.1, -1.0, rip) * 0.3 * old);
+  // Cracked dry earth where the wind has swept the sand away, and grains everywhere.
+  vec2 v = plates(t * 1.05); col = mix(col, deep, line(v.x, 0.05) * (1.0 - old) * 0.6); col = mix(col, lit, v.y * (1.0 - old) * 0.34); float grain = hash(floor(t * 14.0)); col = mix(col, lit, step(0.93, grain) * 0.4); col = mix(col, deep, step(grain, 0.06) * 0.35);
+#elif FLOOR == 2
+  // Ice: great plates with white cracks and frost on top.
+  vec2 v = plates(t * 0.42 + wob * 0.1); col = mix(col, lit, v.y * 0.5); col = mix(col, deep, line(v.x, 0.09) * 0.28); col = mix(col, vec3(1.0), line(v.x, 0.032) * 0.7);
+  float scratch = noise(vec2((t.x + t.y) * 0.7, (t.x - t.y) * 9.0)); col = mix(col, vec3(1.0), smoothstep(0.74, 0.9, scratch) * 0.3); float frost = noise(t * 0.8 + 11.0) * 0.7 + noise(t * 4.0) * 0.3; col = mix(col, vec3(0.95, 0.99, 1.0), smoothstep(0.56, 0.85, frost) * 0.34);
+#elif FLOOR == 3
+  // Cooled lava: dark plates, still glowing in between.
+  vec2 v = plates(t * 0.62 + wob * 0.16); col = mix(col, deep, 0.18 + v.y * 0.3); col = mix(col, lit, smoothstep(0.2, 0.5, v.x) * 0.22); col = mix(col, deep * 0.55, line(v.x, 0.1) * 0.75);
+  float heat = 0.55 + 0.45 * sin(uTime * 1.3 + noise(t * 0.4) * 9.0) * uCalm; col = mix(col, vec3(1.0, 0.72, 0.28), line(v.x, 0.036) * heat * 0.85);
+#elif FLOOR == 4
+  // Old round stones in moss, and glowing spores.
+  vec2 v = plates(t * 0.8 + wob * 0.25); float stone = smoothstep(0.05, 0.16, v.x); col = mix(mix(col, deep, 0.55), mix(col, lit, v.y * 0.42), stone); col = mix(col, lit, stone * (1.0 - smoothstep(0.16, 0.24, v.x)) * 0.3);
+  float moss = noise(t * 2.6 + 4.0); col = mix(col, deep, smoothstep(0.55, 0.8, moss) * 0.3); vec2 c = floor(t * 0.9), p = fract(t * 0.9) - vec2(0.25 + 0.5 * hash(c), 0.25 + 0.5 * hash(c + 9.0)); float glow = 0.5 + 0.5 * sin(uTime * 1.8 + hash(c) * 30.0) * uCalm; col = mix(col, vec3(0.85, 1.0, 0.9), step(0.72, hash(c + 3.0)) * exp(-dot(p, p) * 160.0) * (0.35 + glow * 0.6));
+#elif FLOOR == 5
+  // Polished marble laid on its corner, with thin gold in the joints.
+  vec2 q = vec2(t.x + t.y, t.x - t.y) / 2.8, id = floor(q), f = fract(q); float odd = mod(id.x + id.y, 2.0), j = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)); col = mix(col, lit, odd * 0.75); col = mix(col, deep, (1.0 - odd) * 0.08);
+  float vein = abs(noise(t * 0.9 + hash(id) * 40.0 + fine * 1.5) - 0.5); col = mix(col, mix(vec3(1.0), deep, 1.0 - odd * 0.6), line(vein, 0.05) * 0.24); col = mix(col, deep, line(j, 0.05) * 0.3); col = mix(col, vec3(1.0, 0.87, 0.5), line(j, 0.028) * 0.85);
+  float star = abs(f.x - 0.5) * abs(f.y - 0.5); col = mix(col, vec3(1.0, 0.87, 0.5), odd * (1.0 - smoothstep(0.0012, 0.0024, star)) * step(length(f - 0.5), 0.2) * 0.7);
+#elif FLOOR == 6
+  // Worn temple slabs in rows, some still carved, grass between them.
+  float row = floor(t.y / 1.75); vec2 q = vec2(t.x / 2.6 + mod(row, 2.0) * 0.5 + hash(vec2(row, 2.0)) * 0.3, t.y / 1.75), id = floor(q), f = fract(q); vec2 e = min(f, 1.0 - f) * vec2(2.6, 1.75) + fine * 0.09; float j = min(e.x, e.y), tone = hash(id);
+  col = mix(col, lit, tone * 0.5); col = mix(col, deep, (1.0 - tone) * 0.16); col = mix(col, lit, line(abs(j - 0.13), 0.05) * 0.35); col = mix(col, deep, line(j, 0.1) * 0.62);
+  float ring = length((f - 0.5) * vec2(2.6, 1.75)), cut = max(line(abs(ring - 0.52), 0.05), max(line(abs(ring - 0.3), 0.045), line(ring, 0.1))); col = mix(col, deep, step(0.8, hash(id + 7.0)) * cut * 0.42); col = mix(col, deep, line(abs(noise(t * 0.7 + 30.0) - 0.5), 0.02) * 0.4);
+#else
+  // Night glass: fine rings and lines of a star map, with stars that twinkle.
+  col = mix(col, deep, 0.12 + 0.2 * noise(t * 0.45)); col = mix(col, lit, chk * 0.1); vec2 q = fract(t / 6.0) - 0.5, id = floor(t / 6.0); float r = length(q) * 6.0; col = mix(col, vec3(1.0), (line(abs(r - 2.5), 0.05) * 0.4 + line(abs(r - 1.7), 0.035) * 0.28));
+  float a = atan(q.y, q.x); col = mix(col, vec3(1.0), line(abs(sin(a * 4.0)) * r, 0.045) * step(1.7, r) * step(r, 2.5) * 0.35);
+  for (int k = 0; k < 2; k++) { float z = k == 0 ? 1.1 : 2.3; vec2 c = floor(t * z), p = fract(t * z) - vec2(0.2 + 0.6 * hash(c), 0.2 + 0.6 * hash(c + 9.0)); float tw = 0.55 + 0.45 * sin(uTime * 2.2 + hash(c) * 40.0) * uCalm; float cross = exp(-abs(p.x) * 26.0) * exp(-abs(p.y) * 9.0) + exp(-abs(p.y) * 26.0) * exp(-abs(p.x) * 9.0); col = mix(col, vec3(1.0, 0.97, 0.88), clamp(step(k == 0 ? 0.8 : 0.72, hash(c + 3.0)) * cross * tw, 0.0, 0.9)); }
+#endif
+  return col;
+}
 void main() {
   vec2 t = vTile;
   vec2 wob = vec2(noise(t * 1.15), noise(t * 1.15 + 40.0)) - 0.5;
@@ -70,11 +123,7 @@ void main() {
   float pat = mix(dots, stripe, side);
   col = mix(col, mix(vec3(1.0), deep, 0.55), pat * uPattern);
 
-  // Two-tone field, one square per tile pair: gives the eye a sense of distance without shouting "grid".
-  vec2 ck = floor(t / 2.0); float chk = mod(ck.x + ck.y, 2.0); col = mix(col, mix(col, vec3(1.0), 0.1), chk) * mix(0.965, 1.0, chk);
-  // Pressed stone slabs shimmer through: soft joints with a lit edge.
-  vec2 sl = fract(t / 2.0) * 2.0; vec2 jo = min(sl, 2.0 - sl); float joint = min(jo.x, jo.y) + (fine.x) * 0.05;
-  col = mix(col, deep, (1.0 - smoothstep(0.0, 0.07, joint)) * 0.22);
+  col = surface(col, deep, t, wob, fine);
   // Meeting line and circle in the middle.
   float mid = abs(length(t - GRID * 0.5) - 3.0); col = mix(col, vec3(1.0), (1.0 - smoothstep(0.08, 0.15, mid)) * 0.3); col = mix(col, vec3(1.0), (1.0 - smoothstep(0.05, 0.11, abs(t.y - GRID.y * 0.5))) * 0.22 * step(3.0, length(t - GRID * 0.5)));
   col *= mix(0.93, 1.02, smoothstep(0.0, 26.0, t.y));
@@ -143,11 +192,13 @@ export class Ground {
     this.tex = new THREE.DataTexture(this.data, W, H, THREE.RGBAFormat); this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter;
     this.u = { uA: { value: null }, uAd: { value: null }, uB: { value: null }, uBd: { value: null }, uField: { value: this.tex }, uTime: { value: 0 }, uPlace: { value: 0 }, uCalm: { value: 1 }, uPattern: { value: 0 } };
     this.paint(pals, pattern);
-    const mat = new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...this.u }, vertexShader: vertex, fragmentShader: fragment, lights: true });
+    const mat = new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...this.u }, vertexShader: vertex, fragmentShader: fragment, lights: true, defines: { FLOOR: 0 } });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(COLS, ROWS), mat); this.mesh.rotation.x = -Math.PI / 2; this.mesh.receiveShadow = true;
     for (let i = 0; i < N; i++) { const x = i % W, y = Math.floor(i / W); this.lag[i] = ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 + 1) % 1 * 0.16; }
   }
   paint(pals: [Palette, Palette], pattern: number): void { this.u.uA.value = rgb(pals[0].floor); this.u.uAd.value = rgb(pals[0].floorDeep); this.u.uB.value = rgb(pals[1].floor); this.u.uBd.value = rgb(pals[1].floorDeep); this.u.uPattern.value = pattern; }
+  /** Which of the drawings under the paint to use. */
+  surface(kind: number): void { const m = this.mesh.material; if (m.defines?.FLOOR === kind) return; m.defines = { FLOOR: kind }; m.needsUpdate = true; }
   dispose(): void { this.tex.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
   reset(grid: Int8Array): void {
     this.shown.set(grid); this.flood = null;

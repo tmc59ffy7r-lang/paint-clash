@@ -10,11 +10,11 @@ import './ui/premium.css';
 import { paintCards } from './ui/cardArt';
 import { CARD_IDS, CONFIG } from './data';
 import { t } from './text';
-import { BattleScreen, getView } from './ui/battleScreen';
+import { BattleScreen, getView, type Setup } from './ui/battleScreen';
 import { vista } from './ui/vista';
 import { battleTab } from './ui/battleTab';
 import { cardsTab, unveiled } from './ui/cardsTab';
-import { button, coins, gems, feedback, h, ICON, kit, modal, palettes, short, svg } from './ui/dom';
+import { button, coins, gems, feedback, h, ICON, kit, modal, palettes, short, svg, toast } from './ui/dom';
 import { friendsTab } from './ui/friendsTab';
 import { finishSignIn, rematch, searchGlobal, social, startNet, useLink } from './ui/online';
 import { readBack } from './ui/google';
@@ -27,6 +27,10 @@ import { dailyReady } from './ui/rewards';
 import { canUpgrade, keepSafe, persist, resetSave, save } from './ui/save';
 import { profileTab } from './ui/profileTab';
 import { shopTab } from './ui/shopTab';
+import { ceremony } from './ui/ceremony';
+import { arenaRoad } from './ui/arenaRoad';
+import { homeArena, setStage, stageArena, syncArenas, takeFanfare, trophies } from './ui/arenas';
+import { arenaById, type Arena } from './data/arenas';
 import { applyKit } from './ui/kit';
 import { showIntro } from './ui/intro';
 import { tutorialScript } from './ui/tutorial';
@@ -47,14 +51,15 @@ function drawSky(): void { sky.replaceChildren(vista()); }
 { let wait = 0, was = innerWidth + innerHeight; window.addEventListener('resize', () => { clearTimeout(wait); wait = window.setTimeout(() => { if (Math.abs(innerWidth + innerHeight - was) > 90) { was = innerWidth + innerHeight; drawSky(); } }, 300); }); }
 function applySettings(): void {
   applyKit(); feedback.volumes(save.music, save.sfx); feedback.vibration = save.vibration; document.body.classList.toggle('calm', save.reducedMotion);
-  const [a, b] = palettes(), s = document.documentElement.style; if (sky.dataset.pal !== a.base) { sky.dataset.pal = a.base; drawSky(); }
+  const [a, b] = palettes(), s = document.documentElement.style; const place = homeArena().id + a.base; if (stageArena() === homeArena() && sky.dataset.pal !== place) { sky.dataset.pal = place; drawSky(); }
   for (const [k, p] of [['you', a], ['bot', b]] as const) { s.setProperty(`--${k}`, p.base); s.setProperty(`--${k}-l`, p.light); s.setProperty(`--${k}-d`, p.dark); s.setProperty(`--${k}-floor`, p.floor); s.setProperty(`--${k}-deep`, p.deep); }
 }
 function refresh(): void {
+  syncArenas(); if (sky.dataset.arena !== homeArena().id) { sky.dataset.arena = homeArena().id; applySettings(); }
   const keep = Object.fromEntries(TABS.map((k) => [k, pages[k].firstElementChild?.scrollTop ?? 0]));
-  pages.shop.replaceChildren(shopTab(refresh)); pages.battle.replaceChildren(battleTab({ refresh, play: () => play(), how: howToPlay, settings, shelf: toShelf, go })); pages.cards.replaceChildren(cardsTab(refresh)); drawFriends();
+  pages.shop.replaceChildren(shopTab(refresh)); pages.battle.replaceChildren(battleTab({ refresh, play: () => play(), how: howToPlay, settings, shelf: toShelf, go, road })); pages.cards.replaceChildren(cardsTab(refresh)); drawFriends();
   for (const k of TABS) pages[k].firstElementChild!.scrollTop = keep[k];
-  purse.replaceChildren(coins(short(save.coins)), h('i', 'plus', '+')); purse.setAttribute('aria-label', t('home.coins', { n: save.coins })); jewels.replaceChildren(gems(short(save.gems)), h('i', 'plus', '+')); jewels.setAttribute('aria-label', t('home.gems', { n: save.gems })); rate.replaceChildren(h('span', 'coins cups', kit('cup', 'ico'), h('b', '', short(net.me?.rating ?? 1000)))); rate.setAttribute('aria-label', t('home.rating'));
+  purse.replaceChildren(coins(short(save.coins)), h('i', 'plus', '+')); purse.setAttribute('aria-label', t('home.coins', { n: save.coins })); jewels.replaceChildren(gems(short(save.gems)), h('i', 'plus', '+')); jewels.setAttribute('aria-label', t('home.gems', { n: save.gems })); rate.replaceChildren(h('span', 'coins cups', kit('cup', 'ico'), h('b', '', short(trophies())))); rate.setAttribute('aria-label', t('home.rating'));
   go(tab);
 }
 function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; if (!pages.profile.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') pages.profile.replaceChildren(profileTab(refresh, settings, howToPlay)); pages.friends.replaceChildren(friendsTab()); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.children[TABS.indexOf('friends')]?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); const free = save.prizes.length + (dailyReady() ? 1 : 0), stall = nav.children[TABS.indexOf('shop')]; stall?.classList.add('gotup'); stall?.setAttribute('data-n', free ? String(free) : ''); }
@@ -80,14 +85,26 @@ for (const k of TABS) { const b = button('tab', () => { if (tab !== k) feedback.
   });
   window.addEventListener('pointercancel', () => (id = -1)); }
 
-function show(screen: HTMLElement | null): void { if (!screen) current = null; app.querySelector('.battle')?.remove(); shell.classList.toggle('away', !!screen); shell.toggleAttribute('data-idle', !!screen); if (screen) app.append(screen); else { feedback.scene('menu'); refresh(); } }
+function show(screen: HTMLElement | null): void { if (!screen) current = null; app.querySelector('.battle')?.remove(); shell.classList.toggle('away', !!screen); shell.toggleAttribute('data-idle', !!screen); if (screen) app.append(screen); else { stage(null); feedback.scene('menu'); refresh(); setTimeout(celebrate, 350); } }
+/** Dresses the whole game for the arena of a battle, or for home again. */
+function stage(a: Arena | null): void { setStage(a); applySettings(); }
+/** A new arena is shown once, as soon as nothing else is going on. */
+let soon = 0;
+function celebrate(): void { clearTimeout(soon); if (!save.fanfare.length || app.querySelector('.battle')) return; if (tab !== 'battle' || document.querySelector('.modal, .launch')) { soon = window.setTimeout(celebrate, 500); return; } const f = takeFanfare(); if (f) ceremony(f.arena, f.cards, () => { refresh(); road(); }); }
+function road(): void { arenaRoad({ practice: (a) => { save.mode = 'bot'; persist(); play({ arena: a, difficulty: save.difficulty, ranked: false }); }, close: refresh }); }
 let current: BattleScreen | null = null;
 /** Back to the home screen, whichever tab the battle was started from. */
 function home(): void { tab = 'battle'; show(null); }
 /** "again" is what the button after the battle does. */
-function play(again: () => void = play): void {
-  const s = current = new BattleScreen(save.difficulty, (end) => { if (!end) { show(null); return; } showResults(end, () => { if (again !== play) show(null); again(); }, home); });
-  const v = versus({ kind: 'bot', you: { name: net.me?.name ?? t('hud.you'), sub: t('versus.ready') }, foe: { name: t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }), sub: t('versus.bot'), bot: true }, deck: save.deck, sec: 4.6, ready: getView() });
+function play(on: Setup = { arena: homeArena(), difficulty: save.difficulty, ranked: false }): void {
+  const level = on.difficulty, count = async (won: boolean | null) => (on.ranked ? (await net.ask<{ delta: number }>('botresult', { won }).catch(() => null))?.delta : undefined);
+  setStage(on.arena); applySettings();
+  const s = current = new BattleScreen(level, (end) => {
+    // Walking out of a battle that counts is a loss, like against a person.
+    if (!end) { void count(false).then((d) => { show(null); if (d) toast(t('online.lostTrophies', { n: -d })); }); return; }
+    const w = end.result.winner; void count(w === null ? null : w === 0).then((d) => showResults({ ...end, trophies: d }, () => { if (on.ranked) { show(null); searchGlobal(); } else play(on); }, home));
+  });
+  const v = versus({ kind: 'bot', you: { name: net.me?.name ?? t('hud.you'), sub: t('versus.ready') }, foe: { name: t('hud.bot', { level: t(`battle.difficulty.${level}`) }), sub: t('versus.bot'), bot: true }, deck: save.deck, sec: 4.6, ready: getView() });
   // The menu stays until the doors have closed over it.
   setTimeout(() => { if (current !== s) return; show(s.root); void s.start(v); }, save.reducedMotion ? 0 : 340);
 }
@@ -116,9 +133,9 @@ async function boot(): Promise<void> {
   document.body.append(h('div', 'turn', t('install.turn'))); startInstall(); app.append(shell); refresh(); installChanged.add(() => { if (!app.querySelector('.battle')) refresh(); });
   social.changed.add(drawFriends); keepSafe(() => { applySettings(); if (!app.querySelector('.battle, .modal')) refresh(); });
   startNet({
-    refresh: () => { if (!app.querySelector('.battle')) refresh(); }, hold: (on) => current?.hold(on), bot: () => play(searchGlobal), friends: () => go('friends'),
+    refresh: () => { if (!app.querySelector('.battle')) refresh(); }, hold: (on) => current?.hold(on), bot: () => play({ arena: homeArena(), difficulty: homeArena().bot, ranked: true }), friends: () => go('friends'),
     play: (game) => {
-      current?.abandon(); app.querySelectorAll('.modal.intro').forEach((e) => e.remove()); const { kind, foe } = game.session.start;
+      current?.abandon(); app.querySelectorAll('.modal.intro').forEach((e) => e.remove()); const { kind, foe, arena } = game.session.start; stage(arenaById(arena) ?? homeArena());
       const s = current = new BattleScreen('normal', (end) => { if (!end) { home(); return; } showResults(end, () => { show(null); if (kind === 'global') { if (net.possible) searchGlobal(); else play(); } else { go('friends'); rematch(foe); } }, home); }, undefined, game);
       s.root.classList.add('net'); show(s.root); void s.start();
     },
@@ -135,7 +152,7 @@ async function boot(): Promise<void> {
     if (app.querySelector('.battle')) { app.querySelector<HTMLElement>('.kpause')?.click(); return true; }
     if (tab !== 'battle') { go('battle'); return true; } return false;
   });
-  loaded(); await opened; relaunch(() => !!app.querySelector('.battle, .modal') || (document.activeElement?.tagName === 'INPUT'));
-  const first = () => { if (save.guide < CONFIG.guideVersion) howToPlay(); }; if (invited) first(); else welcome(first);
+  net.onPush((m) => { if (m.t === 'me' && syncArenas() && !app.querySelector('.battle')) { refresh(); celebrate(); } }); loaded(); await opened; relaunch(() => !!app.querySelector('.battle, .modal') || (document.activeElement?.tagName === 'INPUT'));
+  const first = () => { if (save.guide < CONFIG.guideVersion) howToPlay(); }; if (invited) first(); else welcome(first); celebrate();
 }
 void boot();

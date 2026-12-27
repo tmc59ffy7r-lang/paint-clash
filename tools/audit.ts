@@ -17,7 +17,7 @@ export class Audit {
   ignoring = 0; ignoringBy: Record<string, number> = {};
   /** Two ground enemies swapped places (one walked past the other within 1.6 tiles) and neither was fighting. */
   passes = 0;
-  /** The same, but both were already on their way to another enemy, as when two swarms mix. */
+  /** The same, but both were already on their way to another enemy, as when two swarms mix, or one was chasing the other. */
   crossings = 0;
   /** Meetings: ground enemies that came within 1.6 tiles of each other. */
   meetings = 0;
@@ -59,7 +59,7 @@ export class Audit {
       let p = this.pairs.get(key); const sign = Math.sign(a.y - b.y) || 1;
       if (!p) { this.meetings++; this.pairs.set(key, (p = { sign, fought: false })); }
       if (a.windup > 0 || b.windup > 0 || a.cooldown > 0 || b.cooldown > 0) p.fought = true;
-      if (sign !== p.sign) { p.sign = sign; if (!p.fought) { if (a.target && b.target) this.crossings++; else this.late.push({ p, by: m.time + 1.5 }); } }
+      if (sign !== p.sign) { p.sign = sign; if (!p.fought) { if ((a.target && b.target) || a.target === b || b.target === a) this.crossings++; else this.late.push({ p, by: m.time + 1.5 }); } }
     }
   }
 }

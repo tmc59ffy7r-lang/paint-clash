@@ -6,6 +6,7 @@ import type { SimEvent, Unit } from '../sim/types';
 import { t } from '../text';
 import { getView } from './battleScreen';
 import { frames, h, palettes } from './dom';
+import { stageArena } from './arenas';
 import { save } from './save';
 
 /** How many arena tiles fit across the little stage. */
@@ -45,6 +46,11 @@ function special(card: CardId, e: SimEvent): boolean {
     case 'boomerangLynx': case 'ballistaBeetle': return e.type === 'land' && e.shot.side === 0 && e.shot.card === card;
     case 'trojanDuck': return e.type === 'aura' && e.unit.card === card;
     case 'shieldBadger': return e.type === 'damage' && e.unit.side === 0 && e.unit.card === card;
+    case 'foxBard': case 'coalImps': case 'starWeaver': return e.type === 'land' && e.shot.side === 0 && e.shot.card === card;
+    case 'tombGuard': return e.type === 'heal' && e.unit.side === 0;
+    case 'frostWolves': return e.type === 'strike' && e.unit.side === 0 && e.unit.card === card;
+    case 'obsidianForge': case 'elderTreant': return e.type === 'aura' && e.unit.card === card;
+    case 'cloverHare': case 'turnipTitan': case 'scarabs': case 'duneDjinn': case 'icicleTower': case 'phoenix': case 'webSpinner': case 'crownDuelist': case 'treasury': case 'royalGriffin': case 'mirrorIdol': case 'relicRaider': case 'graveOracle': case 'moonDancer': return e.type === 'magic';
     default: return e.type === 'spellLand' && e.spell.card === card;
   }
 }
@@ -93,7 +99,7 @@ export function demoSection(card: CardId): { root: HTMLElement; start(owner: HTM
     root,
     start(owner) {
       void getView().then((v) => {
-        if (!owner.isConnected) return; view = v; v.silent = true; v.setPalette(palettes(), save.colorblind ? 0.2 : 0.11); v.reducedMotion = save.reducedMotion; v.fromSky = true;
+        if (!owner.isConnected) return; view = v; v.silent = true; v.setPalette(palettes(), save.colorblind ? 0.2 : 0.11, stageArena().id); v.reducedMotion = save.reducedMotion; v.fromSky = true;
         v.canvas.className = ''; host.append(v.canvas); fit(); play(0);
         frames((dt) => {
           if (!host.contains(v.canvas) || !owner.isConnected) { v.silent = false; return false; }

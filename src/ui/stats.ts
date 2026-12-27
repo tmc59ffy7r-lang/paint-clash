@@ -26,6 +26,9 @@ export function cardStats(card: CardId, level = save.levels[card]): Stat[] {
   if (d.power?.type === 'repair') s.push({ key: 'heal', value: String(Math.round(d.power.amount! * boost)) });
   if (d.power?.type === 'trap') s.push({ key: 'damage', value: String(Math.round(d.power.amount! * boost)), bar: share(d.power.amount!, MAX.damage) });
   if (d.power?.type === 'bell') s.push({ key: 'haste', value: '+' + Math.round(d.power.haste! * 100) + '%' });
+  if (d.power?.type === 'regrow') s.push({ key: 'heal', value: String(Math.round(d.power.amount! * boost)) });
+  if (d.power?.type === 'landing') s.push({ key: 'stomp', value: String(Math.round(d.power.amount! * boost)) });
+  if (d.power?.type === 'ignite') s.push({ key: 'burn', value: String(Math.round(d.power.amount! * 2 * boost)) });
   if (d.minRange) s.push({ key: 'minRange', value: fmt(d.minRange) });
   if (d.power?.type === 'spread') s.push({ key: 'paint', value: fmt(d.power.radius!), bar: 1 });
   if (d.speed) s.push({ key: 'speed', value: fmt(d.speed), bar: d.speed / MAX.speed });
@@ -43,7 +46,7 @@ export const statChips = (card: CardId) => h('div', 'chips', ...cardStats(card).
 
 /** Who the card attacks, in a word and in a sentence. Straight from the one "targets" value the battle uses. */
 export function aimText(card: CardId): { name: string; rule: string } {
-  const d = CARDS[card], helps = d.spell?.type === 'rally' || d.spell?.type === 'lock';
+  const d = CARDS[card], helps = d.spell?.type === 'rally' || d.spell?.type === 'lock' || d.spell?.type === 'cloak' || d.spell?.type === 'clone';
   if (d.spell?.type === 'fortify') return { name: t('targets.homes'), rule: t('targets.rule.homes') };
   if (helps) return { name: t('targets.friends'), rule: t('targets.rule.friends') };
   if (!d.spell && !d.damage) return { name: t('targets.none'), rule: powerFree(card) };
@@ -54,5 +57,5 @@ export const speedWord = (v: number) => t(`stats.move.${v < 0.95 ? 'slow' : v < 
 /** The special power in one sentence, with the real numbers at the card's level. */
 export function powerText(card: CardId, level = save.levels[card]): string {
   const { spell: s, power: p } = CARDS[card], boost = 1 + RULES.levels.bonusPerLevel * (level - 1), pct = (v?: number) => Math.round((v ?? 0) * 100);
-  return t(`card.${card}.power`, { duration: fmt((s?.duration ?? 0) * boost), shield: pct(s?.shield), heal: Math.round((s?.heal ?? 0) * boost), haste: pct(s?.haste ?? p?.haste), slow: pct(s?.slow ?? CARDS.frostCan.spell!.slow), radius: fmt(s?.radius ?? p?.radius ?? 0), sec: fmt(p?.sec ?? p?.pulseSec ?? 0), every: p?.every ?? 1, jumps: p?.jumps ?? 0, share: pct(p?.share), pull: fmt(p?.pull ?? 0), pulses: s?.pulses ?? 1, stun: fmt(s?.stun ?? 0), blast: Math.round((p?.blast ?? 0) * boost), amount: p?.type === 'thorns' || p?.type === 'zeroIn' ? pct(p.amount) : Math.round((p?.amount ?? 0) * boost) });
+  return t(`card.${card}.power`, { duration: fmt((s?.duration ?? 0) * boost), shield: pct(s?.shield), heal: Math.round((s?.heal ?? 0) * boost), haste: pct(s?.haste ?? p?.haste), slow: pct(s?.slow ?? CARDS.frostCan.spell!.slow), radius: fmt(s?.radius ?? p?.radius ?? 0), sec: fmt(p?.sec ?? p?.pulseSec ?? 0), every: p?.every ?? 1, count: s?.count ?? 0, jumps: p?.jumps ?? 0, share: pct(p?.share), pull: fmt(p?.pull ?? 0), pulses: s?.pulses ?? 1, stun: fmt(s?.stun ?? 0), blast: Math.round((p?.blast ?? 0) * boost), amount: p?.type === 'thorns' || p?.type === 'zeroIn' ? pct(p.amount) : p?.type === 'mint' || p?.type === 'loot' ? p.amount! : Math.round((p?.amount ?? 0) * boost) });
 }

@@ -3,7 +3,7 @@ import type { Match } from '../sim/match';
 import type { MatchResult, Side } from '../sim/types';
 
 /** Messages between the game and the server. Requests carry "i" and get exactly one answer with the same "i". */
-export const PROTOCOL = 11;
+export const PROTOCOL = 12;
 export type Presence = 'online' | 'battle' | 'offline';
 /** Another player as others may see them. Internal ids and tokens are never sent. */
 export interface PublicPlayer { code: string; name: string; rating: number }
@@ -19,7 +19,7 @@ export interface HistoryRow { name: string; code: string; kind: MatchKind; outco
 
 /** A checked play: it happened right after simulation tick "k". */
 export interface Play { k: number; s: Side; c: CardId; x: number; y: number }
-export interface MatchStart { id: string; kind: MatchKind; side: Side; order: CardId[]; me: PublicPlayer; foe: PublicPlayer; tick: number; plays: Play[]; startIn: number; seq: number }
+export interface MatchStart { id: string; kind: MatchKind; side: Side; order: CardId[]; me: PublicPlayer; foe: PublicPlayer; tick: number; plays: Play[]; startIn: number; seq: number; /** Both play here: the arena of the player with fewer trophies. */ arena: string }
 export interface MatchEnd { id: string; result: MatchResult; reason: EndReason; delta: number; rating: number; /** Who was gone at the end, with a bot in their place. Seen from the player who gets this. */ absent?: 'me' | 'foe' }
 
 /** Answer to a phone that asks for its battle back. "on": I run it, here is everything. "wait": I do not, you do. "gone": it is over for me, perhaps with a result. */

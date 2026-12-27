@@ -25,7 +25,7 @@ export function playGame(seed: number, decks: [CardId[], CardId[]], skill: [Diff
     match.step();
     if (match.tick === (RULES.match.lengthSec / 2) * RULES.tickRate) for (const s of [0, 1] as const) for (const u of match.towers(s)) midTowers += ((s ? -1 : 1) * u.hp) / u.maxHp;
     if (match.units.length > maxUnits) maxUnits = match.units.length;
-    for (const u of match.units) if (u.stuckTime > 2) stuck++;
+    for (const u of match.units) if (u.stuckTime > 2) { stuck++; if (process.env.STUCK && stuck === 30) console.error('stuck', seed, u.card, u.side, match.time.toFixed(1), u.x.toFixed(1), u.y.toFixed(1), u.goal, u.target?.card, match.units.filter((o) => o !== u && Math.hypot(o.x - u.x, o.y - u.y) < 2.5).map((o) => o.card + o.side).join()); }
   }
   return { decks, match, maxUnits, stuck, midTowers };
 }

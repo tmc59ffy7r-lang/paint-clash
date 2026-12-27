@@ -1,7 +1,7 @@
 import { CARDS, CLASSES, RULES, type CardId } from '../data';
 import { Rng } from './rng';
 import { drawnBy, flatShot, gap, hidden, inTheWay, interrupts, isBack, isFront, isValid, lost, pickTarget } from './targeting';
-import type { CardStats, DamageTag, MatchOptions, MatchResult, PendingSpell, Phase, PlayerState, Projectile, Side, SimEvent, Unit, UnitState } from './types';
+import type { CardStats, DamageTag, Magic, MatchOptions, MatchResult, PendingSpell, Phase, PlayerState, Projectile, Side, SimEvent, Unit, UnitState } from './types';
 
 export const COLS = RULES.arena.cols;
 export const ROWS = RULES.arena.rows;
@@ -16,6 +16,9 @@ const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const dist = (ax: number, ay: number, bx: number, by: number) => Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 /** Fixed directions, so the simulation never needs sin/cos (which can differ between devices). */
 const D = 0.70710678;
+/** Not in anybody's way: below the ground, or covered up. Somebody under pixie dust is still solid. */
+const under = (u: Unit) => u.cloakUntil <= 0 && hidden(u);
+const leaps = (u: Unit) => u.lunge > 0 && u.def.power?.type === 'pounce';
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [D, D], [-D, -D], [D, -D], [-D, D]];
 /** Where the members of a group stand around the spot a card was played on. */
 export const SPAWN_OFFSETS: Record<number, number[][]> = { 1: [[0, 0]], 2: [[-0.5, 0], [0.5, 0]], 3: [[0, -0.55], [-0.8, 0.4], [0.8, 0.4]], 4: [[-0.55, -0.45], [0.55, -0.45], [-0.55, 0.45], [0.55, 0.45]], 6: [[-0.95, -0.4], [0, -0.6], [0.95, -0.4], [-0.95, 0.5], [0, 0.45], [0.95, 0.5]] };
@@ -47,6 +50,8 @@ export class Match {
   /** Share of the arena held by side 0, sampled once per second. */
   history: number[] = [0.5];
   readonly rng: Rng;
+  /** Characters that fell a moment ago, for the Grave Oracle. */
+  private fallen: { side: Side; card: CardId; x: number; y: number; t: number }[] = [];
   private nextId = 1;
   private damageQueue: { unit: Unit; amount: number; side: Side; card: CardId; tag: DamageTag; by: Unit | null }[] = [];
   private readonly endless: boolean;
@@ -160,7 +165,7 @@ export class Match {
 
   /** Empties the arena and splits it in half again. The tutorial uses it between lessons. */
   resetField(): void {
-    this.units = []; this.shots = []; this.spells = []; this.damageQueue = [];
+    this.units = []; this.shots = []; this.spells = []; this.damageQueue = []; this.fallen = [];
     for (let i = 0; i < TILES; i++) { this.grid[i] = i < TILES / 2 ? 1 : 0; this.lockUntil[i] = 0; this.hold[i] = 1; this.touched[i] = this.takenAt[i] = -99; }
     this.footing.fill(0); this.counts = [TILES / 2, TILES / 2]; this.refreshDensity(); this.raiseTowers();
   }
@@ -183,12 +188,13 @@ export class Match {
       const hp = Math.round(def.hp * boost);
       const u: Unit = {
         id: this.nextId++, side, card, def, x: ux, y: uy, px: ux, py: uy, vx: 0, vy: 0,
-        hp, maxHp: hp, damage: Math.round(def.damage * boost), age: 0, deploy: def.power?.type === 'burrow' ? def.power.sec! : M.deploySec, dead: false,
+        hp, maxHp: hp, damage: Math.round(def.damage * boost), age: 0, deploy: def.power?.type === 'burrow' || def.power?.type === 'landing' ? def.power.sec! : M.deploySec, dead: false,
         target: null, retarget: 0, chase: 0, ignoreId: -1, ignoreUntil: 0, windup: 0, cooldown: 0, hits: 0,
         goal: -1, regoal: 0, bannedGoal: -1, slowUntil: 0, moving: false,
         watchX: ux, watchY: uy, watchT: 0, stuckTime: 0, absorbed: 0,
         dirY: side === 0 ? -1 : 1, laneX: ux, pulse: def.power?.type === 'summon' ? 1.2 : def.power?.type === 'taunt' ? 0 : def.power?.pulseSec && def.power.type !== 'spread' ? def.power.pulseSec : 0, paintRadius: 0, slot: i, spilled: false, ghostUntil: 0,
         combat: false, recover: 0, lunge: 0, lungeCooldown: 0, lungeHit: false, cover: false, pressed: false, stamina: RANGED.retreatSec, hold: 0, freeUntil: 0, closest: 1e9, run: 0, kills: 0, shieldUntil: 0, coatUntil: 0, rustUntil: 0, extraLife: 0, streak: 0, streakId: -1, stunUntil: 0, hasteUntil: 0, haste: 0,
+        copy: false, markUntil: 0, mightUntil: 0, might: 0, cloakUntil: 0, rootUntil: 0, iceUntil: 0, fireUntil: 0, fire: null, readyAt: 0, webFreeAt: 0,
         siegeTile: -1, momentumUntil: 0, defending: -1, backup: 0, mired: false, state: 'landing', stateT: 0, hurtAt: -99,
       };
       this.units.push(u);
@@ -198,6 +204,12 @@ export class Match {
     if (def.tower) { out[0].deploy = 0; this.refreshFooting(); }
     return out;
   }
+
+  /** One weaker, see-through copy of a character. It lives by the same rules, but nothing can copy it or call it back again. */
+  private copyOf(side: Side, card: CardId, x: number, y: number, share: number, wait = 0.35): Unit {
+    const [u] = this.deploy(side, card, x, y, 1); u.copy = true; u.maxHp = Math.max(1, Math.round(u.maxHp * share)); u.hp = u.maxHp; u.deploy = wait; return u;
+  }
+  private magic(kind: Magic, unit: Unit | null, side: Side, x: number, y: number, r = 1): void { this.events.push({ type: 'magic', kind, unit, side, x, y, r }); }
 
   // ---------------------------------------------------------------- main step
 
@@ -373,6 +385,7 @@ export class Match {
   }
 
   stat(side: Side, card: CardId): CardStats {
+    card = CARDS[card].token ?? card;
     return (this.players[side].stats[card] ??= { played: 0, tiles: 0, damage: 0, kills: 0 });
   }
 
@@ -424,6 +437,10 @@ export class Match {
     if (u.deploy > 0) {
       u.deploy -= DT;
       if (u.deploy <= 0 && def.power?.type === 'burrow') this.burst(u, def.power.radius!, u.damage);
+      if (u.deploy <= 0 && def.power?.type === 'landing' && !u.copy) {
+        const p = def.power; this.magic('landing', u, u.side, u.x, u.y, p.radius);
+        for (const e of this.units) if (e.side !== u.side && !e.dead && !hidden(e) && dist(e.x, e.y, u.x, u.y) - e.def.radius <= p.radius!) { this.queueDamage(e, Math.round(p.amount! * (u.maxHp / def.hp)), u.side, u.card, 'normal', u); if (!e.def.tower) e.stunUntil = Math.max(e.stunUntil, this.time + p.every!); }
+      }
       return;
     }
     // Characters are made of paint and slowly dry out, so a won fight is an opening, not a permanent army.
@@ -432,8 +449,10 @@ export class Match {
       u.hp -= u.maxHp * (1 / M.dryOutSec + (u.mired ? S.bitePerSec : 0)) * DT;
       if (u.hp <= 0) { u.dead = true; u.hp = 0; this.deathPower(u); this.events.push({ type: 'expire', unit: u }); return; }
     }
+    if (u.cloakUntil > 0 && u.cloakUntil <= this.time) u.cloakUntil = 0;
+    if (u.fire && u.fireUntil > this.time) { if (this.time >= u.fire.next) { u.fire.next += 0.5; this.queueDamage(u, u.fire.amount, u.fire.side, u.fire.card); } } else u.fire = null;
     // A building's time runs out even while something keeps it from working.
-    if (def.lifetime && u.age >= def.lifetime + u.extraLife) { u.dead = true; this.events.push({ type: 'expire', unit: u }); return; }
+    if (def.lifetime && u.age >= def.lifetime + u.extraLife) { u.dead = true; this.events.push({ type: 'expire', unit: u }); this.hatch(u); return; }
     if (this.time < u.stunUntil) { u.windup = 0; u.siegeTile = -1; this.brake(u); return; }
     const slow = (this.time < u.slowUntil ? 1 - CARDS.frostCan.spell!.slow! : 1) * (this.time < u.hasteUntil ? 1 + u.haste : 1) * (this.time < u.rustUntil ? 1 - CARDS.rustMoth.power!.share! : 1) * (def.power?.type === 'rage' ? 1 + def.power.haste! * (1 - u.hp / u.maxHp) : 1);
     const tempo = slow * (u.cover ? 1 + RANGED.coverHaste : 1) * (u.pressed ? RANGED.pressedTempo : 1);
@@ -464,7 +483,7 @@ export class Match {
     if (t && d <= def.range + (u.windup > 0 && u.siegeTile < 0 ? 0.9 : 0)) {
       if (u.siegeTile >= 0) { u.siegeTile = -1; u.windup = 0; }
       u.chase = 0; u.recover = 0; u.watchT = 0; u.defending = -1;
-      if (!u.combat) { u.combat = true; this.events.push({ type: 'engage', unit: u, target: t }); }
+      if (!u.combat) { u.combat = true; u.stuckTime = 0; this.events.push({ type: 'engage', unit: u, target: t }); }
       if (def.power?.type === 'rush' && u.run >= def.power.runUp!) return this.ram(u, t);
       if (def.power?.type === 'charge' && u.run >= def.power.runUp!) { this.charge(u, t); return; }
       if (u.windup > 0) {
@@ -499,13 +518,14 @@ export class Match {
     if (d < u.closest - 0.1) { u.closest = d; u.chase = 0; }
     u.chase += DT;
     if (u.chase > M.chaseGiveUpSec) { u.ignoreId = t.id; u.ignoreUntil = this.time + M.chaseIgnoreSec; this.setTarget(u, null); u.ghostUntil = this.time + 1; }
-    if (def.cls === 'melee' && def.power?.type !== 'rush' && u.lungeCooldown <= 0 && d >= MELEE.lungeMin && d <= (def.power?.type === 'dash' ? def.power.radius! : MELEE.lungeMax) && !inTheWay(this.units, u, t, def.radius * 0.5, false)) {
-      u.lunge = MELEE.lungeSec; u.lungeCooldown = def.power?.type === 'dash' ? def.power.every! : MELEE.lungeCooldownSec; u.lungeHit = true;
+    const far = def.power?.type === 'dash' || def.power?.type === 'pounce' ? def.power : null;
+    if (def.cls === 'melee' && def.power?.type !== 'rush' && u.lungeCooldown <= 0 && this.time >= u.rootUntil && d >= MELEE.lungeMin && d <= (far ? far.radius! : MELEE.lungeMax) && (far?.type === 'pounce' || !inTheWay(this.units, u, t, def.radius * 0.5, false))) {
+      u.lunge = MELEE.lungeSec; u.lungeCooldown = far ? far.every! : MELEE.lungeCooldownSec; u.lungeHit = true;
       this.events.push({ type: 'lunge', unit: u, target: t });
     }
     // Each member of a group aims at its own side of the target, so swarms surround it.
     const s = def.count > 1 ? DIRS[(u.slot * 3) % 8] : [0, 0];
-    this.moveToward(u, t.x + s[0] * t.def.radius, t.y + s[1] * t.def.radius, slow * (u.lunge > 0 ? MELEE.lungeSpeed * (def.power?.type === 'dash' ? 1.5 : 1) : this.stride(u)));
+    this.moveToward(u, t.x + s[0] * t.def.radius, t.y + s[1] * t.def.radius, slow * (u.lunge > 0 ? MELEE.lungeSpeed * (far ? 1.5 : 1) : this.stride(u)));
   }
   /** Ramhorn picks up speed once it is rolling. */
   private stride(u: Unit): number { return u.def.power?.type === 'charge' && u.run >= u.def.power.runUp! ? 1 + u.def.power.haste! : 1; }
@@ -745,6 +765,7 @@ export class Match {
   }
 
   private applyMove(u: Unit): void {
+    if (this.time < u.rootUntil) { u.vx = u.vy = 0; u.run = 0; u.watchT = 0; u.stuckTime = 0; u.chase = 0; return; }
     u.x = clamp(u.x + u.vx * DT, M.wallMargin, COLS - M.wallMargin);
     u.y = clamp(u.y + u.vy * DT, M.wallMargin, ROWS - M.wallMargin);
     u.moving = true;
@@ -786,9 +807,26 @@ export class Match {
           this.events.push({ type: 'snap', unit: u, r }, { type: 'expire', unit: u }); this.capture(u.side, u.card, u.x, u.y, r * 0.75); u.dead = true; return;
         }
       }
+      else if (p.type === 'grow') { if (u.streak < p.every!) { const lvl = u.copy ? power : u.maxHp / u.def.hp / (1 + p.share! * u.streak); u.streak++; u.damage += Math.round(u.def.damage * lvl * p.amount!); const more = Math.round(u.def.hp * lvl * p.share!); u.maxHp += more; u.hp += more; this.magic('grow', u, u.side, u.x, u.y); } }
+      else if (p.type === 'pack') { if (this.units.some((a) => a !== u && a.side === u.side && a.card === u.card && !a.dead && dist(a.x, a.y, u.x, u.y) <= r)) this.hurry(u, p.haste!, p.pulseSec + 0.2); }
+      else if (p.type === 'banner') { for (const a of this.units) if (a !== u && a.side === u.side && a.def.damage && !a.dead && !a.def.tower && dist(a.x, a.y, u.x, u.y) - a.def.radius <= r) { a.might = p.share!; a.mightUntil = this.time + p.pulseSec + 0.3; n++; } }
+      else if (p.type === 'regrow') { if (this.time - u.hurtAt > p.sec! && u.hp < u.maxHp) { this.mend(u, p.amount! * power); n++; } }
+      else if (p.type === 'mint') { const me = this.players[u.side]; me.energy = Math.min(RULES.energy.max, me.energy + p.amount!); this.magic('mint', u, u.side, u.x, u.y); }
+      else if (p.type === 'raise') {
+        let i = -1, bd = r; this.fallen.forEach((f, k) => { const d = f.side === u.side ? dist(f.x, f.y, u.x, u.y) : 99; if (d <= bd) { bd = d; i = k; } });
+        if (i < 0) u.pulse = 0.4; else { const [f] = this.fallen.splice(i, 1); this.magic('raise', this.copyOf(u.side, f.card, f.x, f.y, p.share!, 0.6), u.side, u.x, u.y); }
+      }
       if (n) this.events.push({ type: 'aura', unit: u, r: r || 1.2, n });
     }
   }
+  /** The egg of a Phoenix that nobody broke in time. */
+  private hatch(u: Unit): void { const p = u.def.power; if (p?.type === 'hatch') this.magic('hatch', this.copyOf(u.side, p.card!, u.x, u.y, p.share!), u.side, u.x, u.y); }
+  private freeze(e: Unit, sec: number): void { if (e.def.tower) sec *= 0.5; e.stunUntil = Math.max(e.stunUntil, this.time + sec); e.iceUntil = Math.max(e.iceUntil, this.time + sec); this.magic('freeze', e, e.side, e.x, e.y); }
+  private earn(u: Unit, n: number): void { const p = this.players[u.side]; p.energy = Math.min(RULES.energy.max, p.energy + n); }
+  /** Damage of a blow right now: next to a forge everybody hits harder. */
+  private force(u: Unit): number { return u.damage * (this.time < u.mightUntil ? 1 + u.might : 1); }
+  /** Pixie dust ends with the first blow, and that one lands harder. */
+  private ambush(u: Unit): number { if (u.cloakUntil <= 0) return 1; u.cloakUntil = 0; this.magic('reveal', u, u.side, u.x, u.y); return 1 + CARDS.pixieDust.spell!.shield!; }
   private mend(u: Unit, by: number): void { const had = u.hp; u.hp = Math.min(u.maxHp, u.hp + Math.round(by)); if (u.hp > had) this.events.push({ type: 'heal', unit: u, amount: u.hp - had }); }
   private hurry(u: Unit, by: number, sec: number): void { u.haste = this.time < u.hasteUntil ? Math.max(u.haste, by) : by; u.hasteUntil = Math.max(u.hasteUntil, this.time + sec); }
   /** Hurts enemies on the ground around a spot and takes the ground itself. */
@@ -864,23 +902,33 @@ export class Match {
       this.events.push({ type: 'strike', unit: u, sweep: false, target: t, lunge, tx: t.x, ty: t.y });
       this.burst(u, pw.radius!, u.damage); u.dead = true; u.hp = 0; this.events.push({ type: 'expire', unit: u }); return;
     }
-    const amount = Math.round(u.damage * (lunge ? MELEE.lungeDamage : 1) * (t.def.heavy ? pw?.vsHeavy ?? 1 : 1));
+    const last = pw?.type === 'finish' && t.def.kind === 'unit' && t.hp <= t.maxHp * pw.share!, force = this.force(u) * this.ambush(u); if (last) this.magic('finish', t, u.side, u.x, u.y);
+    const amount = Math.round(force * (lunge ? MELEE.lungeDamage : 1) * (last ? pw!.ram! : 1) * (t.def.heavy ? pw?.vsHeavy ?? 1 : 1));
     if (u.def.projectile) {
       const pd = u.def.projectile;
       const total = Math.max(0.05, dist(u.x, u.y, t.x, t.y) / pd.speed);
       const shot: Projectile = {
-        id: this.nextId++, side: u.side, card: u.card, def: pd, damage: u.damage, sx: u.x, sy: u.y,
+        id: this.nextId++, side: u.side, card: u.card, def: pd, damage: force, sx: u.x, sy: u.y,
         tx: t.x, ty: t.y, x: u.x, y: u.y, t: 0, total, target: t, tile: 0, from: u.id, tag: 'normal',
       };
-      if (pw?.type === 'zeroIn') { u.streak = u.streakId === t.id ? Math.min(pw.every!, u.streak + 1) : 0; u.streakId = t.id; shot.damage = Math.round(u.damage * (1 + pw.amount! * u.streak)); }
+      if (pw?.type === 'zeroIn') { u.streak = u.streakId === t.id ? Math.min(pw.every!, u.streak + 1) : 0; u.streakId = t.id; shot.damage = Math.round(force * (1 + pw.amount! * u.streak)); }
       if (pw?.type === 'pierce') { const d = dist(u.x, u.y, t.x, t.y) || 1; shot.tx = u.x + ((t.x - u.x) / d) * pw.radius!; shot.ty = u.y + ((t.y - u.y) / d) * pw.radius!; shot.total = pw.radius! / pd.speed; shot.target = null; shot.struck = []; }
+      if (pw?.type === 'freezeHit' && u.hits % pw.every! === 0) shot.freeze = pw.sec!;
       this.shots.push(shot);
       this.events.push({ type: 'strike', unit: u, sweep: false, target: t, lunge: false, tx: t.x, ty: t.y }, { type: 'shoot', shot });
+      if (pw?.type === 'volley') for (const o of this.units.filter((e) => e !== t && isValid(u.def, u.side, e) && gap(u, e) <= u.def.range).sort((a, b) => gap(u, a) - gap(u, b) || a.id - b.id).slice(0, pw.every! - 1)) {
+        const more: Projectile = { ...shot, id: this.nextId++, target: o, tx: o.x, ty: o.y, total: Math.max(0.05, dist(u.x, u.y, o.x, o.y) / pd.speed) }; this.shots.push(more); this.events.push({ type: 'shoot', shot: more });
+      }
       return;
     }
     const sweep = pw?.type === 'sweep' && u.hits % pw.every! === 0;
     this.events.push({ type: 'strike', unit: u, sweep, target: t, lunge, tx: t.x, ty: t.y });
     if (pw?.type === 'rust') { t.rustUntil = this.time + pw.sec!; }
+    if (pw?.type === 'pounce' && lunge) {
+      this.magic('pounce', u, u.side, t.x, t.y, pw.paintRadius);
+      for (const e of this.units) if (e !== t && isValid(u.def, u.side, e) && dist(e.x, e.y, t.x, t.y) - e.def.radius <= pw.paintRadius!) this.hurt(e, amount, u);
+      this.pressure(u.side, u.card, t.x, t.y, pw.paintRadius!, this.groundPower(u));
+    }
     if (pw?.type === 'gust') return this.gust(u, t, amount);
     if (!sweep) {
       // A heavy swing also catches whoever stands right around the target.
@@ -918,6 +966,15 @@ export class Match {
   }
   private queueDamage(unit: Unit, amount: number, side: Side, card: CardId, tag: DamageTag = 'normal', by: Unit | null = null): void {
     if (unit.def.tower) amount = Math.round(amount * (CARDS[card].vsTower ?? 1));
+    // Moon Dancer slips away from a blow now and then, and appears a few steps further back.
+    const bl = unit.def.power;
+    if (bl?.type === 'blink' && this.time >= unit.readyAt && this.time >= unit.stunUntil && unit.deploy <= 0) {
+      const from = by ?? unit.target, d = from ? dist(unit.x, unit.y, from.x, from.y) || 1 : 1, dx = from ? (unit.x - from.x) / d : 0, dy = from ? (unit.y - from.y) / d : -this.fwd(unit.side), x = unit.x, y = unit.y;
+      unit.readyAt = this.time + bl.every!; unit.windup = 0; unit.siegeTile = -1;
+      if (this.time >= unit.rootUntil) { unit.x = clamp(unit.x + dx * bl.radius!, M.wallMargin, COLS - M.wallMargin); unit.y = clamp(unit.y + dy * bl.radius!, M.wallMargin, ROWS - M.wallMargin); }
+      this.magic('blink', unit, unit.side, x, y); return;
+    }
+    if (this.time < unit.markUntil) amount = Math.round(amount * (1 + CARDS.foxBard.power!.share!));
     if (unit.def.cls === 'tank' && CARDS[card].cls === 'ranged') { amount = Math.round(amount * RANGED.vsTank); tag = 'strong'; }
     if (this.time < unit.shieldUntil) { amount = Math.round(amount * (1 - CARDS.varnish.spell!.shield!)); tag = 'armor'; }
     if (unit.def.power?.type === 'shell') { const most = Math.round((unit.def.power.amount! * unit.maxHp) / unit.def.hp); if (amount > most) { amount = most; tag = 'armor'; } }
@@ -942,12 +999,25 @@ export class Match {
       unit.hp -= amount; unit.hurtAt = this.time;
       this.events.push({ type: 'damage', unit, amount: dealt, big: amount >= 200, tag, side, by });
       // Winning a fight is what moves the front: hits loosen the ground under the victim, and it gives way when the victim falls.
+      const bp = by?.def.power;
+      if (bp?.type === 'drain' && !by!.dead) this.mend(by!, dealt * bp.share!);
+      const mp = unit.def.power;
+      if (mp?.type === 'mirage' && !unit.copy && unit.readyAt === 0 && unit.hp > 0 && unit.hp <= unit.maxHp * mp.sec!) {
+        unit.readyAt = 1; for (let i = 0; i < mp.every!; i++) { const c = this.copyOf(unit.side, unit.card, unit.x + (i % 2 ? 1.3 : -1.3), unit.y, mp.share!, 0.3); c.damage = Math.round(c.damage * mp.amount!); } this.magic('mirage', unit, unit.side, unit.x, unit.y);
+      }
       this.pressure(side, card, unit.x, unit.y, S.hitRadius, dealt * S.hitPressure * CLASSES[CARDS[card].cls].groundPressure);
-      if (unit.hp <= 0) { unit.dead = true; st.kills++; if (by) by.kills++; this.events.push({ type: 'death', unit, killer: by }); if (by) by.momentumUntil = this.time + S.momentumSec; if (unit.def.tower) this.towerFell(unit); else this.rout(unit, side, card); }
+      if (unit.hp <= 0) { unit.dead = true; st.kills++; if (by) { by.kills++; this.spoils(by, unit); } this.events.push({ type: 'death', unit, killer: by }); if (by) by.momentumUntil = this.time + S.momentumSec; if (unit.def.tower) this.towerFell(unit); else this.rout(unit, side, card); }
     }
     for (const { unit } of q) {
       if (unit.dead && unit.hp <= 0) this.deathPower(unit);
     }
+  }
+
+  /** What a kill gives to whoever made it. */
+  private spoils(by: Unit, victim: Unit): void {
+    const p = by.def.power; if (by.dead || by.copy || victim.copy || victim.def.token) return;
+    if (p?.type === 'loot' && by.kills <= p.every!) { this.earn(by, p.amount!); this.magic('loot', by, by.side, victim.x, victim.y); }
+    if (p?.type === 'breed' && victim.def.kind === 'unit' && by.kills <= p.every!) { const u = this.deploy(by.side, by.card, victim.x, victim.y, 1)[0]; u.deploy = 0.4; u.kills = 99; this.magic('breed', u, by.side, victim.x, victim.y); }
   }
 
   /**
@@ -961,6 +1031,10 @@ export class Match {
   }
   private deathPower(u: Unit): void {
     const pw = u.def.power;
+    if (u.def.kind === 'unit' && !u.copy && !u.spilled) {
+      this.fallen = this.fallen.filter((f) => this.time - f.t < CARDS.graveOracle.power!.sec!); this.fallen.push({ side: u.side, card: u.card, x: u.x, y: u.y, t: this.time });
+      if (pw?.type === 'rebirth') { u.spilled = true; this.fallen.pop(); this.deploy(u.side, pw.card!, u.x, u.y)[0].deploy = 0.2; this.magic('rebirth', u, u.side, u.x, u.y); return; }
+    }
     if (u.spilled || (pw?.type !== 'deathSplat' && pw?.type !== 'avenge' && pw?.type !== 'carry')) return;
     u.spilled = true;
     if (pw.type === 'carry') { for (const a of this.deploy(u.side, pw.card!, u.x, u.y, pw.every!)) a.deploy = 0.35; this.events.push({ type: 'aura', unit: u, r: 1.4, n: pw.every! }); return; }
@@ -984,7 +1058,7 @@ export class Match {
     const us = this.units;
     for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
       const a = us[i], b = us[j];
-      if (a.def.flying !== b.def.flying || hidden(a) || hidden(b) || this.slipsPast(a, b) || this.slipsPast(b, a)) continue;
+      if (a.def.flying !== b.def.flying || under(a) || under(b) || leaps(a) || leaps(b) || this.slipsPast(a, b) || this.slipsPast(b, a)) continue;
       const foes = a.side !== b.side, min = (a.def.radius + b.def.radius) * (foes ? 1 : 0.92);
       const dx = b.x - a.x, dy = b.y - a.y;
       const d2 = dx * dx + dy * dy;
@@ -1016,12 +1090,12 @@ export class Match {
       // A Tank catches flat shots that pass through it. Balloons fly over its head.
       if (s.target && flatShot(CARDS[s.card]) && !s.target.def.flying) {
         const by = this.catcher(s, ox, oy);
-        if (by) { s.target = by; s.tx = s.x = by.x; s.ty = s.y = by.y; const n = s.def.linePaint ? this.pressureLine(s.side, s.card, s.sx, s.sy, by.x, by.y, CARDS[s.card].siege.power * 0.5) : 0; this.events.push({ type: 'land', shot: s, x: by.x, y: by.y, taken: n, r: 0, blocked: true }, { type: 'block', unit: by, shot: s }); this.queueDamage(by, s.damage, s.side, s.card); this.jump(s, by); continue; }
+        if (by) { s.target = by; s.tx = s.x = by.x; s.ty = s.y = by.y; const n = s.def.linePaint ? this.pressureLine(s.side, s.card, s.sx, s.sy, by.x, by.y, CARDS[s.card].siege.power * 0.5) : 0; this.events.push({ type: 'land', shot: s, x: by.x, y: by.y, taken: n, r: 0, blocked: true }, { type: 'block', unit: by, shot: s }); this.hitBy(s, by); this.jump(s, by); continue; }
       }
       if (k < 1) { keep.push(s); continue; }
       if (s.def.splash) {
-        for (const e of this.units) if (isValid(CARDS[s.card], s.side, e) && dist(e.x, e.y, s.tx, s.ty) - e.def.radius <= s.def.splash) { this.queueDamage(e, s.damage, s.side, s.card); this.chill(e, s); }
-      } else if (s.target && !s.target.dead) { this.queueDamage(s.target, s.damage, s.side, s.card); this.jump(s, s.target); this.reel(s, s.target); }
+        for (const e of this.units) if (isValid(CARDS[s.card], s.side, e) && dist(e.x, e.y, s.tx, s.ty) - e.def.radius <= s.def.splash) { this.hitBy(s, e); this.chill(e, s); }
+      } else if (s.target && !s.target.dead) { this.hitBy(s, s.target); this.jump(s, s.target); this.reel(s, s.target); }
       // A shot at the ground hits it with full force. One that reaches a character still digs into the ground around it.
       const g = CARDS[s.card].siege, power = s.tile || (CARDS[s.card].cls === 'ranged' || CARDS[s.card].cls === 'support' ? g.power * RANGED.grazeGround : 0); let taken = 0;
       if (power && s.def.linePaint) taken += this.pressureLine(s.side, s.card, s.sx, s.sy, s.tx, s.ty, power * 0.6);
@@ -1029,6 +1103,17 @@ export class Match {
       this.events.push({ type: 'land', shot: s, x: s.tx, y: s.ty, taken, r: g.radius, blocked: false });
     }
     this.shots = keep;
+  }
+
+  /** A shot reaches somebody: its damage, and whatever else it carries. A Mirror Idol sends part of it back to the shooter. */
+  private hitBy(s: Projectile, e: Unit): void {
+    const p = CARDS[s.card].power, by = this.units.find((u) => u.id === s.from && !u.dead) ?? null, r = e.def.power;
+    if (r?.type === 'reflect' && this.time >= e.stunUntil) { if (by) { this.queueDamage(by, Math.round(s.damage * r.share!), e.side, e.card, 'normal', e); this.magic('reflect', by, e.side, e.x, e.y); } this.queueDamage(e, Math.round(s.damage * (1 - r.amount!)), s.side, s.card, 'armor'); return; }
+    this.queueDamage(e, Math.round(s.damage), s.side, s.card); const alive = !e.def.tower;
+    if (s.freeze) this.freeze(e, s.freeze);
+    if (p?.type === 'mark') e.markUntil = this.time + p.sec!;
+    if (p?.type === 'root' && alive && e.def.kind === 'unit' && this.time >= e.webFreeAt) { e.rootUntil = this.time + p.sec!; e.webFreeAt = this.time + p.every!; this.magic('root', e, s.side, e.x, e.y); }
+    if (p?.type === 'ignite') { e.fireUntil = this.time + p.sec!; e.fire = { amount: Math.max(1, Math.round(p.amount! * (s.damage / CARDS[s.card].damage) * 10) / 10), side: s.side, card: s.card, next: e.fire?.next ?? this.time + 0.5 }; }
   }
 
   /** A boomerang hits everybody on its way out, and again on its way home. Returns false when it is caught. */
@@ -1062,9 +1147,9 @@ export class Match {
   private catcher(s: Projectile, ox: number, oy: number): Unit | null {
     const dx = s.x - ox, dy = s.y - oy, len2 = dx * dx + dy * dy;
     for (const e of this.units) {
-      if (e === s.target || e.dead || e.side === s.side || e.def.cls !== 'tank' || !isValid(CARDS[s.card], s.side, e)) continue;
+      if (e === s.target || e.dead || e.side === s.side || !(e.def.cls === 'tank' || e.def.power?.type === 'reflect') || !isValid(CARDS[s.card], s.side, e)) continue;
       const k = len2 > 0 ? clamp(((e.x - ox) * dx + (e.y - oy) * dy) / len2, 0, 1) : 0;
-      if (dist(e.x, e.y, ox + dx * k, oy + dy * k) <= e.def.radius + TANK.blockMargin) return e;
+      if (dist(e.x, e.y, ox + dx * k, oy + dy * k) <= e.def.radius + (e.def.power?.type === 'reflect' ? e.def.power.radius! : TANK.blockMargin)) return e;
     }
     return null;
   }
@@ -1107,6 +1192,13 @@ export class Match {
       // Sticky: buildings and towers stop doing whatever they do. Stone Coat is the opposite.
       case 'jam': for (const u of this.units) if (foe(u)) { u.stunUntil = Math.max(u.stunUntil, this.time + def.duration! * boost); if (def.damage) this.queueDamage(u, power(u), s.side, s.card); } break;
       case 'fortify': for (const u of this.units) if (near(u) && u.side === s.side && u.def.kind === 'building' && !hidden(u)) { u.coatUntil = this.time + def.duration! * boost; this.mend(u, def.heal! * boost); } break;
+      case 'freeze': for (const u of this.units) if (foe(u)) { this.freeze(u, def.duration! * boost); if (def.damage) this.queueDamage(u, power(u), s.side, s.card); } break;
+      case 'cloak': for (const u of this.units) if (mine(u) && u.def.kind === 'unit') { u.cloakUntil = this.time + def.duration! * boost; this.magic('cloak', u, s.side, u.x, u.y); } break;
+      case 'clone': {
+        const list = this.units.filter((u) => mine(u) && u.def.kind === 'unit' && !u.copy && u.deploy <= 0).sort((a, b) => b.def.cost / b.def.count - a.def.cost / a.def.count || a.id - b.id).slice(0, def.count!);
+        for (const u of list) { const c = this.copyOf(u.side, u.card, u.x + (u.x < COLS / 2 ? 0.9 : -0.9), u.y, def.shield! * boost, 0.3); c.hp = Math.min(c.maxHp, Math.max(1, Math.round((c.maxHp * u.hp) / u.maxHp))); this.magic('clone', c, s.side, u.x, u.y); }
+        break;
+      }
       case 'lock':
         for (const u of this.units) if (mine(u)) u.shieldUntil = this.time + def.duration! * boost;
         for (let i = 0; i < TILES; i++) if (this.grid[i] === s.side && dist((i % COLS) + 0.5, Math.floor(i / COLS) + 0.5, s.x, s.y) <= def.radius) this.lockUntil[i] = this.time + def.duration! * boost;

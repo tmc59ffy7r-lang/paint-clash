@@ -1,5 +1,7 @@
 import { CARDS, RULES, type CardId } from '../data';
+import { arenaNumber, arenaOf } from '../data/arenas';
 import { t } from '../text';
+import { nameOf, numberOf } from './diorama';
 import { artUrl, button, cardEl, classTag, coins, feedback, h, ICON, kit, modal, svg, toast } from './dom';
 import { demoSection } from './demoStage';
 import { playLevelUp } from './levelUp';
@@ -8,6 +10,7 @@ import { canUpgrade, owns, save, upgrade, upgradeNeeds } from './save';
 
 /** Card details. "deck" adds the add/remove action used by the deck builder. */
 export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck: boolean; use: () => void }, /** On sale today: the sheet sells it instead of upgrading it. "take" returns whether it was paid for. */ offer?: { copies: number; price: number; take: () => boolean }): void {
+  const from = arenaOf(card);
   const d = CARDS[card], hero = cardEl(card), back = h('i', 'cback0'); back.style.backgroundImage = `url("${artUrl(card)}")`;
   const lv = save.levels[card], need = upgradeNeeds(card), mine = owns(card), plus = mine && !offer ? gains(card) : {};
   const list = (key: 'strong' | 'weak' | 'partners') => h('div', `rel ${key}`, h('h3', '', t(`cards.${key}`)), h('div', 'minis', ...d[key].slice(0, 3).map((c) => { const e = cardEl(c); e.addEventListener('click', () => { feedback.play('tap'); m.close(); showDetails(c, onChange); }); return e; })));
@@ -32,7 +35,7 @@ export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck:
   // What an upgrade gives is written on the way to the button, before anything is paid.
   const gain = Object.entries(plus).slice(0, 3).map(([k, v]) => h('span', '', statIcon(k), h('b', '', v), h('small', '', t(`stats.${k}`))));
   const have = h('i'); have.style.width = need ? Math.min(100, (save.copies[card] / need.copies) * 100) + '%' : '100%';
-  const up = !mine ? h('span', 'maxed', t('cards.lockedBtn')) : need ? button('btn gold up', () => { const before = cardStats(card); if (upgrade(card)) { m.close(); onChange(); playLevelUp(card, need.copies, before, () => showDetails(card, onChange, deck)); } else { feedback.play('deny'); toast(t(save.copies[card] < need.copies ? 'cards.needCopies' : 'shop.poor', { n: need.copies - save.copies[card] })); } }, h('span', '', t('cards.upgrade')), coins(need.coins)) : h('span', 'maxed', t('cards.max'));
+  const up = !mine ? h('span', 'maxed', save.arenas.includes(from.id) ? t('cards.lockedBtn') : t('arena.reach', { n: arenaNumber(from), name: nameOf(from) })) : need ? button('btn gold up', () => { const before = cardStats(card); if (upgrade(card)) { m.close(); onChange(); playLevelUp(card, need.copies, before, () => showDetails(card, onChange, deck)); } else { feedback.play('deny'); toast(t(save.copies[card] < need.copies ? 'cards.needCopies' : 'shop.poor', { n: need.copies - save.copies[card] })); } }, h('span', '', t('cards.upgrade')), coins(need.coins)) : h('span', 'maxed', t('cards.max'));
   if (mine && need && !canUpgrade(card)) up.classList.add('off');
   const use = deck && !deck.inDeck ? button('btn go', () => { m.close(); deck.use(); }, t('cards.use')) : null;
   const foot = offer ? h('div', 'cfoot2 sale', h('div', 'have', h('b', '', t('shop.copies', { n: offer.copies })), h('small', '', t(mine ? 'shop.youHave' : 'shop.newCard', { n: save.copies[card] }))), button('btn gold', () => { if (offer.take()) m.close(); }, h('span', '', t('shop.buy')), coins(offer.price)))
@@ -40,7 +43,7 @@ export function showDetails(card: CardId, onChange: () => void, deck?: { inDeck:
   const m = modal('cinfo', h('div', `csheet r-${d.rarity}${mine ? '' : ' notyet'}`,
     h('div', 'chero', back, h('i', 'cglow'), hero),
     h('div', 'cpanel', button('x', () => m.close(), svg(ICON.close)), h('div', 'cost', kit('drop-big', 'dropico'), h('b', '', String(d.cost))),
-      h('h2', '', t(`card.${card}.name`)), h('p', 'ckind', h('span', 'rar', t(`rarity.${d.rarity}`)), classTag(d.cls)),
+      h('h2', '', t(`card.${card}.name`)), h('p', 'ckind', h('span', 'rar', t(`rarity.${d.rarity}`)), classTag(d.cls), h('span', 'cfrom', numberOf(from))),
       mine ? h('div', 'clevel', h('div', 'lvs', ...steps), h('div', 'cbar', have, h('span', '', need ? `${save.copies[card]}/${need.copies}` : t('cards.max')))) : null,
       power,
       h('div', 'cview', track, next, h('div', 'cdots', ...dots, word)),

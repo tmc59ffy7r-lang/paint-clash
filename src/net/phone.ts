@@ -4,6 +4,7 @@ import type { MatchResult, Side } from '../sim/types';
 import { NetBase, NetError } from './base';
 import { Bucket, cleanCode, cleanName, deckOf, elo, LETTERS, no, open, Refuse } from './check';
 import type { Conn, Station, Transport } from './peer';
+import { arenaAt, arenaById, BOT_TROPHIES } from '../data/arenas';
 import { PROTOCOL, type EndReason, type Friend, type HistoryRow, type MatchEnd, type MatchKind, type MatchStart, type Me, type Presence, type PublicPlayer, type Push, type Play, type Relation, type Resumed, type Social } from './protocol';
 import { Room } from './room';
 import { flipResult } from './session';
@@ -12,7 +13,7 @@ type Body = Record<string, unknown>;
 type Player = PublicPlayer & { id: string };
 /** Everything this phone remembers. "token" proves to the address book that the friend code is ours. */
 interface Saved { code: string; token: string; name: string; rating: number; wins: number; losses: number; draws: number; invite: string; friends: PublicPlayer[]; incoming: PublicPlayer[]; outgoing: PublicPlayer[]; history: HistoryRow[]; /** Invitations this player accepted while the sender's game was closed: code to token. */ owed: Record<string, string>; room: { token: string; deck: CardId[]; until: number } | null; /** The battle that is on, so it survives a closed game. */ playing: Diary | null }
-interface Diary { id: string; kind: MatchKind; foe: PublicPlayer; side: Side; orders: Orders; plays: Play[]; tick: number; host: boolean; at: number }
+interface Diary { id: string; kind: MatchKind; foe: PublicPlayer; side: Side; orders: Orders; plays: Play[]; tick: number; host: boolean; at: number; arena: string }
 /** Both starting hands and decks by side. A guest in a friendly battle knows only their own. */
 type Orders = [CardId[] | null, CardId[] | null];
 export interface Memory { get(): string | null; set(v: string): void }
@@ -192,23 +193,23 @@ export class PhoneNet extends NetBase {
     }, 33);
   }
   /** Builds the running battle again from what was written down. */
-  private rebuild(id: string, kind: MatchKind, side: Side, foe: PublicPlayer, orders: Orders, plays: Play[], tick: number): Room<Player> {
+  private rebuild(id: string, kind: MatchKind, side: Side, foe: PublicPlayer, orders: Orders, plays: Play[], tick: number, arena: string): Room<Player> {
     const me: Player = { ...this.card, id: this.s.code }, other: Player = { ...foe, id: foe.code }, both = orders as [CardId[], CardId[]]; if (!both[0] || !both[1]) throw new Error('unknown deck');
-    return new Room<Player>(kind, side ? [other, me] : [me, other], both, this.deliver, this.decided, Date.now(), { id, orders: both, plays, tick });
+    return new Room<Player>(kind, side ? [other, me] : [me, other], both, this.deliver, this.decided, Date.now(), { id, orders: both, plays, tick, arena });
   }
 
   // When a phone disappears. A friendly battle waits. A global one goes on: whoever is left runs it, with a bot in the empty seat.
   private silent(p: Playing): void { if (p.quiet) return; p.quiet = Date.now(); p.clear = false; this.push({ t: 'foe', here: false, left: p.kind === 'friend' ? ONLINE.friendWaitSec : ONLINE.botStepsInSec }); }
   /** The phone that ran the battle is gone, so this one runs it from here. */
   private carryOn(p: Playing): void {
-    let room: Room<Player>; try { room = this.rebuild(p.id, p.kind, p.start.side, p.foe, p.orders, p.plays, p.tick); } catch (e) { console.warn('cannot continue:', e); this.finish({ ...NONE, winner: 0 }, 'left'); return; }
+    let room: Room<Player>; try { room = this.rebuild(p.id, p.kind, p.start.side, p.foe, p.orders, p.plays, p.tick, p.start.arena); } catch (e) { console.warn('cannot continue:', e); this.finish({ ...NONE, winner: 0 }, 'left'); return; }
     p.room = room; p.took = true; p.asleep = false; p.held = false; const now = Date.now(); this.show(p, room.resume(this.s.code, now)); room.presence(p.foe.code, false, now - ONLINE.botStepsInSec * 1000); this.run(room); this.keep(p);
   }
   private show(p: Playing, start: MatchStart): void { p.start = structuredClone({ ...start, me: this.card, foe: p.foe }); this.set('on', { me: this.me!, url: this.url, google: false, match: p.start, foeAway: false }); }
   /** The other phone runs the battle, and this is where it stands. */
   private follow(p: Playing, w: Wire, start: MatchStart): boolean {
     if (!start || start.id !== p.id || start.side !== p.start.side || !Array.isArray(start.plays) || !Number.isSafeInteger(start.tick) || !isOrder(start.order) || start.order.join() !== p.start.order.join()) return false;
-    if (p.quiet) this.push({ t: 'foe', here: true, left: 0 }); if (p.room) { clearInterval(this.loop); p.room = null; } Object.assign(p, { wire: w, quiet: 0, asleep: false, unreachable: false, took: false, held: false, fed: Date.now() + 2000, plays: start.plays.slice(), tick: start.tick }); this.show(p, start); this.keep(p); return true;
+    if (p.quiet) this.push({ t: 'foe', here: true, left: 0 }); if (p.room) { clearInterval(this.loop); p.room = null; } Object.assign(p, { wire: w, quiet: 0, asleep: false, unreachable: false, took: false, held: false, fed: Date.now() + 2000, plays: start.plays.slice(), tick: start.tick }); this.show(p, { ...start, arena: p.start.arena }); this.keep(p); return true;
   }
   /** The other phone asks for its battle. */
   private resumed(w: Wire, b: Body): Resumed {
@@ -233,18 +234,18 @@ export class PhoneNet extends NetBase {
     p.quiet ||= now; room.presence(p.foe.code, false, now);
   }
   /** Writes the battle down, so closing the game does not lose it. */
-  private keep(p: Playing): void { if (this.now !== p) return; p.saved = Date.now(); this.s.playing = { id: p.id, kind: p.kind, foe: open(p.foe), side: p.start.side, orders: p.orders, plays: p.room ? p.room.plays : p.plays, tick: p.room ? p.room.match.tick : p.tick, host: !!p.room, at: p.saved }; this.store(); }
+  private keep(p: Playing): void { if (this.now !== p) return; p.saved = Date.now(); this.s.playing = { id: p.id, kind: p.kind, foe: open(p.foe), side: p.start.side, orders: p.orders, plays: p.room ? p.room.plays : p.plays, tick: p.room ? p.room.match.tick : p.tick, host: !!p.room, at: p.saved, arena: p.start.arena }; this.store(); }
   /** The game was closed in the middle of a battle: back into it, if it can still be going on. */
   private reopen(): void {
-    const k = this.s.playing; if (!k || this.now) return; const now = Date.now(), old = now - k.at > ONLINE.friendWaitSec * 1000;
+    const k = this.s.playing; if (!k || this.now) return; if (!arenaById(k.arena)) k.arena = arenaAt(Math.min(this.s.rating, k.foe.rating)).id; const now = Date.now(), old = now - k.at > ONLINE.friendWaitSec * 1000;
     if (old || !isOrder(k.orders?.[k.side])) { this.s.playing = null; if (old && k.kind === 'global') { this.s.losses++; const delta = elo(this.s.rating, k.foe.rating, 0); this.s.rating = Math.max(100, this.s.rating + delta); this.s.history = [{ name: k.foe.name, code: k.foe.code, kind: k.kind, outcome: 'lose' as const, share: 0.5, reason: 'left' as const, delta, at: now }, ...this.s.history].slice(0, 20); } this.store(); if (old && k.kind === 'global') { this.push({ t: 'me', me: this.me! }); this.push({ t: 'missed' }); } return; }
-    let room: Room<Player> | null = null; if (k.host) try { room = this.rebuild(k.id, k.kind, k.side, k.foe, k.orders, k.plays, k.tick); } catch (e) { console.warn('cannot continue:', e); this.s.playing = null; this.store(); return; }
-    const start: MatchStart = { id: k.id, kind: k.kind, side: k.side, order: k.orders[k.side]!, me: this.card, foe: k.foe, tick: k.tick, plays: k.plays.slice(), startIn: 0, seq: 0 }, p = this.battle({ id: k.id, kind: k.kind, foe: k.foe, wire: null, start, room, orders: k.orders });
+    let room: Room<Player> | null = null; if (k.host) try { room = this.rebuild(k.id, k.kind, k.side, k.foe, k.orders, k.plays, k.tick, k.arena); } catch (e) { console.warn('cannot continue:', e); this.s.playing = null; this.store(); return; }
+    const start: MatchStart = { id: k.id, kind: k.kind, side: k.side, order: k.orders[k.side]!, me: this.card, foe: k.foe, tick: k.tick, plays: k.plays.slice(), startIn: 0, seq: 0, arena: k.arena }, p = this.battle({ id: k.id, kind: k.kind, foe: k.foe, wire: null, start, room, orders: k.orders });
     this.enter(p); queueMicrotask(() => { if (this.now !== p) return; if (room) { this.run(room); void this.checkIn(p, k.at, true); } else this.silent(p); });
   }
   /** The other phone runs it. Only somebody this phone has just asked for a battle can start one. */
   private join(w: Wire, start: MatchStart): void {
-    const ok = this.canJoin; if (this.now || !ok || ok.code !== w.code || ok.until < Date.now() || !start || typeof start.id !== 'string' || (start.side !== 0 && start.side !== 1) || !Array.isArray(start.plays) || start.plays.length || !Array.isArray(start.order) || !start.order.every((c) => typeof c === 'string' && Object.hasOwn(CARDS, c))) return;
+    const ok = this.canJoin; if (this.now || !ok || ok.code !== w.code || ok.until < Date.now() || !start || typeof start.id !== 'string' || (start.side !== 0 && start.side !== 1) || !Array.isArray(start.plays) || start.plays.length || !Array.isArray(start.order) || !start.order.every((c) => typeof c === 'string' && Object.hasOwn(CARDS, c)) || !arenaById(start.arena)) return;
     const foe = clean(w.code.startsWith('paintclash') ? cleanCode((start.foe as PublicPlayer | undefined)?.code).slice(0, 8) : w.code, start.foe); this.canJoin = null; this.halt(); this.asked = null; this.askedBy.clear();
     const orders: Orders = [null, null]; orders[start.side] = start.order; this.enter(this.battle({ id: start.id, kind: start.kind === 'global' ? 'global' : 'friend', foe, wire: w, start: { ...start, me: this.card, foe }, room: null, orders }));
   }
@@ -336,6 +337,8 @@ export class PhoneNet extends NetBase {
     const target = (): string => { const c = m.invite ? cleanCode(String(m.invite).slice(0, 8)) : code; if (c.length !== 8) return no(m.invite ? 'expired' : 'unknownCode'); if (!this.lookups.take(now)) return no('slow'); return c; };
     switch (t) {
       case 'me': return this.me; case 'history': return s.history; case 'newInvite': s.invite = s.code + secret(22); this.store(); return this.me;
+      // The bot that steps in when nobody else is there counts for the trophies too, a little less than a person.
+      case 'botresult': { const w = m.won, by = w === true ? BOT_TROPHIES.win : w === false ? BOT_TROPHIES.loss : BOT_TROPHIES.draw, was = s.rating; s.rating = Math.max(100, was + by); if (w === true) s.wins++; else if (w === false) s.losses++; else s.draws++; this.store(); this.push({ t: 'me', me: this.me! }); this.tellAll(); return { delta: s.rating - was, rating: s.rating }; }
       case 'rename': s.name = cleanName(m.name); this.store(); this.tellAll(); return this.me;
       case 'social': return { friends: s.friends.map((f): Friend => { const w = this.wire(f.code); return { ...f, presence: w ? w.presence : 'offline' }; }), incoming: s.incoming.slice(), outgoing: s.outgoing.map((q) => (s.owed[q.code] ? { ...q, sure: true } : { ...q })) } satisfies Social;
       // What an invitation says by itself, without calling anybody.

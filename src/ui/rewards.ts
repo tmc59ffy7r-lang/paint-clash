@@ -1,4 +1,5 @@
-import { CARD_IDS, CARDS, RARITIES, type CardId, type Rarity } from '../data';
+import { CARDS, RARITIES, type CardId, type Rarity } from '../data';
+import { findable } from '../data/arenas';
 import shop from '../data/shop.json';
 import { collect, persist, save, today, type Prize } from './save';
 
@@ -12,17 +13,16 @@ export const CHESTS = shop.chests as unknown as Record<ChestTier, ChestDef & { g
 export const DAILY = shop.dailyChest as unknown as ChestDef & { look: ChestTier };
 export const TIERS = Object.keys(shop.chests) as ChestTier[];
 const RANK = Object.fromEntries(RARITIES.map((r, i) => [r, i])) as Record<Rarity, number>;
-const byRarity = (r: Rarity) => CARD_IDS.filter((c) => CARDS[c].rarity === r);
 
-/** Rolls the contents with exactly the odds shown in the shop. If the promised rarity has not come up, the last card is drawn from it or better. */
-export function rollChest(tier: ChestTier | ChestDef, rnd: () => number = Math.random, owned: readonly CardId[] = save.owned): Loot {
+/** Rolls the contents with exactly the odds shown in the shop, from the cards of the arenas reached so far and no others. If the promised rarity has not come up, the last card is drawn from it or better. */
+export function rollChest(tier: ChestTier | ChestDef, rnd: () => number = Math.random, owned: readonly CardId[] = save.owned, pool0: readonly CardId[] = findable(save.arenas)): Loot {
   const c = typeof tier === 'string' ? CHESTS[tier] : tier, cards: Loot['cards'] = [], span = ([lo, hi]: [number, number]) => lo + Math.floor(rnd() * (hi - lo + 1));
   for (let i = 0; i < c.picks; i++) {
     const min = c.guarantee && i === c.picks - 1 && !cards.some((q) => RANK[q.rarity] >= RANK[c.guarantee!]) ? RANK[c.guarantee] : 0;
     const allowed = [...RARITIES].reverse().filter((r) => RANK[r] >= min), total = allowed.reduce((a, r) => a + c.odds[r], 0);
     let x = rnd() * total, rarity = allowed[allowed.length - 1];
     for (const r of allowed) { if (x < c.odds[r]) { rarity = r; break; } x -= c.odds[r]; }
-    const all = byRarity(rarity), fresh = all.filter((q) => !cards.some((o) => o.card === q)), unseen = fresh.filter((q) => !owned.includes(q)), pool = unseen.length && rnd() < shop.newCardFirst ? unseen : fresh.length ? fresh : all;
+    const all = pool0.filter((q) => CARDS[q].rarity === rarity), fresh = all.filter((q) => !cards.some((o) => o.card === q)), unseen = fresh.filter((q) => !owned.includes(q)), pool = unseen.length && rnd() < shop.newCardFirst ? unseen : fresh.length ? fresh : all;
     cards.push({ card: pool[Math.floor(rnd() * pool.length)], copies: span(c.copies), rarity });
   }
   // Best cards last, so the reveal builds up. The order changes nothing about the contents.

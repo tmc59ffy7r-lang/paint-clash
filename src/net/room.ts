@@ -1,4 +1,5 @@
 import { CARDS, type CardId } from '../data';
+import { arenaAt } from '../data/arenas';
 import ONLINE from '../data/online.json';
 import { fingerprint, type EndReason, type MatchKind, type MatchStart, type Play, type PublicPlayer, type Push } from './protocol';
 import { Bot } from '../sim/bot';
@@ -12,18 +13,18 @@ const shuffled = (deck: CardId[]) => { const a = deck.slice(); for (let i = a.le
 const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** What is needed to continue a match somewhere else. */
-export interface Kept { id: string; orders: [CardId[], CardId[]]; plays: Play[]; tick: number }
+export interface Kept { id: string; orders: [CardId[], CardId[]]; plays: Play[]; tick: number; arena: string }
 
 /** One online match, run by the game server or by the phone of one of the players. This is the only place where energy, placement, fights, ground and the result are decided. */
 export class Room<P extends PublicPlayer & { id: string } = PublicPlayer & { id: string }> {
-  readonly id: string; readonly match: Match; readonly plays: Play[] = []; over = false;
+  readonly id: string; readonly arena: string; readonly match: Match; readonly plays: Play[] = []; over = false;
   readonly orders: [CardId[], CardId[]]; private t0: number; private sent = 0; private fresh: Play[] = []; private seq: [number, number] = [0, 0];
   /** When each player's connection dropped, or 0. */
   private gone: [number, number] = [0, 0];
   /** Global battles go on without a player who dropped out: a bot plays that player's own cards until they return. */
   private bots: [Bot | null, Bot | null] = [null, null];
   constructor(readonly kind: MatchKind, readonly players: [P, P], decks: [CardId[], CardId[]], private readonly send: (id: string, m: Push) => void, private readonly onEnd: (room: Room<P>, r: MatchResult, reason: EndReason) => void, now: number, kept?: Kept) {
-    this.id = kept?.id ?? newId(); this.orders = kept?.orders ?? [shuffled(decks[0]), shuffled(decks[1])]; this.match = new Match({ seed: 1, decks, orders: this.orders }); this.t0 = now + ONLINE.startSec * 1000;
+    this.id = kept?.id ?? newId(); this.arena = kept?.arena ?? arenaAt(Math.min(players[0].rating, players[1].rating)).id; this.orders = kept?.orders ?? [shuffled(decks[0]), shuffled(decks[1])]; this.match = new Match({ seed: 1, decks, orders: this.orders }); this.t0 = now + ONLINE.startSec * 1000;
     if (kept) { this.replay(kept); this.t0 = now - this.match.tick * DT * 1000; return; }
     for (const s of [0, 1] as Side[]) send(players[s].id, { t: 'match', start: this.start(s, now) });
   }
@@ -34,7 +35,7 @@ export class Room<P extends PublicPlayer & { id: string } = PublicPlayer & { id:
   }
   sideOf(id: string): Side { return this.players[0].id === id ? 0 : 1; }
   /** Everything one player may know. The opponent's cards are left out on purpose. */
-  start(side: Side, now: number): MatchStart { return { id: this.id, kind: this.kind, side, order: this.orders[side], me: open(this.players[side]), foe: open(this.players[1 - side]), tick: this.match.tick, plays: this.plays.slice(), startIn: Math.max(0, this.t0 - now), seq: this.seq[side] }; }
+  start(side: Side, now: number): MatchStart { return { id: this.id, kind: this.kind, side, order: this.orders[side], me: open(this.players[side]), foe: open(this.players[1 - side]), tick: this.match.tick, plays: this.plays.slice(), startIn: Math.max(0, this.t0 - now), seq: this.seq[side], arena: this.arena }; }
   /** After a reconnect. Pending plays go out first, so the fresh start and the messages after it never overlap. */
   resume(id: string, now: number): MatchStart { if (this.match.tick) this.flush(false); return this.start(this.sideOf(id), now); }
   away(id: string): boolean { return !!this.gone[this.sideOf(id)]; }
