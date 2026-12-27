@@ -70,21 +70,39 @@ function toShelf(cls: string): void {
   const a = at.getBoundingClientRect(), p = page.getBoundingClientRect(); page.scrollTop += a.top - p.top - Math.max(8, (p.height - a.height) / 2); // at once: a glide can be cut short by a redraw
   at.classList.remove('found'); void at.offsetWidth; at.classList.add('found'); setTimeout(() => at.classList.remove('found'), 2400);
 }
-function go(next: Tab): void {
-  tab = next; shell.dataset.tab = tab; if (tab === 'cards' && !app.querySelector('.battle')) unveiled(refresh); const i = TABS.indexOf(tab); track.style.transform = `translateX(${(-i * 100) / TABS.length}%)`;
-  [...nav.children].forEach((c, k) => { c.classList.toggle('on', k === i); }); TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); });
+/** Set while a finger is dragging the pages. */
+let dragging = false, settling = 0;
+/** Puts the row of pages on the current one, `off` pixels aside. */
+const place = (off = 0) => { track.style.transform = `translate3d(calc(${(-TABS.indexOf(tab) * 100) / TABS.length}% + ${off}px),0,0)`; };
+/** Waking a page and putting others to sleep is work, so it waits until nothing moves. */
+function settle(): void { clearTimeout(settling); settling = 0; if (dragging) return; TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); }); }
+function go(next: Tab, ms = 400): void {
+  const moved = next !== tab; tab = next; if (shell.dataset.tab !== tab) shell.dataset.tab = tab; if (tab === 'cards' && !app.querySelector('.battle')) unveiled(refresh);
+  [...nav.children].forEach((c, k) => { c.classList.toggle('on', TABS[k] === tab); });
+  if (dragging) return; place();
+  if (moved && !save.reducedMotion) { track.style.transitionDuration = `${ms}ms`; clearTimeout(settling); settling = window.setTimeout(settle, ms + 40); } else if (!settling) settle();
 }
 for (const k of TABS) { const b = button('tab', () => { if (tab !== k) feedback.play('tap'); go(k); }, kit(`n-${k}`), h('span', '', t(`tabs.${k}`))); b.setAttribute('aria-label', t(`tabs.${k}`)); nav.append(b); }
-// Swipe between tabs. Only a long, clearly sideways stroke counts; anything smaller moves nothing at all.
-{ let x0 = 0, y0 = 0, id = -1, up = false; const far = () => Math.max(80, Math.min(140, track.parentElement!.clientWidth * 0.24));
-  track.addEventListener('pointerdown', (e) => { if (!e.isPrimary) { id = -1; return; } x0 = e.clientX; y0 = e.clientY; id = (e.target as HTMLElement).closest('input') ? -1 : e.pointerId; up = false; });
-  // A stroke that begins up or down is scrolling and stays scrolling.
-  window.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const dx = Math.abs(e.clientX - x0), dy = Math.abs(e.clientY - y0); if (!up && Math.max(dx, dy) > 12) { up = true; if (dy > dx * 0.8) id = -1; } }, { passive: true });
-  window.addEventListener('pointerup', (e) => {
-    if (e.pointerId !== id) return; id = -1; const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.abs(dx) < far() || Math.abs(dx) < Math.abs(dy) * 2.2) return; const next = TABS[TABS.indexOf(tab) + (dx < 0 ? 1 : -1)]; if (!next) return;
-    const eat = (c: Event) => { c.stopPropagation(); c.preventDefault(); }; window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 60); go(next); // the stroke is not also a tap
-  });
-  window.addEventListener('pointercancel', () => (id = -1)); }
+// Swipe between tabs. The page follows the finger, but only once the stroke is clearly sideways; anything smaller, or a stroke that begins up or down, moves nothing at all.
+{ const START = 14; let x0 = 0, y0 = 0, id = -1, trail: [number, number][] = [];
+  const width = () => track.parentElement!.clientWidth;
+  const back = (ms: number) => { track.classList.remove('held'); track.style.transitionDuration = `${ms}ms`; void track.offsetWidth; place(); clearTimeout(settling); settling = window.setTimeout(settle, ms + 40); };
+  track.addEventListener('pointerdown', (e) => { if (dragging) return; if (!e.isPrimary) { id = -1; return; } x0 = e.clientX; y0 = e.clientY; id = (e.target as HTMLElement).closest('input') ? -1 : e.pointerId; trail = []; });
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return; const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (!dragging) { if (Math.hypot(dx, dy) < START) return; if (Math.abs(dx) < Math.abs(dy) * 1.7) { id = -1; return; } dragging = true; clearTimeout(settling); settling = 0; x0 += Math.sign(dx) * START; track.classList.add('held'); }
+    const d = e.clientX - x0, i = TABS.indexOf(tab), end = (d > 0 && i === 0) || (d < 0 && i === TABS.length - 1); place(end ? d * 0.22 : Math.max(-width(), Math.min(width(), d))); // the last page gives a little and no more
+    trail.push([e.timeStamp, e.clientX]); while (trail.length > 2 && e.timeStamp - trail[0][0] > 90) trail.shift();
+  }, { passive: true });
+  const drop = (e: PointerEvent, cancelled: boolean) => {
+    if (e.pointerId !== id) return; id = -1; if (!dragging) return; dragging = false; const d = e.clientX - x0, w = width(), first = trail[0], speed = !cancelled && first && e.timeStamp > first[0] ? (e.clientX - first[1]) / (e.timeStamp - first[0]) : 0;
+    // A flick is enough, and a page pulled back again stays.
+    const flick = Math.abs(speed) > 0.4 && Math.abs(d) > 24, want = cancelled ? 0 : flick ? (Math.sign(speed) === Math.sign(d) ? -Math.sign(d) : 0) : Math.abs(d) > w * 0.33 ? -Math.sign(d) : 0, next = want ? TABS[TABS.indexOf(tab) + want] : undefined;
+    const ms = Math.round(Math.max(200, Math.min(400, (next ? w - Math.abs(d) : Math.abs(d)) / Math.max(0.9, Math.abs(speed)) + 90)));
+    if (next) { track.classList.remove('held'); void track.offsetWidth; feedback.play('tap'); go(next, save.reducedMotion ? 0 : ms); } else back(save.reducedMotion ? 0 : ms);
+    const eat = (c: Event) => { c.stopPropagation(); c.preventDefault(); }; window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 60); // the stroke is not also a tap
+  };
+  window.addEventListener('pointerup', (e) => drop(e, false)); window.addEventListener('pointercancel', (e) => drop(e, true)); }
 
 function show(screen: HTMLElement | null): void { if (!screen) current = null; app.querySelector('.battle')?.remove(); shell.classList.toggle('away', !!screen); shell.toggleAttribute('data-idle', !!screen); if (screen) app.append(screen); else { stage(null); feedback.scene('menu'); refresh(); setTimeout(celebrate, 350); } }
 /** Dresses the whole game for the arena of a battle, or for home again. */

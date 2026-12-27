@@ -39,4 +39,4 @@
 @media (max-height:700px) { .grad .gcol { padding-top:calc(var(--st) + 12px); padding-bottom:calc(var(--sb) + 14px); gap:4px; } .grad h1 { font-size:42px; } .grad .gstars .ico { width:46px; height:46px; } .grad .gstars .ico:nth-child(2) { width:62px; height:62px; } .grad .glist span { font-size:14.5px; padding:5px 11px; } .grad .btn.go { min-height:56px; font-size:23px; } }
 
 /* Something in the shop the player was brought to. */
-.found { animation:found .6s ease-in-out 4 !important; } @keyframes found { 50% { transform:scale(1.07); filter:brightness(1.18) drop-shadow(0 0 16px #ffe27a); } }
+.found { animation:found .6s ease-in-out 4 !important; } .stile.found { outline:4px solid transparent; outline-offset:1px; animation-name:foundtile !important; } @keyframes foundtile { 50% { transform:scale(1.05); outline-color:#ffd84a; } } @keyframes found { 50% { transform:scale(1.07); filter:brightness(1.18) drop-shadow(0 0 16px #ffe27a); } }
