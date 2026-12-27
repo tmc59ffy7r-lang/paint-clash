@@ -89,8 +89,10 @@ function show(screen: HTMLElement | null): void { if (!screen) current = null; a
 /** Dresses the whole game for the arena of a battle, or for home again. */
 function stage(a: Arena | null): void { setStage(a); applySettings(); }
 /** A new arena is shown once, as soon as nothing else is going on. */
-let soon = 0;
-function celebrate(): void { clearTimeout(soon); if (!save.fanfare.length || app.querySelector('.battle')) return; if (tab !== 'battle' || document.querySelector('.modal, .launch')) { soon = window.setTimeout(celebrate, 500); return; } const f = takeFanfare(); if (f) ceremony(f.arena, f.cards, () => { refresh(); road(); }); }
+let soon = 0, seen: string[] = [];
+function celebrate(): void { clearTimeout(soon); if (!save.fanfare.length || app.querySelector('.battle')) return; if (tab !== 'battle' || document.querySelector('.modal, .launch')) { soon = window.setTimeout(celebrate, 500); return; } seen = save.fanfare.slice(); const f = takeFanfare(); if (f) ceremony(f.arena, f.cards, () => { seen = []; refresh(); road(); }); }
+/** An online battle begins: the arena screens make room. A celebration that was cut short comes back after the battle. */
+function clear(): void { if (app.querySelector('.modal.rise')) { save.fanfare = [...seen, ...save.fanfare.filter((a) => !seen.includes(a))]; persist(); } seen = []; app.querySelectorAll('.modal.intro, .modal.welcome, .modal.rise, .modal.road').forEach((e) => e.remove()); }
 function road(): void { arenaRoad({ practice: (a) => { save.mode = 'bot'; persist(); play({ arena: a, difficulty: save.difficulty, ranked: false }); }, close: refresh }); }
 let current: BattleScreen | null = null;
 /** Back to the home screen, whichever tab the battle was started from. */
@@ -135,7 +137,7 @@ async function boot(): Promise<void> {
   startNet({
     refresh: () => { if (!app.querySelector('.battle')) refresh(); }, hold: (on) => current?.hold(on), bot: () => play({ arena: homeArena(), difficulty: homeArena().bot, ranked: true }), friends: () => go('friends'),
     play: (game) => {
-      current?.abandon(); app.querySelectorAll('.modal.intro').forEach((e) => e.remove()); const { kind, foe, arena } = game.session.start; stage(arenaById(arena) ?? homeArena());
+      current?.abandon(); clear(); const { kind, foe, arena } = game.session.start; stage(arenaById(arena) ?? homeArena());
       const s = current = new BattleScreen('normal', (end) => { if (!end) { home(); return; } showResults(end, () => { show(null); if (kind === 'global') { if (net.possible) searchGlobal(); else play(); } else { go('friends'); rematch(foe); } }, home); }, undefined, game);
       s.root.classList.add('net'); show(s.root); void s.start();
     },
