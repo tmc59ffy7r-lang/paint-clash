@@ -11,7 +11,7 @@
 .cost { z-index:4; left:-9%; top:-8%; }
 .card .cls.only, .minideck .cls.only, .next .cls.only { z-index:2; bottom:2.4%; width:18.5cqw; height:18.5cqw; min-width:0; min-height:0; border-width:0; }
 .lvl { z-index:3; top:-3.5%; left:auto; right:-5%; transform:none; width:25cqw; height:25cqw; min-height:15px; min-width:15px; max-width:34px; max-height:34px; border-radius:50%; background:radial-gradient(circle at 36% 28%, #fff, #ffe9a8 30%, #f0a92c 78%); border:2px solid var(--ink); color:var(--ink); font-weight:900; font-size:clamp(9px,14cqw,17px); }
-.r-legendary .lvl { top:3%; } .uparrow { top:42%; right:-11%; z-index:5; } .classbox { margin-top:10px; } .grid { gap:16px 16px; }
+.r-legendary .lvl { top:3%; } .classbox { margin-top:10px; } .grid { gap:16px 16px; }
 /* light */
 .card .sheen { inset:6% 7% 33%; z-index:0; border-radius:6px; } .r-uncommon .sheen { display:none; }
 .aura { position:absolute; inset:-14% -18%; z-index:-1; border-radius:30%; pointer-events:none; background:radial-gradient(closest-side, rgba(202,92,255,.85), rgba(150,50,255,.35) 62%, transparent); animation:aura 2.8s ease-in-out infinite; }

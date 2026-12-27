@@ -87,7 +87,7 @@ for (const k of TABS) { const b = button('tab', () => { if (tab !== k) feedback.
 { const START = 14; let x0 = 0, y0 = 0, id = -1, trail: [number, number][] = [];
   const width = () => track.parentElement!.clientWidth;
   const back = (ms: number) => { track.classList.remove('held'); track.style.transitionDuration = `${ms}ms`; void track.offsetWidth; place(); clearTimeout(settling); settling = window.setTimeout(settle, ms + 40); };
-  track.addEventListener('pointerdown', (e) => { if (dragging) return; if (!e.isPrimary) { id = -1; return; } x0 = e.clientX; y0 = e.clientY; id = (e.target as HTMLElement).closest('input') ? -1 : e.pointerId; trail = []; });
+  track.addEventListener('pointerdown', (e) => { if (dragging) return; if (!e.isPrimary) { id = -1; return; } x0 = e.clientX; y0 = e.clientY; id = (e.target as HTMLElement).closest('input') ? -1 : e.pointerId; trail = [[e.timeStamp, e.clientX]]; }); // starts the trail too: a quick flick on a busy phone may bring a single move
   window.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return; const dx = e.clientX - x0, dy = e.clientY - y0;
     if (!dragging) { if (Math.hypot(dx, dy) < START) return; if (Math.abs(dx) < Math.abs(dy) * 1.7) { id = -1; return; } dragging = true; clearTimeout(settling); settling = 0; x0 += Math.sign(dx) * START; track.classList.add('held'); }
@@ -95,9 +95,9 @@ for (const k of TABS) { const b = button('tab', () => { if (tab !== k) feedback.
     trail.push([e.timeStamp, e.clientX]); while (trail.length > 2 && e.timeStamp - trail[0][0] > 90) trail.shift();
   }, { passive: true });
   const drop = (e: PointerEvent, cancelled: boolean) => {
-    if (e.pointerId !== id) return; id = -1; if (!dragging) return; dragging = false; const d = e.clientX - x0, w = width(), first = trail[0], speed = !cancelled && first && e.timeStamp > first[0] ? (e.clientX - first[1]) / (e.timeStamp - first[0]) : 0;
+    if (e.pointerId !== id) return; id = -1; if (!dragging) return; dragging = false; const d = e.clientX - x0, w = width(), first = trail[0], last = trail[trail.length - 1], rested = e.timeStamp - last[0] > 110, speed = !cancelled && !rested && last[0] > first[0] ? (last[1] - first[1]) / (last[0] - first[0]) : 0; // px per ms, of the finger's last stretch
     // A flick is enough, and a page pulled back again stays.
-    const flick = Math.abs(speed) > 0.4 && Math.abs(d) > 24, want = cancelled ? 0 : flick ? (Math.sign(speed) === Math.sign(d) ? -Math.sign(d) : 0) : Math.abs(d) > w * 0.33 ? -Math.sign(d) : 0, next = want ? TABS[TABS.indexOf(tab) + want] : undefined;
+    const flick = Math.abs(speed) > 0.28 && Math.abs(d) > 24, want = cancelled ? 0 : flick ? (Math.sign(speed) === Math.sign(d) ? -Math.sign(d) : 0) : Math.abs(d) > w * 0.33 ? -Math.sign(d) : 0, next = want ? TABS[TABS.indexOf(tab) + want] : undefined;
     const ms = Math.round(Math.max(200, Math.min(400, (next ? w - Math.abs(d) : Math.abs(d)) / Math.max(0.9, Math.abs(speed)) + 90)));
     if (next) { track.classList.remove('held'); void track.offsetWidth; feedback.play('tap'); go(next, save.reducedMotion ? 0 : ms); } else back(save.reducedMotion ? 0 : ms);
     const eat = (c: Event) => { c.stopPropagation(); c.preventDefault(); }; window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 60); // the stroke is not also a tap

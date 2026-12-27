@@ -34,7 +34,7 @@
 .lvl { left:50%; right:auto; top:-1.5%; transform:translateX(-50%); min-width:0; width:22cqw; height:12%; min-height:13px; border:0; background:none; display:grid; place-items:center; line-height:1; font-size:clamp(10px,14cqw,14px); }
 .card .cls.only, .minideck .cls.only, .next .cls.only { right:50%; bottom:.5%; transform:translateX(50%); width:21cqw; height:21cqw; } .card .sheen { inset:6% 7% 34%; border-radius:4px; }
 .minideck .card, .next .card { aspect-ratio:.79; } .minideck .cname, .next .cname { display:none; }
-.uparrow { position:absolute; z-index:4; right:-7%; top:-5%; width:30%; height:27%; background-color:transparent !important; border:0 !important; border-radius:0 !important; filter:sepia(1) hue-rotate(62deg) saturate(5) brightness(1.15) drop-shadow(0 2px 0 rgba(20,10,30,.5)); } .uparrow::before, .uparrow::after { display:none; }
+
 .cback { border:0; border-radius:8px; box-shadow:0 0 0 3px var(--ink); }
 
 /* ---- card details */

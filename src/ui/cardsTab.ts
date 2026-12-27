@@ -1,4 +1,4 @@
-import { CARD_IDS, CARDS, RARITIES, RULES, type CardId, type UnitClass } from '../data';
+import { CARD_IDS, CARDS, RULES, type CardId, type UnitClass } from '../data';
 import { arenaNumber, arenaOf } from '../data/arenas';
 import { t } from '../text';
 import { cardEl, button, classTag, feedback, h, ICON, kit, svg } from './dom';
@@ -26,10 +26,10 @@ let swapping: CardId | null = null;
 export function unveiled(done: () => void): void { if (!save.unveil.length) return; const now = save.unveil.slice(), t0 = performance.now(), wait = () => { if (document.querySelector('.unveil .soon') && performance.now() - t0 < 6000) { setTimeout(wait, 80); return; } feedback.play('revealRare'); setTimeout(() => { save.unveil = save.unveil.filter((c) => !now.includes(c)); persist(); done(); }, 2600); }; wait(); }
 export function cardsTab(refresh: () => void): HTMLElement {
   const deck = save.deck;
-  /** Under every card: how close it is to its next level. Green and hopping means it can be upgraded right now. */
+  /** Under every card: how close it is to its next level. Green means it can be upgraded right now. */
   const boxed = (c: CardId, e: HTMLElement) => {
-    const need = upgradeNeeds(c), have = save.copies[c], go = canUpgrade(c), bar = h('div', `upbar${!need ? ' max' : go ? ' go' : have >= need.copies ? ' full' : ''}`, h('i'), h('span', '', !need ? t('cards.max') : go ? t('cards.ready') : `${have}/${need.copies}`));
-    bar.style.setProperty('--p', need ? Math.min(100, (have / need.copies) * 100) + '%' : '100%'); bar.addEventListener('click', () => e.click()); if (go) { e.classList.add('upready'); e.append(kit('i-up', 'uparrow')); } return h('div', 'cardbox', e, bar);
+    const need = upgradeNeeds(c), have = save.copies[c], go = canUpgrade(c), bar = h('div', `upbar${!need ? ' max' : go ? ' go' : have >= need.copies ? ' full' : ''}`, h('i'), h('span', '', !need ? t('cards.max') : `${have}/${need.copies}`));
+    bar.style.setProperty('--p', need ? Math.min(100, (have / need.copies) * 100) + '%' : '100%'); bar.addEventListener('click', () => e.click()); if (need) bar.prepend(h('u', '')); if (go) { e.classList.add('upready'); bar.setAttribute('aria-label', t('cards.ready')); } return h('div', 'cardbox', e, bar);
   };
   const deckEls = deck.map((c, i) => {
     const e = cardEl(c, { level: true }); if (swapping) e.classList.add('jiggle');
@@ -43,18 +43,10 @@ export function cardsTab(refresh: () => void): HTMLElement {
   };
   /** Not found yet: the picture without its color, and where to look for it. Tapping still shows everything about it. */
   const lockedEl = (c: CardId): HTMLElement => { const e = cardEl(c); e.classList.add('locked'); e.append(h('i', 'mist')); e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); showDetails(c, refresh); }); const from = arenaOf(c), later = !save.arenas.includes(from.id); return h('div', 'cardbox', e, h('div', `where${later ? ' later' : ''}`, h('b', '', t('cards.locked')), h('small', '', later ? t('arena.found', { n: arenaNumber(from) }) : t('cards.lockedIn')))); };
-  // Two parts that never mix: first everything the player has, then everything still missing. Each has one shelf per rarity.
-  const { mine, missing } = shelves(save.owned, save.unveil), left = CARD_IDS.length - save.owned.length;
-  const shelf = (part: 'mine' | 'missing', { rarity: r, cards, of }: Shelf): HTMLElement => {
-    const bar = h('i'); bar.style.width = `${(cards.length / of) * 100}%`;
-    return h('section', `shelf ${part} sh-${r}`, h('header', 'shead', h('span', 'sgem', ...Array.from({ length: RARITIES.indexOf(r) + 1 }, () => h('i'))), h('h3', '', t(`rarity.${r}`)), h('span', 'scount', h('b', '', part === 'mine' ? `${cards.length}/${of}` : t('cards.left', { n: cards.length })), part === 'mine' ? h('em', '', bar) : null)),
-      h('div', 'grid big', ...cards.map(part === 'mine' ? foundEl : lockedEl)));
-  };
-  const to = (q: string) => document.querySelector(`.page.cards ${q}`)?.scrollIntoView({ block: 'start', behavior: save.reducedMotion ? 'auto' : 'smooth' });
-  const part = (cls: 'mine' | 'missing', name: string, count: string, icon: HTMLElement) => button(`spart ${cls}`, () => to(`.shalf.${cls}`), icon, h('span', '', name), h('b', '', count));
-  const jump = h('div', 'sjump', part('mine', t('cards.mine'), `${save.owned.length}`, kit('n-cards')), part('missing', t('cards.missing'), `${left}`, svg(ICON.lock)),
-    ...RARITIES.map((r) => { const b = button(`sj sh-${r}`, () => to(mine.some((s) => s.rarity === r) ? `.shelf.mine.sh-${r}` : `.shelf.missing.sh-${r}`), h('i')); b.append(t(`rarity.${r}`)); return b; }));
-  const half = (cls: 'mine' | 'missing', name: string, note: string, icon: HTMLElement, list: Shelf[], none: string) => h('div', `shalf ${cls}`, h('header', 'shband', icon, h('h2', '', name), h('small', '', note)), ...(list.length ? list.map((s) => shelf(cls, s)) : [h('p', 'sall', none)]));
+  // Two walls of cards that never mix: everything the player has, then everything still missing. The rarities follow each other without a break; the frame of a card says which it is.
+  const { mine, missing } = shelves(save.owned, save.unveil), all = (list: Shelf[]) => list.flatMap((s) => s.cards), left = CARD_IDS.length - save.owned.length;
+  const wall = (cls: 'mine' | 'missing', name: string, side: HTMLElement | null, cards: HTMLElement[]) => h('section', `wall ${cls}`, h('header', 'whead', h('h2', '', name), side), cards.length ? h('div', 'grid big', ...cards) : h('p', 'wall-all', t('cards.complete')));
+  const count = h('span', 'wcount', h('b', '', String(save.owned.length)), `/${CARD_IDS.length}`);
   const classes = (['tank', 'melee', 'ranged', 'support', 'building', 'spell'] as UnitClass[]).map((k) => [k, deck.filter((c) => CARDS[c].cls === k).length] as const).filter(([, n]) => n);
   const warn = deckWarnings(deck);
   return h('div', `page cards${swapping ? ' swapping' : ''}`, h('h1', '', t('cards.title')),
@@ -63,7 +55,6 @@ export function cardsTab(refresh: () => void): HTMLElement {
       h('div', 'grid', ...deckEls),
       h('div', 'roles', ...classes.map(([k, n]) => { const e = classTag(k); e.prepend(h('b', '', String(n))); return e; })),
       h('div', 'warns', ...(warn.length ? warn.map((w) => h('p', 'warn', w)) : [h('p', 'good', t('cards.good'))]))),
-    jump,
-    half('mine', t('cards.mine'), t('cards.found', { n: save.owned.length, of: CARD_IDS.length }), kit('n-cards'), mine, ''),
-    half('missing', t('cards.missing'), left ? t('cards.missingNote') : '', svg(ICON.lock), missing, t('cards.complete')));
+    wall('mine', t('cards.mine'), count, all(mine).map(foundEl)),
+    wall('missing', t('cards.missing'), left ? h('span', 'wcount', svg(ICON.lock), h('b', '', String(left))) : null, all(missing).map(lockedEl)));
 }
