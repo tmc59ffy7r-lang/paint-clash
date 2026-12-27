@@ -7,7 +7,8 @@ import type { Side, Unit } from './types';
  * 1. A card says what it can attack in one word ("targets" in cards.json). Nothing else is ever attacked.
  * 2. Enemies always come before ground: with a valid enemy in sight a character goes for it, and breaks ground only when there is none.
  * 3. A chosen target is kept until it dies, stops being valid or gets away (see "lost").
- * 4. The only exceptions are in "interrupts": an enemy character that steps right in front of somebody who has not reached
+ * 4. A Straw Man takes over the target of everybody it can draw, and keeps it while they stay near (see "drawnBy").
+ * 5. The only other exceptions are in "interrupts": an enemy character that steps right in front of somebody who has not reached
  *    its target yet, or who is busy with a building.
  */
 export type Targets = 'all' | 'ground' | 'air' | 'units' | 'buildings';
@@ -36,9 +37,18 @@ const reach = (d: CardDef) => Math.max(d.sight, d.range);
 
 export function lost(u: Unit): boolean { const t = u.target!; return !isValid(u.def, u.side, t) || gap(u, t) > reach(u.def) + 0.8; }
 
+/** Whether the Straw Man t can draw u: u is close enough, t is something u may attack at all, and u did not just give up on reaching it. Rollers never turn; a building only turns to what it can hit from where it stands. */
+export function drawnBy(u: Unit, t: Unit, time: number): boolean {
+  const d = u.def, p = t.def.power; if (p?.type !== 'taunt' || t.deploy > 0 || u.deploy > 0 || !d.damage || d.power?.type === 'rush' || !isValid(d, u.side, t)) return false;
+  if ((u.ignoreId === t.id && time < u.ignoreUntil) || dist(u.x, u.y, t.x, t.y) - d.radius > p.radius!) return false;
+  const off = gap(u, t); return d.kind === 'unit' || (off <= d.range && off >= (d.minRange ?? -9));
+}
+
 /** An enemy character right in front of u that u may turn to, although it already has a target. */
-export function interrupts(u: Unit, units: Unit[]): Unit | null {
+export function interrupts(u: Unit, units: Unit[], time: number): Unit | null {
   const t = u.target!, d = u.def, off = gap(u, t);
+  // Nothing takes the eyes off a Straw Man. Without this, anybody standing next to it breaks its spell at once.
+  if (drawnBy(u, t, time)) return null;
   // Nobody walks on towards a distant target while another enemy is already within reach.
   if (d.targets !== 'buildings' && d.damage > 0 && d.power?.type !== 'rush' && off > d.range + 0.4) {
     let near: Unit | null = null, nd = Math.min(d.range, 2);

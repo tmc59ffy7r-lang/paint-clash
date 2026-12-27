@@ -68,3 +68,24 @@ describe('new fighters', () => {
   it('Bellows Bear throws small ones back, not giants', () => { const far = (c: CardId) => { const m = arena(), e = tough(add(m, 1, c, 9, 13)); e.stunUntil = 1e9; tough(add(m, 0, 'bellowsBear', 9, 15)); let y = 13, moved = 0; run(m, 4, (es) => { if (es.some((q) => q.type === 'gust')) y = Math.min(y, e.y); moved = Math.max(moved, 13 - e.y); }); return moved; }; expect(far('bristle')).toBeGreaterThan(far('bigBucket')); });
   it('Shield Badger takes part of the damage for a friend next to it', () => { const m = arena(), g = tough(add(m, 0, 'shieldBadger', 9, 17)), f = tough(add(m, 0, 'bristle', 9.9, 17)); g.stunUntil = f.stunUntil = 1e9; tough(add(m, 1, 'needle', 9.9, 12)); run(m, 5); expect(f.hp + g.hp).toBeLessThan(2e6); expect(g.hp).toBeLessThan(1e6); });
 });
+
+describe('Straw Man', () => {
+  const drawn = fighters.filter((c) => canTarget(CARDS[c], CARDS.strawMan) && CARDS[c].power?.type !== 'rush' && CARDS[c].kind === 'unit');
+  for (const c of drawn) it(`${c} goes for it and stays on it, even with a Tank in the way`, () => {
+    for (const side of [0, 1] as const) for (const [gx, gy] of [[9.4, 1.4], [10, 2.6], [9.6, -2]]) {
+      const m = arena(), f = side ? 1 : -1, s = tough(add(m, side, 'strawMan', 9, 14 - f * 2)), g = tough(add(m, side, 'bigBucket', gx, s.y + f * gy)), e = tough(add(m, (1 - side) as 0 | 1, c, 9, s.y + f * 3.2)); s.def = { ...s.def, lifetime: 99 }; g.damage = 1; let at = 0;
+      run(m, 6, () => { at += 1; if (at > 6 && m.units.includes(e)) expect(e.target, `side ${side}, tank at ${gx},${gy}`).toBe(s); });
+    }
+  });
+  it('blows really land on it while somebody fights beside it', () => { const m = arena(), s = tough(add(m, 0, 'strawMan', 9, 16)); tough(add(m, 0, 'bigBucket', 10.2, 14.8)); tough(add(m, 1, 'bristle', 9, 13)); run(m, 6); expect(s.hp).toBeLessThan(1e6 - 200); });
+  it('leaves alone who cannot attack it, who is far away, and mortars that are too close', () => {
+    const m = arena(), s = tough(add(m, 0, 'strawMan', 9, 16)), shade = tough(add(m, 1, 'shade', 9, 14)), hook = tough(add(m, 1, 'skyhook', 8, 14)), far = tough(add(m, 1, 'bristle', 9, 8)); far.def = { ...far.def, speed: 0 }; run(m, 2); for (const u of [shade, hook, far]) expect(u.target).not.toBe(s);
+    const n = arena(), q = tough(add(n, 0, 'strawMan', 9, 14.6)), mortar = tough(add(n, 1, 'inkMortar', 9, 12.4)); run(n, 3); expect(mortar.target).not.toBe(q);
+  });
+  it('lets go when it falls, and its time runs out', () => { const m = arena(), s = add(m, 0, 'strawMan', 9, 16), e = tough(add(m, 1, 'bristle', 9, 13.5)); e.damage = 1; run(m, 2); expect(e.target).toBe(s); run(m, CARDS.strawMan.lifetime!); expect(m.units).not.toContain(s); expect(e.target).not.toBe(s); });
+  it('can be hurt, stopped and mended like any building', () => {
+    const m = arena(), s = add(m, 0, 'strawMan', 9, 16); m.deploy(1, 'paintBomb', 9, 16); run(m, 2); expect(s.hp).toBeLessThan(s.maxHp); const low = s.hp; add(m, 0, 'tinkerToad', 9, 18); run(m, 4); expect(s.hp).toBeGreaterThan(low);
+    const j = arena(), w = tough(add(j, 0, 'strawMan', 9, 16)); j.deploy(1, 'stickyJam', 9, 16); run(j, 1.4); expect(w.stunUntil).toBeGreaterThan(j.time); const e = tough(add(j, 1, 'bristle', 9, 13)); tough(add(j, 0, 'bigBucket', 9.8, 14.6)); run(j, 0.5); expect(e.target).not.toBe(w);
+  });
+  it('comes out of the hand onto the field, and only on own ground', () => { const m = new Match({ seed: 2, decks: [['strawMan', 'bristle', 'needle', 'popper', 'droplets', 'roller', 'sponge', 'fountain'], []] as any }); for (let i = 0; i < 40; i++) m.step(); const at = m.players[0].hand.indexOf('strawMan'); m.players[0].energy = 10; if (at < 0) m.players[0].hand[0] = 'strawMan'; const k = Math.max(0, at); expect(m.play(0, k, 9, 6)).toBe(false); expect(m.play(0, k, 9, 17)).toBe(true); expect(m.units.some((u) => u.card === 'strawMan' && u.x === 9 && u.y === 17)).toBe(true); expect(m.players[0].energy).toBeCloseTo(8, 1); });
+});

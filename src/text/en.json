@@ -117,7 +117,12 @@
   "cards": {
     "title": "Cards",
     "deck": "Battle deck",
-    "collection": "Collection",
+    "mine": "My cards",
+    "missing": "Not unlocked",
+    "missingNote": "Find them in chests",
+    "left": "{n} to find",
+    "complete": "You have every card in the game!",
+    "inDeck": "In deck",
     "avg": "Average cost",
     "tapHint": "Tap a card for details",
     "swapHint": "Choose a card to replace",

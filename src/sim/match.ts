@@ -1,6 +1,6 @@
 import { CARDS, CLASSES, RULES, type CardId } from '../data';
 import { Rng } from './rng';
-import { flatShot, gap, hidden, inTheWay, interrupts, isBack, isFront, isValid, lost, pickTarget } from './targeting';
+import { drawnBy, flatShot, gap, hidden, inTheWay, interrupts, isBack, isFront, isValid, lost, pickTarget } from './targeting';
 import type { CardStats, DamageTag, MatchOptions, MatchResult, PendingSpell, Phase, PlayerState, Projectile, Side, SimEvent, Unit, UnitState } from './types';
 
 export const COLS = RULES.arena.cols;
@@ -187,7 +187,7 @@ export class Match {
         target: null, retarget: 0, chase: 0, ignoreId: -1, ignoreUntil: 0, windup: 0, cooldown: 0, hits: 0,
         goal: -1, regoal: 0, bannedGoal: -1, slowUntil: 0, moving: false,
         watchX: ux, watchY: uy, watchT: 0, stuckTime: 0, absorbed: 0,
-        dirY: side === 0 ? -1 : 1, laneX: ux, pulse: def.power?.type === 'summon' ? 1.2 : def.power?.pulseSec && def.power.type !== 'spread' ? def.power.pulseSec : 0, paintRadius: 0, slot: i, spilled: false, ghostUntil: 0,
+        dirY: side === 0 ? -1 : 1, laneX: ux, pulse: def.power?.type === 'summon' ? 1.2 : def.power?.type === 'taunt' ? 0 : def.power?.pulseSec && def.power.type !== 'spread' ? def.power.pulseSec : 0, paintRadius: 0, slot: i, spilled: false, ghostUntil: 0,
         combat: false, recover: 0, lunge: 0, lungeCooldown: 0, lungeHit: false, cover: false, pressed: false, stamina: RANGED.retreatSec, hold: 0, freeUntil: 0, closest: 1e9, run: 0, kills: 0, shieldUntil: 0, coatUntil: 0, rustUntil: 0, extraLife: 0, streak: 0, streakId: -1, stunUntil: 0, hasteUntil: 0, haste: 0,
         siegeTile: -1, momentumUntil: 0, defending: -1, backup: 0, mired: false, state: 'landing', stateT: 0, hurtAt: -99,
       };
@@ -455,7 +455,7 @@ export class Match {
       this.lookAround(u);
       // A target is kept once chosen. See targeting.ts for the only reasons to change it.
       if (!u.target) this.setTarget(u, pickTarget(u, this.units, this.time));
-      else { const near = interrupts(u, this.units); if (near) this.setTarget(u, near); }
+      else { const near = interrupts(u, this.units, this.time); if (near) this.setTarget(u, near); }
       if (!u.target && u.recover <= 0) this.leaveCombat(u, false);
     }
 
@@ -778,7 +778,7 @@ export class Match {
       } else if (p.type === 'bell') { for (const b of this.units) if (b !== u && b.side === u.side && b.def.kind === 'building' && !b.dead && !hidden(b) && dist(b.x, b.y, u.x, u.y) - b.def.radius <= r) { this.hurry(b, p.haste!, p.pulseSec + 0.3); n++; } }
       else if (p.type === 'taunt') {
         // Everybody who can hit it at all turns to it, and stays on it by the normal rule.
-        for (const e of this.units) if (e.deploy <= 0 && e.def.damage > 0 && e.def.power?.type !== 'rush' && isValid(e.def, e.side, u) && e.target !== u && e.target?.def.power?.type !== 'taunt' && dist(e.x, e.y, u.x, u.y) - e.def.radius <= r && (e.def.kind === 'unit' || gap(e, u) <= e.def.range)) { this.setTarget(e, u); e.windup = 0; e.siegeTile = -1; n++; }
+        for (const e of this.units) if (e.target !== u && drawnBy(e, u, this.time) && !(e.target?.def.power?.type === 'taunt' && !lost(e))) { this.setTarget(e, u); e.windup = 0; e.siegeTile = -1; e.recover = 0; n++; }
       } else if (p.type === 'trap' && u.age >= 1) {
         const near = (e: Unit, q: number) => e.side !== u.side && !e.dead && !hidden(e) && !e.def.flying && e.def.kind === 'unit' && e.deploy <= 0 && dist(e.x, e.y, u.x, u.y) - e.def.radius <= q;
         if (this.units.some((e) => near(e, 0.7))) {
