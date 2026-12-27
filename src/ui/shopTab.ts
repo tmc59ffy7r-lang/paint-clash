@@ -8,7 +8,7 @@ import { chestPicture } from './chestArt';
 import { button, cardEl, coins, feedback, gems, h, ICON, kit, modal, svg, toast } from './dom';
 import { showDetails } from './details';
 import { buyPack, PACKS, priceText, type Pack } from './payments';
-import { adGift, adsLeft, CHESTS, claimDaily, claimPrize, DAILY, dailyReady, grant, rollChest, TIERS, WIN_ODDS, type ChestDef, type ChestTier, type Money } from './rewards';
+import { adGift, adsLeft, CHESTS, claimDaily, DAILY, dailyReady, grant, rollChest, TIERS, WIN_ODDS, type ChestDef, type ChestTier, type Money } from './rewards';
 import { findable } from '../data/arenas';
 import { collect, owns, persist, save, today, upgradeNeeds } from './save';
 
@@ -31,12 +31,6 @@ function chestSheet(tier: ChestTier, name: string, c: ChestDef, action: HTMLElem
     h('b', 'chodds', t('shop.oddsHint')), oddsList(c), action));
   m.root.addEventListener('click', (e) => { if (e.target === m.root) m.close(); }); return m;
 }
-/** Chests won in battle that are still closed. */
-function prizeStrip(refresh: () => void): HTMLElement | null {
-  const next = save.prizes[0], n = save.prizes.length; if (!next) return null;
-  return h('div', `wintrack ready t-${next.tier}`, h('div', 'chestart mini', chestPicture(next.tier, 74).el), h('div', 'tinfo', h('b', '', t(`shop.chest.${next.tier}`)), h('p', '', t(n === 1 ? 'shop.waiting1' : 'shop.waiting', { n }))), button('btn go', () => { const p = claimPrize(next.id); if (p) openChest(p.tier, p.loot, refresh); }, t('shop.claim')));
-}
-
 export function shopTab(refresh: () => void): HTMLElement {
   const buy = (kind: Money, price: number, then: () => void) => { if (save[kind] < price) { feedback.play('deny'); toast(t(kind === 'gems' ? 'shop.poorGems' : 'shop.poor')); return false; } save[kind] -= price; persist(); feedback.play(kind === 'gems' ? 'crystal' : 'coin'); then(); return true; };
 
@@ -76,7 +70,7 @@ export function shopTab(refresh: () => void): HTMLElement {
   // ---- packs for real money
   const pack = (kind: Money, p: Pack, i: number) => button(`stile pack ${kind} p${i}`, () => void purchase(kind, p, i, refresh), h('b', 'dname', t(`shop.pack.${p.id}`)), h('span', 'dpic', h('i', 'pglow'), kit(`s-${kind === 'gems' ? 'gem' : 'coin'}${i + 1}`, 'ppic'), h('b', 'amount', money(p.amount))), h('span', 'dprice', priceText(p)));
 
-  return h('div', 'page shop', prizeStrip(refresh),
+  return h('div', 'page shop',
     ribbon('shop.daily', '', clock), h('div', 'deals', h('div', 'giftwrap', gift, about), ...deals),
     ribbon('shop.gifts', 'green', h('small', 'ribnote', t('shop.giftsHint'))), h('div', 'gifts2', ad('gems'), ad('coins')),
     ribbon('shop.chests'), h('div', 'deals two', ...TIERS.map(chest)), odds,

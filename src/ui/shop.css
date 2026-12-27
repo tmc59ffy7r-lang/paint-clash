@@ -1,6 +1,6 @@
 /* The shop: ribbons, raised tiles, big prices. */
 .page.shop { padding:10px 12px 30px; position:relative; }
-.rib { position:relative; margin:22px 0 14px; text-align:center; } .page.shop > .rib:first-child { margin-top:4px; } .wintrack + .rib { margin-top:6px; }
+.rib { position:relative; margin:22px 0 14px; text-align:center; } .page.shop > .rib:first-child { margin-top:4px; } 
 .rib h2 { position:relative; z-index:1; height:46px; margin:0 6px; font-size:0; display:grid; place-items:center; background:linear-gradient(#f3f0ff, #a79bd0); clip-path:polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%,13px 50%); }
 .rib h2::before { content:''; position:absolute; inset:3px 5px; clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%,12px 50%); background:linear-gradient(rgba(255,255,255,.28), transparent 45%), linear-gradient(90deg, #5b36b8, #8a5cf0 50%, #5b36b8); }
 .rib h2 span { position:relative; font-size:25px; line-height:1.3; font-weight:900; color:#fff; -webkit-text-stroke:.2em #1f0f3d; paint-order:stroke fill; letter-spacing:.01em; }

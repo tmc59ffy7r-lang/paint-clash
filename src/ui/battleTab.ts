@@ -7,7 +7,8 @@ import { canInstall, install } from './install';
 import { friendBattle, searchGlobal } from './online';
 import { homeArena, trophies } from './arenas';
 import { diorama, nameOf, progress, tinted } from './diorama';
-import { DAILY, dailyReady } from './rewards';
+import { openChest } from './chest';
+import { claimPrize, DAILY, dailyReady } from './rewards';
 import { persist, save } from './save';
 
 export interface HomeActions { refresh(): void; play(): void; how(): void; settings(): void; /** Opens the shop right at one of its things. */ shelf(cls: string): void; go(tab: 'shop' | 'cards' | 'friends' | 'profile'): void; /** All arenas. */ road(): void }
@@ -44,7 +45,7 @@ export function battleTab(a: HomeActions): HTMLElement {
     h('div', 'hhead', button('hcard', () => a.go('profile'), h('span', `medal r-${CARDS[lead].rarity}`, cardPicture(lead)), h('span', 'hname', h('b', '', net.me?.name ?? t('hud.you')), h('span', 'hbar', got, h('em', '', t('home.collection', { n: owned, m: all }))))),
       h('div', 'tiles', tile('', svg(ICON.friends), t('home.addFriend'), () => a.go('friends')), save.learned ? null : tile('howto', kit('i-play'), t('battle.how'), a.how), tile('gear', kit('i-gear'), t('settings.title'), a.settings))),
     h('div', 'hmid', arenaButton(a.road),
-      h('div', 'hsides', prize ? side('hchest', chestPicture(prize.tier, 62).el, t('home.chest'), () => a.shelf('wintrack'), save.prizes.length) : null, side(`hchest${dailyReady() ? ' free' : ''}`, chestPicture(DAILY.look, 62).el, t(dailyReady() ? 'home.free' : 'home.daily'), () => a.shelf('freebie'), dailyReady() ? 1 : 0), canInstall() ? side('getapp', kit('i-bucket'), t('home.install'), () => void install()) : null)),
+      h('div', 'hsides', prize ? side('hchest', chestPicture(prize.tier, 62).el, t('home.chest'), () => { const p = claimPrize(prize.id); if (p) openChest(p.tier, p.loot, a.refresh); }, save.prizes.length) : null, side(`hchest${dailyReady() ? ' free' : ''}`, chestPicture(DAILY.look, 62).el, t(dailyReady() ? 'home.free' : 'home.daily'), () => a.shelf('freebie'), dailyReady() ? 1 : 0), canInstall() ? side('getapp', kit('i-bucket'), t('home.install'), () => void install()) : null)),
     h('div', 'hrow', deck,
       h('div', `bigplay${can ? '' : ' off'}`, h('i', 'bglow'), button(`btn play${can ? '' : ' off'}`, start, h('i', 'bshine'), h('span', 'btxt', h('b', '', t('modes.battle')), h('small', '', !full ? t('modes.needDeck') : bot ? t('hud.bot', { level: t(`battle.difficulty.${save.difficulty}`) }) : t('home.random'))))),
       mode));

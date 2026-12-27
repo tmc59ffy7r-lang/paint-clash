@@ -276,7 +276,6 @@
     "ready": "Upgrade!",
     "need": "{have}/{need}",
     "maxed": "Max level",
-    "claim": "Open",
     "taps": {
       "common": [
         "Knock knock",
@@ -302,8 +301,6 @@
     "done0": "OK",
     "winTitle": "Every win earns a chest",
     "winText": "Chances for each win:",
-    "waiting1": "Won in battle, ready to open",
-    "waiting": "{n} chests won in battle are waiting",
     "newCards": "New cards appear first",
     "dailyIn": "New deals in {time}",
     "hours": "{h}h {m}min",
@@ -1600,7 +1597,7 @@
   "home": {
     "coins": "{n} coins. Open the shop",
     "gems": "{n} diamonds. Open the shop",
-    "chest": "Chest",
+    "chest": "Won chest",
     "daily": "Daily",
     "install": "Install",
     "deck": "Deck",

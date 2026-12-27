@@ -16,7 +16,7 @@
 .page h2 .kit { width:1.35em; height:1.35em; vertical-align:-.32em; margin-right:.3em; }
 .sheet { background:none; border:solid transparent; border-width:26px; border-image:var(--k-panel-stone) 52 54 fill / 34px; border-radius:0; padding:4px; filter:drop-shadow(0 8px 0 rgba(20,10,32,.35)); } .x { right:-14px; top:-14px; }
 .deckbox { background:none; border:solid transparent; border-width:18px 16px; border-image:var(--k-panel-woodstone) 46 48 fill / 26px; border-radius:0; box-shadow:none; padding:0; } .deckbox h2, .deckbox .avg b, .deckbox .avg small { color:#fff; text-shadow:0 1px 0 #4a2a15, 0 0 4px #4a2a15; } .deckbox .warns p { color:var(--ink); }
-.wintrack { border:solid transparent; border-width:15px 17px; border-image:var(--k-panel-copper) 40 42 fill / 21px; border-radius:0; background:none; box-shadow:none; padding:0; }
+
 .offer.day { background:none; border:solid transparent; border-width:10px 8px 9px; border-image:var(--k-panel-copper) 40 42 fill / 15px; border-radius:0; box-shadow:none; padding:9px 1px 1px; } .odds .o .kit { width:17px; height:17px; border:0; border-radius:0; background-color:transparent !important; } .odds .r-uncommon .kit { background:var(--k-i-blot-orange) center/contain no-repeat; } .odds .r-common .kit { background:var(--k-i-blot-blue) center/contain no-repeat; } .odds .r-epic .kit { background:var(--k-i-blot-purple) center/contain no-repeat; }
 .wodds { display:grid; grid-template-columns:auto auto; gap:2px 10px; font-size:12.5px; font-weight:700; } .wodds span { display:flex; align-items:center; gap:5px; } .wodds i { width:10px; height:10px; border-radius:3px; border:2px solid var(--ink); background:#d79a5c; } .wodds .t-rare i { background:#3f8fe8; } .wodds .t-epic i { background:#9a3df0; } .wodds .t-legendary i { background:#ffc93c; }
 
@@ -82,7 +82,7 @@
 .x .ico, .x .ico * { stroke:#fff !important; } .btn.up:not(.off), .btn.up .coins { color:#fff; background:none !important; }
 .classbox .up, .classbox .down { color:#fff !important; } .classbox { border-radius:10px; }
 @media (max-width:400px) { .who > span.ptw:not(.tw):not(.ico) { top:0; } .who .tw { width:14px; height:17px; } .who > span.pname:not(.tw):not(.ico) { font-size:10.5px; } }
-.wintrack { flex-wrap:wrap; } .wintrack .wodds { flex:1 0 100%; grid-template-columns:repeat(4,auto); justify-content:space-between; gap:2px 4px; font-size:11.5px; }
+
 .tut .hudrow { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px; } .who .ico.shieldn { position:absolute; width:20px; height:20px; margin-left:-10px; top:26%; }
 .wpool { aspect-ratio:1.5; height:auto; max-height:70%; }
 .modal.sheetup .x { right:-4px; top:-4px; }
