@@ -3,7 +3,7 @@ import type { Match } from '../sim/match';
 import type { MatchResult, Side } from '../sim/types';
 
 /** Messages between the game and the server. Requests carry "i" and get exactly one answer with the same "i". */
-export const PROTOCOL = 12;
+export const PROTOCOL = 13;
 export type Presence = 'online' | 'battle' | 'offline';
 /** Another player as others may see them. Internal ids and tokens are never sent. */
 export interface PublicPlayer { code: string; name: string; rating: number }

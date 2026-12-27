@@ -42,7 +42,8 @@ export interface Unit {
   hasteUntil: number; haste: number;
   /** A ghostly copy of somebody else: weaker, and it can never be copied or called back again. */ copy: boolean;
   /** Marked by a Fox Bard / hit harder next to a forge / hidden by pixie dust / tied down by a web / frozen solid / on fire, until this time. */
-  markUntil: number; mightUntil: number; might: number; cloakUntil: number; rootUntil: number; iceUntil: number; fireUntil: number; fire: { amount: number; side: Side; card: CardId; next: number } | null;
+  markUntil: number; mightUntil: number; might: number; cloakUntil: number; rootUntil: number; iceUntil: number; fireUntil: number; fire: { amount: number; side: Side; card: CardId; /** Who lit it. It goes out with them. */ src: Unit; next: number } | null;
+  /** Just won a fight: does not dry out or sink into enemy paint until this time. */ calmUntil: number;
   /** When its once-in-a-while trick is ready again. */ readyAt: number; /** No web holds it before this time. */ webFreeAt: number;
   /** Tile of enemy ground it is breaking right now, or -1. */
   siegeTile: number;

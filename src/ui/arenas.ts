@@ -6,8 +6,9 @@ import { persist, save } from './save';
 
 /** What the arenas mean for this player. The rules are in data/arenas.ts; the trophies are the rating that online battles always had. */
 export const trophies = (): number => net.me?.rating ?? save.trophies;
-/** Where the player stands right now. Goes down again when trophies are lost. */
-export const homeArena = (): Arena => arenaAt(trophies());
+/** Where the player stands with this many trophies. Goes down again when trophies are lost, but never because an arena started to take more of them. */
+export const placeAt = (n: number): Arena => { const at = arenaAt(n), kept = arenaById(save.hold); return kept && kept.trophies > at.trophies && n >= (kept.was ?? kept.trophies) ? kept : at; };
+export const homeArena = (): Arena => placeAt(trophies());
 /** The furthest arena ever reached. Never goes down. */
 export const bestArena = (): Arena => highest(save.arenas);
 

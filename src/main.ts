@@ -7,6 +7,7 @@ import './ui/stage.css';
 import './ui/shop.css';
 import './ui/launch.css';
 import './ui/premium.css';
+import './ui/results.css';
 import { paintCards } from './ui/cardArt';
 import { CARD_IDS, CONFIG } from './data';
 import { t } from './text';

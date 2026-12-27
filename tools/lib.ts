@@ -20,7 +20,7 @@ export function playGame(seed: number, decks: [CardId[], CardId[]], skill: [Diff
   const bots = [new Bot(match, 0, skill[0], seed * 7 + 1), new Bot(match, 1, skill[1], seed * 13 + 5)];
   let maxUnits = 0, stuck = 0, midTowers = 0;
   while (!match.result) {
-    const order = match.tick & 1 ? [0, 1] : [1, 0];
+    const order = match.tick & 1 ? [1, 0] : [0, 1];
     for (const i of order) bots[i].update();
     match.step();
     if (match.tick === (RULES.match.lengthSec / 2) * RULES.tickRate) for (const s of [0, 1] as const) for (const u of match.towers(s)) midTowers += ((s ? -1 : 1) * u.hp) / u.maxHp;

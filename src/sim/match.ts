@@ -53,7 +53,7 @@ export class Match {
   /** Characters that fell a moment ago, for the Grave Oracle. */
   private fallen: { side: Side; card: CardId; x: number; y: number; t: number }[] = [];
   private nextId = 1;
-  private damageQueue: { unit: Unit; amount: number; side: Side; card: CardId; tag: DamageTag; by: Unit | null }[] = [];
+  private damageQueue: { unit: Unit; amount: number; side: Side; card: CardId; tag: DamageTag; by: Unit | null; src: Unit | null; last: boolean }[] = [];
   private readonly endless: boolean;
   /** Ground lead of side 0 when the tick began, before falling towers change it. */
   private edgeBefore = 0;
@@ -194,7 +194,7 @@ export class Match {
         watchX: ux, watchY: uy, watchT: 0, stuckTime: 0, absorbed: 0,
         dirY: side === 0 ? -1 : 1, laneX: ux, pulse: def.power?.type === 'summon' ? 1.2 : def.power?.type === 'taunt' ? 0 : def.power?.pulseSec && def.power.type !== 'spread' ? def.power.pulseSec : 0, paintRadius: 0, slot: i, spilled: false, ghostUntil: 0,
         combat: false, recover: 0, lunge: 0, lungeCooldown: 0, lungeHit: false, cover: false, pressed: false, stamina: RANGED.retreatSec, hold: 0, freeUntil: 0, closest: 1e9, run: 0, kills: 0, shieldUntil: 0, coatUntil: 0, rustUntil: 0, extraLife: 0, streak: 0, streakId: -1, stunUntil: 0, hasteUntil: 0, haste: 0,
-        copy: false, markUntil: 0, mightUntil: 0, might: 0, cloakUntil: 0, rootUntil: 0, iceUntil: 0, fireUntil: 0, fire: null, readyAt: 0, webFreeAt: 0,
+        copy: false, markUntil: 0, mightUntil: 0, might: 0, cloakUntil: 0, rootUntil: 0, iceUntil: 0, fireUntil: 0, fire: null, calmUntil: 0, readyAt: 0, webFreeAt: 0,
         siegeTile: -1, momentumUntil: 0, defending: -1, backup: 0, mired: false, state: 'landing', stateT: 0, hurtAt: -99,
       };
       this.units.push(u);
@@ -230,7 +230,7 @@ export class Match {
 
     // Alternate the update order every tick so neither side gets a hidden advantage.
     const n = this.units.length;
-    for (let i = 0; i < n; i++) { const u = this.units[this.tick & 1 ? i : n - 1 - i]; this.updateUnit(u); this.updateState(u); }
+    for (let i = 0; i < n; i++) { const u = this.units[this.tick & 1 ? i : n - 1 - i]; if (u.dead) continue; this.updateUnit(u); this.updateState(u); }
     this.separate();
     this.updateShots();
     this.updateSpells();
@@ -262,7 +262,7 @@ export class Match {
   /** Overtime: all towers drip away, faster the more ground the enemy holds, so ground breaks every tie. */
   private meltTowers(): void {
     const held = [this.share(0), this.share(1)], fell: Unit[] = [];
-    for (const u of this.units) if (u.def.tower && !u.dead) { u.hp -= u.maxHp * RULES.towers.melt * held[1 - u.side] * DT; if (u.hp <= 0) { u.dead = true; fell.push(u); } }
+    for (const u of this.units) if (u.def.tower && !u.dead) { u.hp -= u.maxHp * RULES.towers.melt * held[1 - u.side] * DT; if (u.hp <= 0) { this.defeat(u); fell.push(u); } }
     for (const u of fell) { this.events.push({ type: 'death', unit: u, killer: null }); this.towerFell(u); }
   }
   /** A fallen tower bursts and its ground goes to the attacker. */
@@ -446,13 +446,14 @@ export class Match {
     // Characters are made of paint and slowly dry out, so a won fight is an opening, not a permanent army.
     if (def.kind === 'unit' && M.dryOutSec > 0) {
       u.mired = !def.flying && this.owner(u.x, u.y) !== u.side;
-      u.hp -= u.maxHp * (1 / M.dryOutSec + (u.mired ? S.bitePerSec : 0)) * DT;
-      if (u.hp <= 0) { u.dead = true; u.hp = 0; this.deathPower(u); this.events.push({ type: 'expire', unit: u }); return; }
+      // Whoever just won a fight catches its breath first: nothing may wear it down while no enemy is left.
+      if (this.time >= u.calmUntil) u.hp -= u.maxHp * (1 / M.dryOutSec + (u.mired ? S.bitePerSec : 0)) * DT;
+      if (u.hp <= 0) { this.defeat(u); this.deathPower(u); this.events.push({ type: 'expire', unit: u }); return; }
     }
     if (u.cloakUntil > 0 && u.cloakUntil <= this.time) u.cloakUntil = 0;
-    if (u.fire && u.fireUntil > this.time) { if (this.time >= u.fire.next) { u.fire.next += 0.5; this.queueDamage(u, u.fire.amount, u.fire.side, u.fire.card); } } else u.fire = null;
+    if (u.fire && u.fireUntil > this.time && !u.fire.src.dead) { if (this.time >= u.fire.next) { u.fire.next += 0.5; this.queueDamage(u, u.fire.amount, u.fire.side, u.fire.card, 'normal', null, u.fire.src); } } else u.fire = null;
     // A building's time runs out even while something keeps it from working.
-    if (def.lifetime && u.age >= def.lifetime + u.extraLife) { u.dead = true; this.events.push({ type: 'expire', unit: u }); this.hatch(u); return; }
+    if (def.lifetime && u.age >= def.lifetime + u.extraLife) { this.defeat(u); this.events.push({ type: 'expire', unit: u }); this.hatch(u); return; }
     if (this.time < u.stunUntil) { u.windup = 0; u.siegeTile = -1; this.brake(u); return; }
     const slow = (this.time < u.slowUntil ? 1 - CARDS.frostCan.spell!.slow! : 1) * (this.time < u.hasteUntil ? 1 + u.haste : 1) * (this.time < u.rustUntil ? 1 - CARDS.rustMoth.power!.share! : 1) * (def.power?.type === 'rage' ? 1 + def.power.haste! * (1 - u.hp / u.maxHp) : 1);
     const tempo = slow * (u.cover ? 1 + RANGED.coverHaste : 1) * (u.pressed ? RANGED.pressedTempo : 1);
@@ -598,7 +599,7 @@ export class Match {
   /** Lands a blow on the ground by hand. The ground splashes back, harder when it is well defended. */
   private breakGround(u: Unit, x: number, y: number, power: number, r: number, sweep: boolean, crash: boolean): void {
     const guard = this.guardAt((1 - u.side) as Side, x, y), taken = this.pressure(u.side, u.card, x, y, r, power, guard, true);
-    u.hp = Math.max(1, u.hp - u.maxHp * S.backlash * (1 + 2 * guard));
+    if (this.time >= u.calmUntil) u.hp = Math.max(1, u.hp - u.maxHp * S.backlash * (1 + 2 * guard));
     if (taken) this.onTilesTaken(u, taken);
     this.events.push({ type: 'pound', unit: u, x, y, taken, guard, sweep, crash });
   }
@@ -803,8 +804,8 @@ export class Match {
       } else if (p.type === 'trap' && u.age >= 1) {
         const near = (e: Unit, q: number) => e.side !== u.side && !e.dead && !hidden(e) && !e.def.flying && e.def.kind === 'unit' && e.deploy <= 0 && dist(e.x, e.y, u.x, u.y) - e.def.radius <= q;
         if (this.units.some((e) => near(e, 0.7))) {
-          for (const e of this.units) if (near(e, r)) { this.queueDamage(e, Math.round(p.amount! * power), u.side, u.card, 'normal', u); e.stunUntil = Math.max(e.stunUntil, this.time + p.sec!); }
-          this.events.push({ type: 'snap', unit: u, r }, { type: 'expire', unit: u }); this.capture(u.side, u.card, u.x, u.y, r * 0.75); u.dead = true; return;
+          this.defeat(u); for (const e of this.units) if (near(e, r)) { this.queueDamage(e, Math.round(p.amount! * power), u.side, u.card, 'normal', u); e.stunUntil = Math.max(e.stunUntil, this.time + p.sec!); }
+          this.events.push({ type: 'snap', unit: u, r }, { type: 'expire', unit: u }); this.capture(u.side, u.card, u.x, u.y, r * 0.75); return;
         }
       }
       else if (p.type === 'grow') { if (u.streak < p.every!) { const lvl = u.copy ? power : u.maxHp / u.def.hp / (1 + p.share! * u.streak); u.streak++; u.damage += Math.round(u.def.damage * lvl * p.amount!); const more = Math.round(u.def.hp * lvl * p.share!); u.maxHp += more; u.hp += more; this.magic('grow', u, u.side, u.x, u.y); } }
@@ -900,7 +901,7 @@ export class Match {
     const pw = u.def.power, lunge = u.lungeHit; u.lungeHit = false;
     if (pw?.type === 'detonate') {
       this.events.push({ type: 'strike', unit: u, sweep: false, target: t, lunge, tx: t.x, ty: t.y });
-      this.burst(u, pw.radius!, u.damage); u.dead = true; u.hp = 0; this.events.push({ type: 'expire', unit: u }); return;
+      this.defeat(u); this.burst(u, pw.radius!, u.damage); this.events.push({ type: 'expire', unit: u }); return;
     }
     const last = pw?.type === 'finish' && t.def.kind === 'unit' && t.hp <= t.maxHp * pw.share!, force = this.force(u) * this.ambush(u); if (last) this.magic('finish', t, u.side, u.x, u.y);
     const amount = Math.round(force * (lunge ? MELEE.lungeDamage : 1) * (last ? pw!.ram! : 1) * (t.def.heavy ? pw?.vsHeavy ?? 1 : 1));
@@ -959,12 +960,14 @@ export class Match {
 
   /** Hand-to-hand damage. This is where class strengths apply: Melee tears into Ranged, Tanks shrug off close hits. */
   private hurt(unit: Unit, amount: number, by: Unit, tag: DamageTag = 'normal'): void {
+    if (unit.dead) return;
     if ((unit.def.cls === 'ranged' || unit.def.cls === 'support') && by.def.cls === 'melee') { amount *= MELEE.vsRanged; if (tag === 'normal') tag = 'strong'; }
     else if (unit.def.cls === 'tank') { amount *= 1 - TANK.armorVsMelee; if (tag === 'normal') tag = 'armor'; }
     this.queueDamage(unit, Math.round(amount), by.side, by.card, tag, by);
     if (unit.def.power?.type === 'thorns' && this.time >= unit.stunUntil) this.queueDamage(by, Math.round(amount * unit.def.power.amount!), unit.side, unit.card, 'normal', unit);
   }
-  private queueDamage(unit: Unit, amount: number, side: Side, card: CardId, tag: DamageTag = 'normal', by: Unit | null = null): void {
+  private queueDamage(unit: Unit, amount: number, side: Side, card: CardId, tag: DamageTag = 'normal', by: Unit | null = null, src: Unit | null = by): void {
+    if (unit.dead) return; const last = !!src?.dead;
     if (unit.def.tower) amount = Math.round(amount * (CARDS[card].vsTower ?? 1));
     // Moon Dancer slips away from a blow now and then, and appears a few steps further back.
     const bl = unit.def.power;
@@ -982,18 +985,33 @@ export class Match {
     // Shield Badger stands in for its friends: part of every hit on them lands on it instead.
     if (unit.def.kind === 'unit' && unit.def.power?.type !== 'guard') {
       const b = this.units.find((o) => o.side === unit.side && !o.dead && o.def.power?.type === 'guard' && o.deploy <= 0 && this.time >= o.stunUntil && dist(o.x, o.y, unit.x, unit.y) <= o.def.power.radius!);
-      if (b) { const part = Math.round(amount * b.def.power!.share!); amount -= part; tag = 'armor'; if (part > 0) this.damageQueue.push({ unit: b, amount: part, side, card, tag, by }); }
+      if (b) { const part = Math.round(amount * b.def.power!.share!); amount -= part; tag = 'armor'; if (part > 0) this.damageQueue.push({ unit: b, amount: part, side, card, tag, by, src, last }); }
     }
-    this.damageQueue.push({ unit, amount, side, card, tag, by });
+    this.damageQueue.push({ unit, amount, side, card, tag, by, src, last });
   }
 
-  /** All damage of a tick lands together, so simultaneous hits can trade evenly. */
+  /**
+   * The one way out of a battle, for characters, buildings and towers alike. From this moment on it does nothing any more: the
+   * blow it was winding up, the shots it has in the air and the fire it lit are all gone with it.
+   */
+  private defeat(u: Unit): void {
+    for (const o of this.units) if (o.side !== u.side && !o.dead && (o.target === u || u.target === o)) o.calmUntil = this.time + M.victoryCalmSec;
+    u.dead = true; u.hp = 0; u.windup = 0; u.siegeTile = -1; u.lungeHit = false; u.target = null; u.fire = null;
+    if (this.shots.some((s) => s.from === u.id)) this.shots = this.shots.filter((s) => s.from !== u.id);
+  }
+
+  /**
+   * Damage of a tick lands blow by blow. A blow only counts while the one who dealt it still stands; the exceptions are powers that
+   * happen by dying, like an explosion ('last'), and spells, which nobody on the field casts.
+   */
   private applyDamage(): void {
-    const q = this.damageQueue;
-    if (!q.length) return;
+    if (!this.damageQueue.length) return;
+    // Which side's blows land first is a coin that every phone tosses the same way, so neither side gains from it.
+    const first = Math.imul(this.tick, 2654435761) >>> 31, q = this.damageQueue.sort((a, b) => Number(a.side !== first) - Number(b.side !== first));
     this.damageQueue = [];
-    for (const { unit, amount, side, card, tag, by } of q) {
-      if (unit.dead && unit.hp <= 0) continue;
+    const fallen: Unit[] = [];
+    for (const { unit, amount, side, card, tag, by, src, last } of q) {
+      if (unit.dead || (src?.dead && !last)) continue;
       const st = this.stat(side, card), dealt = Math.ceil(Math.min(amount, Math.max(0, unit.hp)));
       st.damage += dealt;
       unit.hp -= amount; unit.hurtAt = this.time;
@@ -1006,11 +1024,9 @@ export class Match {
         unit.readyAt = 1; for (let i = 0; i < mp.every!; i++) { const c = this.copyOf(unit.side, unit.card, unit.x + (i % 2 ? 1.3 : -1.3), unit.y, mp.share!, 0.3); c.damage = Math.round(c.damage * mp.amount!); } this.magic('mirage', unit, unit.side, unit.x, unit.y);
       }
       this.pressure(side, card, unit.x, unit.y, S.hitRadius, dealt * S.hitPressure * CLASSES[CARDS[card].cls].groundPressure);
-      if (unit.hp <= 0) { unit.dead = true; st.kills++; if (by) { by.kills++; this.spoils(by, unit); } this.events.push({ type: 'death', unit, killer: by }); if (by) by.momentumUntil = this.time + S.momentumSec; if (unit.def.tower) this.towerFell(unit); else this.rout(unit, side, card); }
+      if (unit.hp <= 0) { this.defeat(unit); fallen.push(unit); if (src && !src.dead) src.calmUntil = this.time + M.victoryCalmSec; st.kills++; if (by) { by.kills++; this.spoils(by, unit); } this.events.push({ type: 'death', unit, killer: by }); if (by) by.momentumUntil = this.time + S.momentumSec; if (unit.def.tower) this.towerFell(unit); else this.rout(unit, side, card); }
     }
-    for (const { unit } of q) {
-      if (unit.dead && unit.hp <= 0) this.deathPower(unit);
-    }
+    for (const unit of fallen) this.deathPower(unit);
   }
 
   /** What a kill gives to whoever made it. */
@@ -1108,12 +1124,12 @@ export class Match {
   /** A shot reaches somebody: its damage, and whatever else it carries. A Mirror Idol sends part of it back to the shooter. */
   private hitBy(s: Projectile, e: Unit): void {
     const p = CARDS[s.card].power, by = this.units.find((u) => u.id === s.from && !u.dead) ?? null, r = e.def.power;
-    if (r?.type === 'reflect' && this.time >= e.stunUntil) { if (by) { this.queueDamage(by, Math.round(s.damage * r.share!), e.side, e.card, 'normal', e); this.magic('reflect', by, e.side, e.x, e.y); } this.queueDamage(e, Math.round(s.damage * (1 - r.amount!)), s.side, s.card, 'armor'); return; }
-    this.queueDamage(e, Math.round(s.damage), s.side, s.card); const alive = !e.def.tower;
+    if (r?.type === 'reflect' && this.time >= e.stunUntil) { if (by) { this.queueDamage(by, Math.round(s.damage * r.share!), e.side, e.card, 'normal', e); this.magic('reflect', by, e.side, e.x, e.y); } this.queueDamage(e, Math.round(s.damage * (1 - r.amount!)), s.side, s.card, 'armor', null, by); return; }
+    this.queueDamage(e, Math.round(s.damage), s.side, s.card, 'normal', null, by); const alive = !e.def.tower;
     if (s.freeze) this.freeze(e, s.freeze);
     if (p?.type === 'mark') e.markUntil = this.time + p.sec!;
     if (p?.type === 'root' && alive && e.def.kind === 'unit' && this.time >= e.webFreeAt) { e.rootUntil = this.time + p.sec!; e.webFreeAt = this.time + p.every!; this.magic('root', e, s.side, e.x, e.y); }
-    if (p?.type === 'ignite') { e.fireUntil = this.time + p.sec!; e.fire = { amount: Math.max(1, Math.round(p.amount! * (s.damage / CARDS[s.card].damage) * 10) / 10), side: s.side, card: s.card, next: e.fire?.next ?? this.time + 0.5 }; }
+    if (p?.type === 'ignite' && by) { e.fireUntil = this.time + p.sec!; e.fire = { amount: Math.max(1, Math.round(p.amount! * (s.damage / CARDS[s.card].damage) * 10) / 10), side: s.side, card: s.card, src: by, next: e.fire?.next ?? this.time + 0.5 }; }
   }
 
   /** A boomerang hits everybody on its way out, and again on its way home. Returns false when it is caught. */
@@ -1128,12 +1144,12 @@ export class Match {
   }
   /** A spark goes on from its victim to the nearest enemies around it. */
   private jump(s: Projectile, from: Unit): void {
-    const card = CARDS[s.card], p = card.power; if (p?.type !== 'chain') return;
+    const card = CARDS[s.card], p = card.power, by = this.units.find((u) => u.id === s.from) ?? null; if (p?.type !== 'chain') return;
     const seen = new Set([from]), path = [{ x: from.x, y: from.y, up: from.def.flying }]; let at = from;
     for (let i = 0; i < p.jumps!; i++) {
       let next: Unit | null = null, nd = p.radius!;
       for (const e of this.units) if (!seen.has(e) && isValid(card, s.side, e)) { const d = dist(e.x, e.y, at.x, at.y) - e.def.radius; if (d <= nd) { nd = d; next = e; } }
-      if (!next) break; seen.add(next); at = next; path.push({ x: next.x, y: next.y, up: next.def.flying }); this.queueDamage(next, Math.round(s.damage * p.share!), s.side, s.card);
+      if (!next) break; seen.add(next); at = next; path.push({ x: next.x, y: next.y, up: next.def.flying }); this.queueDamage(next, Math.round(s.damage * p.share!), s.side, s.card, 'normal', null, by);
     }
     if (path.length > 1) this.events.push({ type: 'chain', side: s.side, path });
   }

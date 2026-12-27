@@ -9,7 +9,7 @@ const ART = Object.fromEntries(Object.entries(FILES).map(([k, v]) => [k.slice(k.
 /** The painted model of an arena. */
 export function diorama(a: Arena, now = false): HTMLImageElement { const e = h('img', 'dio'); e.src = ART[a.id]; e.alt = ''; e.width = 720; e.height = 780; e.draggable = false; e.decoding = 'async'; if (!now) e.loading = 'lazy'; return e; }
 /** The way from this arena to the next, with the numbers. */
-export function progress(n: number, a: Arena): HTMLElement { const next = arenaAfter(a), fill = h('i'); fill.style.width = `${progressAt(n) * 100}%`; return h('span', 'aprog', kit('cup'), h('span', 'abar', fill, h('em', '', next ? t('arena.progress', { have: n, need: next.trophies }) : String(n)))); }
+export function progress(n: number, a: Arena): HTMLElement { const next = arenaAfter(a), fill = h('i'); fill.style.width = `${progressAt(n, a) * 100}%`; return h('span', 'aprog', kit('cup'), h('span', 'abar', fill, h('em', '', next ? t('arena.progress', { have: n, need: next.trophies }) : String(n)))); }
 export const nameOf = (a: Arena): string => t(`arena.${a.id}.name`);
 export const numberOf = (a: Arena): string => t('arena.number', { n: arenaNumber(a) });
 /** Sets --c1 and --c2 (both sides) for everything inside. */

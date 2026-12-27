@@ -37,7 +37,7 @@ export class Audit {
   constructor(private readonly m: Match) {}
   after(): void {
     const m = this.m;
-    for (const e of m.events) if (e.type === 'attack') { this.attacks++; const t = e.unit.target; if (!t || (t.dead && t.hp > 0) || gap(e.unit, t) > e.unit.def.range + 0.3) this.badAttacks++; }
+    for (const e of m.events) if (e.type === 'attack') { this.attacks++; const t = e.target; if (!t || (t.dead && !m.events.some((q) => (q.type === 'death' || q.type === 'expire') && q.unit === t)) || gap(e.unit, t) > e.unit.def.range + 0.3) this.badAttacks++; }
     const live = m.units.filter((u) => u.deploy <= 0);
     for (const u of live) {
       this.unitSeconds += DT;

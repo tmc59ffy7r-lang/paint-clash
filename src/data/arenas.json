@@ -1,5 +1,6 @@
 {
- "//": "Order = the way up. trophies: needed to open. colors: [the player, the opponent]; the other shades are worked out from them, or given in 'shades'. bot: level of the bot that steps in there. fresh: cards made for this arena. cards: older cards that are found from here on.",
+ "//": "Order = the way up. trophies: needed to open; every step is longer than the one before. was: what it took before the steps grew, so nobody who had it loses it. colors: [the player, the opponent]; the other shades are worked out from them, or given in 'shades'. bot: level of the bot that steps in there. fresh: cards made for this arena. cards: older cards that are found from here on.",
+ "road": 2,
  "bot": {
   "win": 24,
   "draw": 0,
@@ -17,6 +18,7 @@
   {
    "id": "desert",
    "trophies": 1100,
+   "was": 1100,
    "bot": "easy",
    "colors": ["#2f7df0", "#ff8f1f"],
    "fresh": ["scarabs", "tombGuard", "duneDjinn"],
@@ -24,7 +26,8 @@
   },
   {
    "id": "frozen",
-   "trophies": 1200,
+   "trophies": 1250,
+   "was": 1200,
    "bot": "normal",
    "colors": ["#2fd0f0", "#2a45bd"],
    "fresh": ["frostWolves", "icicleTower", "deepFreeze"],
@@ -32,7 +35,8 @@
   },
   {
    "id": "volcanic",
-   "trophies": 1350,
+   "trophies": 1500,
+   "was": 1350,
    "bot": "normal",
    "colors": ["#ff7a1a", "#8a3bdb"],
    "fresh": ["coalImps", "obsidianForge", "phoenix"],
@@ -40,7 +44,8 @@
   },
   {
    "id": "forest",
-   "trophies": 1500,
+   "trophies": 1850,
+   "was": 1500,
    "bot": "normal",
    "colors": ["#14bd7a", "#e2369f"],
    "fresh": ["webSpinner", "elderTreant", "pixieDust"],
@@ -48,7 +53,8 @@
   },
   {
    "id": "royal",
-   "trophies": 1700,
+   "trophies": 2300,
+   "was": 1700,
    "bot": "hard",
    "colors": ["#f4b81e", "#bd1c3f"],
    "fresh": ["crownDuelist", "treasury", "royalGriffin"],
@@ -56,7 +62,8 @@
   },
   {
    "id": "ruins",
-   "trophies": 1900,
+   "trophies": 2900,
+   "was": 1900,
    "bot": "hard",
    "colors": ["#17c9b8", "#b06a2c"],
    "fresh": ["mirrorIdol", "relicRaider", "graveOracle"],
@@ -64,7 +71,8 @@
   },
   {
    "id": "celestial",
-   "trophies": 2200,
+   "trophies": 3700,
+   "was": 2200,
    "bot": "hard",
    "colors": ["#8b57f2", "#c3cddf"],
    "fresh": ["moonDancer", "starWeaver", "twinMoon"],

@@ -3,7 +3,6 @@ import type { CardId } from '../data';
 import { restAnim, type Anim } from './anim';
 import { shootChest, type ChestKind, type ChestPose } from './chests';
 import { light, puppet, surroundings } from './library';
-import { shootPodium, type PodiumPose } from './podium';
 import type { Puppet } from './mesh';
 import { MODELS, pose, type Colors } from './models';
 
@@ -38,8 +37,4 @@ export function photograph(g: CanvasRenderingContext2D, card: CardId, c: Colors,
 export function photoChest(g: CanvasRenderingContext2D, k: ChestKind, paint: string, px: number, o: ChestPose): void {
   studio ??= new Studio(); px = Math.min(1024, Math.round(px)); const cv = studio.chest(k, paint, px, o); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.drawImage(cv, 1, cv.height - px + 1, px - 2, px - 2, 0, 0, g.canvas.width, g.canvas.height);
   if (o.veil) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0d0618'; g.fillRect(0, 0, px, px); g.globalCompositeOperation = 'source-over'; }
-}
-/** Draws a player's stand with cups and hero over the whole canvas (see PODIUM_RATIO). */
-export function photoPodium(g: CanvasRenderingContext2D, o: PodiumPose): void {
-  studio ??= new Studio(); const { width: w, height: ht } = g.canvas, cv = studio.stage(w, (r) => shootPodium(r, w, ht, o)); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, ht); g.drawImage(cv, 1, cv.height - ht + 1, w - 2, ht - 2, 0, 0, w, ht);
 }

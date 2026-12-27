@@ -1,0 +1,35 @@
+/* The end of a battle. The word and its light are styled in stage.css and premium.css; this file lays out everything below them. */
+.results { --edge:0 0 0 1.5px #6b3205, 0 0 0 3.5px #f3ae34, 0 0 0 4.5px #ffe9a0, 0 0 0 6.5px var(--ink); --in:linear-gradient(#41246f, #26124a 52%, #1b0c38); --soft:#c9b6ee; }
+.results.lose { --edge:0 0 0 1.5px #232b4c, 0 0 0 3.5px #7f8cb4, 0 0 0 4.5px #c9d4f2, 0 0 0 6.5px var(--ink); --in:linear-gradient(#34406c, #1f2848 52%, #161c36); --soft:#b4c1e6; }
+.results.draw { --edge:0 0 0 1.5px #16336b, 0 0 0 3.5px #5fa8ee, 0 0 0 4.5px #cdeaff, 0 0 0 6.5px var(--ink); --in:linear-gradient(#274a86, #172c5a 52%, #101f44); --soft:#b9d5f7; }
+.results .rfirst { justify-content:center; gap:clamp(10px,2.4vh,26px); padding:calc(var(--st) + 10px) 16px 4px; }
+.results .rcrest { animation:crestin .7s cubic-bezier(.2,.9,.3,1) backwards; } @keyframes crestin { from { transform:translateY(-22px) scale(1.25); opacity:0; } }
+.rparts { position:relative; z-index:2; width:100%; max-width:384px; display:grid; gap:17px; }
+
+.rpart { position:relative; border-radius:16px; background:var(--in); box-shadow:inset 0 2px 0 rgba(255,255,255,.16), inset 0 0 18px rgba(8,0,24,.6), var(--edge), 0 12px 14px rgba(8,0,20,.45); animation:partin .5s var(--at) cubic-bezier(.2,.9,.3,1) backwards; } @keyframes partin { from { transform:translateY(22px); opacity:0; } }
+.results .rscore { width:100%; margin:0; padding:10px 14px 5px; animation:partin .5s var(--at) cubic-bezier(.2,.9,.3,1) backwards; background:var(--in); box-shadow:inset 0 2px 0 rgba(255,255,255,.16), inset 0 0 18px rgba(8,0,24,.6), var(--edge), 0 12px 14px rgba(8,0,20,.45); }
+
+.rroad { display:grid; grid-template-columns:62px 1fr 82px; align-items:center; column-gap:10px; padding:9px 12px 11px; }
+.rroad .rcup { width:62px; height:62px; background-size:contain; background-position:center; background-repeat:no-repeat; filter:drop-shadow(0 4px 3px rgba(8,0,20,.55)); }
+.rgain small, .rhaul h2 { font-size:12.5px; font-weight:800; line-height:1.2; color:var(--soft); }
+.rgain > div { display:flex; align-items:baseline; gap:9px; white-space:nowrap; } .rgain b, .rgain em, .ritem > b { font-family:var(--shout); font-weight:400; font-style:normal; line-height:1.1; font-variant-numeric:tabular-nums; paint-order:stroke fill; -webkit-text-stroke:.15em var(--ink); }
+.results .rgain b { color:#fff; } .rgain b { font-size:clamp(28px,8.4vw,35px); padding-top:.1em; } .rgain em { font-size:23px; color:#8dff6a; } .rroad.down .rgain em { color:#ff8d84; }
+.rroad .dio { width:82px; height:74px; object-fit:contain; filter:drop-shadow(0 5px 4px rgba(8,0,20,.5)); }
+.rway { grid-column:1/-1; display:grid; gap:7px; margin-top:7px; } .rway .abar { display:block; height:15px; margin:0 3px; } .rway .abar i { min-width:0; } .rway small { text-align:center; font-size:13px; font-weight:700; line-height:1.2; color:#fff; } .rroad.up .rway small { color:#ffe27a; font-size:14.5px; font-weight:800; }
+.rroad.down .abar i { background:linear-gradient(rgba(255,255,255,.4), transparent 45%), linear-gradient(#ff9b7d,#d0453f); }
+
+.rfacts { display:grid; grid-template-columns:repeat(3,1fr); padding:11px 6px 10px; } .results .rfacts .fact { background:none; box-shadow:none; border:0; padding:2px 0; } .results .rfacts .fact + .fact { border-left:1.5px solid rgba(255,255,255,.14); border-radius:0; }
+
+.rhaul { padding:8px 12px 10px; } .rhaul h2 { text-align:center; margin:0; }
+.ritems { display:flex; justify-content:center; align-items:center; gap:clamp(18px,8vw,42px); } .ritem { position:relative; display:grid; justify-items:center; align-content:center; min-width:92px; color:#fff; } .ritem small { font-size:12.5px; font-weight:800; line-height:1.2; }
+.ritem > .kit { width:52px; height:52px; background-size:contain; background-position:center; background-repeat:no-repeat; filter:drop-shadow(0 4px 3px rgba(8,0,20,.55)); } .ritem > b { font-size:27px; padding-top:.08em; }
+.rchest .chcv { position:relative; width:92px; height:92px; margin:-8px 0 -5px; } .rchest .gray { inset:-6px; border-radius:50%; background:radial-gradient(closest-side, rgba(255,226,140,.5), transparent); opacity:.9; } .rchest:active { transform:scale(.96); }
+.rhaul.got { animation:none; } .rhaul.got .ritems { gap:clamp(6px,2.2vw,11px); align-items:center; padding-top:4px; } .rhaul.got .wl { flex:1 1 0; min-width:0; max-width:66px; } .rhaul.got .wl > b { font-size:14px; line-height:1.5; } .rhaul.got .coinsw { flex:none; max-width:none; width:auto; display:grid; justify-items:center; align-content:center; gap:5px; } .rhaul.got .coinsw .coins { font-size:17px; } .rhaul.got .coinsw .coins .ico { width:23px; height:23px; }
+
+.results .rmore { opacity:0; margin-top:-6px; } .results.shown .rmore { opacity:1; }
+.results .rfoot { gap:11px; padding:6px 16px calc(var(--sb) + 14px); align-items:stretch; opacity:0; translate:0 14px; transition:opacity .35s, translate .35s cubic-bezier(.2,.9,.3,1); pointer-events:none; } .results.shown .rfoot { opacity:1; translate:0; pointer-events:auto; }
+.results .rfoot .btn { max-width:none; animation:none; } .results .rfoot .rcont { flex:1.75; min-height:62px; font-size:23px; } .results .rfoot .ragain { flex:1; min-height:62px; font-size:14.5px; padding:0 8px; white-space:normal; line-height:1.15; } .results[data-stage=ready] .ragain, .results[data-stage=open] .ragain, .results[data-stage=show] .ragain { display:none; }
+
+.results.shown .rword *, .results.shown .rpart { animation-delay:0s !important; } .results.shown .rpart, .results.shown .rcrest, .results.shown .rword p, .results.shown .rl:not(.gleam) i { animation-duration:.01s !important; } .results.win.shown .rlight { opacity:1; animation:spin 90s linear infinite !important; }
+.calm .rpart, .calm .rcrest, .calm .rway * { animation:none !important; } .calm .results .rfoot { transition:none; }
+@media (max-height:700px) { .results .rfirst { gap:9px; } .rparts { gap:14px; } .results .rscore { padding:5px 12px 1px; } .rroad { grid-template-columns:46px 1fr 64px; padding:5px 11px 8px; } .rroad .rcup { width:46px; height:46px; } .rroad .dio { width:64px; height:54px; } .rgain b { font-size:27px; } .rgain em { font-size:19px; } .rway { margin-top:3px; gap:5px; } .rhaul { padding:5px 10px 6px; } .ritem > .kit { width:36px; height:36px; } .ritem > b { font-size:21px; } .rchest .chcv { width:72px; height:72px; margin:-7px 0 -5px; } .results .rfoot .rcont, .results .rfoot .ragain { min-height:54px; } .results .rfoot { padding-bottom:calc(var(--sb) + 10px); } }

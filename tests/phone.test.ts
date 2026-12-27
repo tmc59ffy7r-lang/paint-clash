@@ -37,7 +37,8 @@ const run = (ms: number) => vi.advanceTimersByTimeAsync(ms), quietly = async <T,
 const kill = (w: ReturnType<typeof world>, p: P): string => { const n = p.net as any; clearInterval(n.loop); n.tick = () => {}; n.set = n.push = () => {}; n.connect = () => {}; n.keep = () => {}; w.book.delete(`paintclash-${p.code}`); for (const l of w.lines) if (l.ids.includes(`paintclash-${p.code}`)) l.cut(); return p.kept()!; };
 const hostOf = (a: P, b: P): [P, P] => ((a.net as any).now?.room ? [a, b] : [b, a]);
 /** Plays the first unit that can be paid for. The hand is dealt at random, so that may take a moment. */
-const playOne = (p: P, seq: number) => ({ sent: (async () => { for (;;) { const s = p.session!, me = s.seat.players[0], card = me.hand.find((c) => CARDS[c]?.kind === 'unit' && CARDS[c].cost <= me.energy); if (card) { const [x, y] = s.toServer(9, 20); return p.net.ask('play', { match: s.start.id, seq, card, x, y }); } await new Promise((r) => setTimeout(r, 200)); } })() });
+const playOne = (p: P, seq: number) => ({ sent: (async () => { for (;;) { const s = p.session!, me = s.seat.players[0], card = me.hand.find((c) => CARDS[c]?.kind === 'unit' && CARDS[c].cost <= me.energy); if (card) { // A bot may have painted a spot over in the meantime; then the next one.
+  const spot = [[9, 20], [4, 23], [14, 23], [9, 26]].find(([x, y]) => s.seat.canPlace(0, card, x, y)) ?? [9, 20], [x, y] = s.toServer(spot[0], spot[1]); return p.net.ask('play', { match: s.start.id, seq, card, x, y }); } await new Promise((r) => setTimeout(r, 200)); } })() });
 const same = (a: P, b: P) => { expect(a.session!.broken).toBe(false); expect(b.session!.broken).toBe(false); expect(a.broken + b.broken).toBe(0); expect(a.session!.checked).toBeGreaterThan(2); expect(b.session!.checked).toBeGreaterThan(2); };
 
 describe('online battles without a server', () => {

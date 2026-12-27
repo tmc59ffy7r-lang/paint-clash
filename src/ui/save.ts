@@ -1,5 +1,5 @@
 import { CARD_IDS, CARDS, CONFIG, DECKS, RULES, STARTERS, type CardId, type Difficulty } from '../data';
-import { knownArenas } from '../data/arenas';
+import { arenaAt, held, knownArenas, ROAD } from '../data/arenas';
 import shop from '../data/shop.json';
 import type { ChestTier, Loot } from './rewards';
 
@@ -13,6 +13,7 @@ export interface Save {
   /** 0 to 1. */ music: number; sfx: number; vibration: boolean; reducedMotion: boolean; colorblind: boolean; daily: { day: string; bought: number[]; /** What is on offer that day. */ cards: CardId[] };
   /** Last known trophies. The account has the real number; this is for the moment before it is loaded. */ trophies: number;
   /** Arenas reached once. Nothing ever leaves this list. */ arenas: string[]; /** Reached, but not celebrated yet. */ fanfare: string[];
+  /** Which version of the trophy road this save knows, and the arena it already stood in when the steps grew: that one stays home. */ road: number; hold: string;
   /** Chests won but not opened yet, with their contents already decided. */
   prizes: Prize[];
   /** The day the free chest was last opened. */ freeChest: string;
@@ -24,7 +25,7 @@ export interface Save {
 const fresh = (): Save => ({
   v: 1, coins: shop.startCoins, gems: shop.startGems, deck: DECKS.starter.slice(), levels: Object.fromEntries(CARD_IDS.map((c) => [c, 1])) as any, copies: Object.fromEntries(CARD_IDS.map((c) => [c, 0])) as any,
   owned: STARTERS.slice(), unveil: [], mode: 'global', difficulty: 'easy', tutorialDone: false, learned: false, guide: 0, wins: 0, losses: 0, draws: 0, music: 0.6, sfx: 0.9, vibration: true,
-  reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, colorblind: false, daily: { day: '', bought: [], cards: [] }, trophies: 1000, arenas: knownArenas([]), fanfare: [], prizes: [], freeChest: '', ads: { day: '', gems: 0, coins: 0 }, receipts: [], paid: [],
+  reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, colorblind: false, daily: { day: '', bought: [], cards: [] }, trophies: 1000, arenas: knownArenas([]), fanfare: [], road: ROAD, hold: '', prizes: [], freeChest: '', ads: { day: '', gems: 0, coins: 0 }, receipts: [], paid: [],
 });
 const count = (v: unknown, lo: number, hi = 1e9) => { const n = Math.round(Number(v)); return v === null || !Number.isFinite(n) ? lo : Math.max(lo, Math.min(hi, n)); };
 /** Turns whatever an older version wrote into a complete save. Progress is only ever kept or completed, never taken away. */
@@ -35,7 +36,8 @@ export function adopt(raw: any): Save {
   const list = (v: unknown): CardId[] => (Array.isArray(v) ? v : []), had = CARD_IDS.filter((c) => s.levels[c] > 1 || s.copies[c] > 0);
   s.owned = [...new Set([...STARTERS, ...list(raw.owned), ...list(raw.deck), ...had])].filter((c) => CARD_IDS.includes(c)); if (raw.sound === false) s.music = s.sfx = 0; delete (s as any).sound;
   s.unveil = list(raw.unveil).filter((c) => s.owned.includes(c)); if (raw.learned === undefined) s.learned = !!raw.tutorialDone; // older versions did not tell the two apart
-  s.arenas = knownArenas(raw.arenas); s.fanfare = (Array.isArray(raw.fanfare) ? raw.fanfare : []).filter((a: string) => s.arenas.includes(a)); s.trophies = count(raw.trophies ?? base.trophies, 0); s.daily = { ...base.daily, ...raw.daily, cards: list(raw.daily?.cards).filter((c) => CARD_IDS.includes(c)) };
+  s.arenas = knownArenas(raw.arenas); s.fanfare = (Array.isArray(raw.fanfare) ? raw.fanfare : []).filter((a: string) => s.arenas.includes(a)); s.trophies = count(raw.trophies ?? base.trophies, 0); if (raw.road !== ROAD) { const had = held(s.trophies), at = had[had.length - 1]; for (const a of had) if (!s.arenas.includes(a.id)) { s.arenas.push(a.id); s.fanfare.push(a.id); } s.arenas = knownArenas(s.arenas); s.hold = at.trophies > arenaAt(s.trophies).trophies ? at.id : ''; s.road = ROAD; }
+  s.daily = { ...base.daily, ...raw.daily, cards: list(raw.daily?.cards).filter((c) => CARD_IDS.includes(c)) };
   s.deck = [...new Set(list(s.deck))].filter((c) => s.owned.includes(c)).slice(0, RULES.deck.size);
   for (const c of s.owned) if (s.deck.length < RULES.deck.size && !s.deck.includes(c)) s.deck.push(c);
   // Chests won before diamonds existed, or when cards had other rarities.
