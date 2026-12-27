@@ -35,17 +35,18 @@ function dye(d: Uint8ClampedArray, pair: Pair): void {
     if (c >= 0) { d[i] = c >> 16; d[i + 1] = (c >> 8) & 255; d[i + 2] = c & 255; }
   }
 }
-async function prepare(pair: Pair): Promise<void> {
-  for (const n of TEAM) {
-    const k = key(n, pair); if (dyed.has(k)) continue; const src = image(URLS[n]); try { await src.decode(); } catch { continue; }
+async function prepare(pair: Pair, ready: (name: string) => void): Promise<void> {
+  // All at once: the browser saves a picture only when it has a quiet moment, and one after the other that adds up.
+  await Promise.all(TEAM.map(async (n) => {
+    const k = key(n, pair); if (dyed.has(k)) return; const src = image(URLS[n]); try { await src.decode(); } catch { return; }
     const c = document.createElement('canvas'); c.width = src.naturalWidth; c.height = src.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(src, 0, 0); const p = g.getImageData(0, 0, c.width, c.height); dye(p.data, pair); g.putImageData(p, 0, 0);
-    const b = await new Promise<Blob | null>((r) => c.toBlob(r)); if (b && !dyed.has(k)) { const u = URL.createObjectURL(b); dyed.set(k, u); await image(u).decode().catch(() => {}); }
-  }
+    const b = await new Promise<Blob | null>((r) => c.toBlob(r)); if (b && !dyed.has(k)) { const u = URL.createObjectURL(b); dyed.set(k, u); await image(u).decode().catch(() => {}); ready(n); }
+  }));
 }
 const own = (p: Palette) => p.name === PAIRS.classic[0].name || p.name === PAIRS.colorblind[0].name;
 /** Fills in the style variables. Runs at start and whenever the colors change. */
 export function applyKit(): void {
   const s = document.documentElement.style, write = (names: string[]) => { for (const n of names) s.setProperty(`--k-${n}`, `url("${url(n)}")`); }, pair = palettes();
   write(Object.keys(URLS).filter((n) => !n.endsWith('-cb'))); for (const n of ON_CANVAS) kitImage(n);
-  if (!own(pair[0])) void prepare(pair).then(() => { if (palettes()[0].name === pair[0].name) write(TEAM); });
+  if (!own(pair[0])) void prepare(pair, (n) => { if (palettes()[0].name === pair[0].name) write([n]); });
 }

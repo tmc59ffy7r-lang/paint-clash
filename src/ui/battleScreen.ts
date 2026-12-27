@@ -269,7 +269,7 @@ export class BattleScreen {
     });
     if (s.jumped) { s.jumped = false; this.clearSent(); this.view.begin(m); this.view.handle(m.units.map((unit) => ({ type: 'spawn' as const, unit })), m); this.refreshHand(); }
     this.view.takeFreeze(dt);
-    const left = Math.max(0, Math.ceil((o.foeUntil - Date.now()) / 1000)), text = o.end || o.paused ? '' : o.lost ? t('online.reconnecting') : s.broken ? t('online.syncing') : o.foe === 'away' ? t(left ? 'online.foeAway' : 'online.foeSoon', { name: this.foe, n: left }) : (this.botNote -= dt) > 0 ? t('online.foeBot', { name: this.foe }) : ''; this.halted(); this.set(this.note, text); this.note.classList.toggle('on', !!text);
+    const left = Math.max(0, Math.ceil((o.foeUntil - Date.now()) / 1000)), text = o.end || o.paused ? '' : o.lost ? t('online.reconnecting') : s.broken ? t('online.syncing') : o.foe === 'away' ? t(left ? 'online.foeAway' : 'online.foeSoon', { name: this.foe, n: left }) : this.botNote > 0 && (this.botNote -= dt) > 0 ? t('online.foeBot', { name: this.foe }) : ''; this.halted(); this.set(this.note, text); this.note.classList.toggle('on', !!text);
     if (o.end) { const natural = o.end.reason === 'time' || o.end.reason === 'takeover'; this.endWait += dt; if (!natural || s.behind <= 0 || this.endWait > 2) { this.clearSent(); m.result = o.end.result; this.finish(o.end.result); } }
   }
   private endWait = 0; private botNote = 0; private foeName: HTMLElement | null = null; private halt: { root: HTMLElement; clock: HTMLElement; text: HTMLElement } | null = null;
