@@ -35,6 +35,12 @@ describe('bombs always colour their whole area', () => {
 
 describe('special powers', () => {
   it('Wisp Keeper heals friends, never enemies', () => { const m = arena(), k = tough(add(m, 0, 'wispKeeper', 9, 18)), a = add(m, 0, 'bigBucket', 9, 17), e = tough(add(m, 1, 'bigBucket', 9, 12)); k.deploy = 0; a.hp = 200; e.hp = 5000; const h = a.hp; run(m, 1.2); expect(a.hp).toBeGreaterThan(h); expect(e.hp).toBeLessThanOrEqual(5000); });
+  it('Shade leaps, hits much harder, and nobody can aim at it for a moment; a kill readies the next leap', () => {
+    const p = CARDS.shade.power!, m = arena(), s = tough(add(m, 0, 'shade', 9, 17)), t = tough(add(m, 1, 'bristle', 9, 13)); t.def = { ...t.def, speed: 0 }; const hits: number[] = []; let gone = 0, aimed = 0, leapt = false;
+    run(m, 5, (es) => { for (const e of es) { if (e.type === 'damage' && e.unit === t) hits.push(e.amount); if (e.type === 'strike' && e.unit === s && e.lunge) leapt = true; } if (s.cloakUntil > 0) { gone++; if (t.target === s) aimed++; } });
+    expect(leapt).toBe(true); expect(Math.max(...hits)).toBeGreaterThan(Math.min(...hits) * 1.6); expect(gone * DT).toBeGreaterThan(p.sec! * 0.8); expect(aimed).toBeLessThan(4);
+    const k = arena(), z = tough(add(k, 0, 'shade', 9, 17)); add(k, 1, 'needle', 9, 13.5).hp = 40; let ready = false; run(k, 4, (es) => { if (es.some((e) => e.type === 'death' && e.unit.card === 'needle')) ready = z.lungeCooldown <= 0 && z.cloakUntil > k.time; }); expect(ready).toBe(true);
+  });
   it('Digger comes up anywhere and cannot be hit on the way', () => { const m = arena(); m.players[0].hand[0] = 'digger'; m.players[0].energy = 10; expect(m.play(0, 0, 9, 4)).toBe(true); const d = m.units[0]; const g = tough(add(m, 1, 'needle', 9, 7)); run(m, 1); expect(d.hp).toBe(d.maxHp); expect(g.target).not.toBe(d); });
   it('Ink Mortar cannot hit somebody right beside it', () => { const m = arena(), b = tough(add(m, 0, 'inkMortar', 9, 18)); const e = tough(add(m, 1, 'bristle', 9, 16.8)); e.deploy = 1e9; run(m, 6); expect(e.hp).toBeGreaterThan(9e5); expect(b.windup).toBeLessThanOrEqual(0); });
   it('Chill Totem slows, Thornwall strikes back, Bubble Pit sends Droplets', () => {

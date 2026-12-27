@@ -66,6 +66,7 @@
     "signalBell>droplets": {"mine": [["signalBell", 7.4, 17.6], ["fountain", 9.6, 15.8]], "foe": [["droplets", 9, 10.8]], "sec": 14},
     "signalBell>bristle": {"mine": [["signalBell", 7.4, 17.6], ["fountain", 9.6, 15.8]], "foe": [["bristle", 9, 10.8]], "sec": 16},
     "shieldBadger>popper": {"mine": [["shieldBadger", 9, 15.2], ["bristle", 10, 15.8]], "foe": [["popper", 9, 10.8]], "sec": 16},
+    "shade>strawMan": {"mine": [["shade", 9, 15.6]], "foe": [["strawMan", 9, 12.4]], "sec": 20},
     "shieldBadger>shade": {"mine": [["shieldBadger", 9, 15.2], ["needle", 9, 17]], "foe": [["shade", 9, 11]], "sec": 16},
     "slagheart>shieldBadger": {"mine": [["slagheart", 9, 15.6]], "foe": [["shieldBadger", 9, 12.4], ["bristle", 10, 12]], "sec": 20},
     "needle>shieldBadger": {"mine": [["needle", 9, 18]], "foe": [["shieldBadger", 9, 10.6]], "sec": 22},
@@ -99,7 +100,7 @@
     "mirrorIdol>duneDjinn": {"mine": [["mirrorIdol", 9, 15.6], ["droplets", 9, 17.5]], "foe": [["duneDjinn", 11.5, 11]], "sec": 20},
     "phoenix>stormcaller": {"mine": [["phoenix", 9, 15.6], ["droplets", 9, 17.5]], "foe": [["stormcaller", 14, 12]], "sec": 20},
     "crownDuelist>grumblers": {"mine": [["crownDuelist", 9, 15.6], ["droplets", 9, 17.5]], "foe": [["grumblers", 9, 12.4]], "sec": 20},
-    "crownDuelist>shade": {"mine": [["crownDuelist", 9, 15.6]], "foe": [["shade", 10.2, 12.4]], "sec": 20},
+    "crownDuelist>boomerangLynx": {"mine": [["crownDuelist", 9, 15.6]], "foe": [["boomerangLynx", 10.2, 12.4]], "sec": 20},
     "starWeaver>queenBlot": {"mine": [["starWeaver", 9, 15]], "foe": [["queenBlot", 11.5, 9]], "sec": 20}
   },
   "basics": {

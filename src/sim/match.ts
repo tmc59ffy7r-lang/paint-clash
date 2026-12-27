@@ -827,7 +827,11 @@ export class Match {
   /** Damage of a blow right now: next to a forge everybody hits harder. */
   private force(u: Unit): number { return u.damage * (this.time < u.mightUntil ? 1 + u.might : 1); }
   /** Pixie dust ends with the first blow, and that one lands harder. */
-  private ambush(u: Unit): number { if (u.cloakUntil <= 0) return 1; u.cloakUntil = 0; this.magic('reveal', u, u.side, u.x, u.y); return 1 + CARDS.pixieDust.spell!.shield!; }
+  private ambush(u: Unit): number {
+    if (u.cloakUntil <= 0) return 1;
+    const own = u.def.power?.type === 'dash' && u.cloakUntil <= u.readyAt; u.cloakUntil = 0; this.magic('reveal', u, u.side, u.x, u.y);
+    return own ? 1 : 1 + CARDS.pixieDust.spell!.shield!; // Shade's own shadow only hides it
+  }
   private mend(u: Unit, by: number): void { const had = u.hp; u.hp = Math.min(u.maxHp, u.hp + Math.round(by)); if (u.hp > had) this.events.push({ type: 'heal', unit: u, amount: u.hp - had }); }
   private hurry(u: Unit, by: number, sec: number): void { u.haste = this.time < u.hasteUntil ? Math.max(u.haste, by) : by; u.hasteUntil = Math.max(u.hasteUntil, this.time + sec); }
   /** Hurts enemies on the ground around a spot and takes the ground itself. */
@@ -904,7 +908,7 @@ export class Match {
       this.defeat(u); this.burst(u, pw.radius!, u.damage); this.events.push({ type: 'expire', unit: u }); return;
     }
     const last = pw?.type === 'finish' && t.def.kind === 'unit' && t.hp <= t.maxHp * pw.share!, force = this.force(u) * this.ambush(u); if (last) this.magic('finish', t, u.side, u.x, u.y);
-    const amount = Math.round(force * (lunge ? MELEE.lungeDamage : 1) * (last ? pw!.ram! : 1) * (t.def.heavy ? pw?.vsHeavy ?? 1 : 1));
+    const amount = Math.round(force * (lunge ? MELEE.lungeDamage : 1) * (last ? pw!.ram! : 1) * (lunge && pw?.type === 'dash' ? pw.ram ?? 1 : 1) * (t.def.heavy ? pw?.vsHeavy ?? 1 : 1));
     if (u.def.projectile) {
       const pd = u.def.projectile;
       const total = Math.max(0.05, dist(u.x, u.y, t.x, t.y) / pd.speed);
@@ -934,6 +938,7 @@ export class Match {
     if (!sweep) {
       // A heavy swing also catches whoever stands right around the target.
       const near = u.def.cleave ? this.units.filter((o) => o !== t && o.side !== u.side && !o.dead && !o.def.flying && dist(o.x, o.y, t.x, t.y) <= u.def.cleave! + o.def.radius) : [];
+      if (lunge && pw?.type === 'dash') this.vanish(u);
       this.hurt(t, amount, u); for (const o of near) this.hurt(o, amount, u); return;
     }
     // Wide sweep: hits everyone in front and shakes the ground under them.
@@ -1029,9 +1034,12 @@ export class Match {
     for (const unit of fallen) this.deathPower(unit);
   }
 
+  /** Shade steps into the shadows: for a moment nobody can see it, so nobody can aim at it. */
+  private vanish(u: Unit): void { const p = u.def.power!; if (!p.sec) return; u.readyAt = Math.max(u.readyAt, this.time + p.sec); u.cloakUntil = Math.max(u.cloakUntil, u.readyAt); this.magic('cloak', u, u.side, u.x, u.y); }
   /** What a kill gives to whoever made it. */
   private spoils(by: Unit, victim: Unit): void {
     const p = by.def.power; if (by.dead || by.copy || victim.copy || victim.def.token) return;
+    if (p?.type === 'dash') { by.lungeCooldown = 0; this.vanish(by); }
     if (p?.type === 'loot' && by.kills <= p.every!) { this.earn(by, p.amount!); this.magic('loot', by, by.side, victim.x, victim.y); }
     if (p?.type === 'breed' && victim.def.kind === 'unit' && by.kills <= p.every!) { const u = this.deploy(by.side, by.card, victim.x, victim.y, 1)[0]; u.deploy = 0.4; u.kills = 99; this.magic('breed', u, by.side, victim.x, victim.y); }
   }

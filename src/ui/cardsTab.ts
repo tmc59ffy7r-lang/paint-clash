@@ -22,14 +22,16 @@ export function deckWarnings(deck: CardId[]): string[] {
   return out;
 }
 let swapping: CardId | null = null;
+/** Only cards that can be seen may shine. */
+const eye = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((seen) => seen.forEach((s) => s.target.classList.toggle('near', s.isIntersecting)));
 /** The collection is on screen: new cards turn from grey to color now, and only this once. */
 export function unveiled(done: () => void): void { if (!save.unveil.length) return; const now = save.unveil.slice(), t0 = performance.now(), wait = () => { if (document.querySelector('.unveil .soon') && performance.now() - t0 < 6000) { setTimeout(wait, 80); return; } feedback.play('revealRare'); setTimeout(() => { save.unveil = save.unveil.filter((c) => !now.includes(c)); persist(); done(); }, 2600); }; wait(); }
 export function cardsTab(refresh: () => void): HTMLElement {
-  const deck = save.deck;
+  const deck = save.deck; eye?.disconnect(); const watched = (e: HTMLElement) => { eye?.observe(e); return e; };
   /** Under every card: how close it is to its next level. Green means it can be upgraded right now. */
   const boxed = (c: CardId, e: HTMLElement) => {
     const need = upgradeNeeds(c), have = save.copies[c], go = canUpgrade(c), bar = h('div', `upbar${!need ? ' max' : go ? ' go' : have >= need.copies ? ' full' : ''}`, h('i'), h('span', '', !need ? t('cards.max') : `${have}/${need.copies}`));
-    bar.style.setProperty('--p', need ? Math.min(100, (have / need.copies) * 100) + '%' : '100%'); bar.addEventListener('click', () => e.click()); if (need) bar.prepend(h('u', '')); if (go) { e.classList.add('upready'); bar.setAttribute('aria-label', t('cards.ready')); } return h('div', 'cardbox', e, bar);
+    bar.style.setProperty('--p', need ? Math.min(100, (have / need.copies) * 100) + '%' : '100%'); bar.addEventListener('click', () => e.click()); if (need) bar.prepend(h('u', '')); if (go) { e.classList.add('upready'); bar.setAttribute('aria-label', t('cards.ready')); } return watched(h('div', 'cardbox', e, bar));
   };
   const deckEls = deck.map((c, i) => {
     const e = cardEl(c, { level: true }); if (swapping) e.classList.add('jiggle');

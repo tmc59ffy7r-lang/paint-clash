@@ -63,6 +63,7 @@ function refresh(): void {
   purse.replaceChildren(coins(short(save.coins)), h('i', 'plus', '+')); purse.setAttribute('aria-label', t('home.coins', { n: save.coins })); jewels.replaceChildren(gems(short(save.gems)), h('i', 'plus', '+')); jewels.setAttribute('aria-label', t('home.gems', { n: save.gems })); rate.replaceChildren(h('span', 'coins cups', kit('cup', 'ico'), h('b', '', short(trophies())))); rate.setAttribute('aria-label', t('home.rating'));
   go(tab);
 }
+const fresh = () => { if (!app.querySelector('.battle')) refresh(); };
 function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; if (!pages.profile.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') pages.profile.replaceChildren(profileTab(refresh, settings, howToPlay)); pages.friends.replaceChildren(friendsTab()); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.children[TABS.indexOf('friends')]?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); const free = dailyReady() ? 1 : 0, stall = nav.children[TABS.indexOf('shop')]; stall?.classList.add('gotup'); stall?.setAttribute('data-n', free ? String(free) : ''); }
 /** Opens the shop with one of its things in the middle of the screen, lit up for a moment. */
 function toShelf(cls: string): void {
@@ -71,13 +72,22 @@ function toShelf(cls: string): void {
   at.classList.remove('found'); void at.offsetWidth; at.classList.add('found'); setTimeout(() => at.classList.remove('found'), 2400);
 }
 /** Set while a finger is dragging the pages. */
-let dragging = false, settling = 0;
+let dragging = false, settling = 0; const waiting = new Set<() => void>();
+/** News from outside redraws whole pages; in the middle of a slide that would be felt, so it waits for the end. */
+const calmly = (fn: () => void) => { if (dragging || settling) waiting.add(fn); else fn(); };
 /** Puts the row of pages on the current one, `off` pixels aside. */
 const place = (off = 0) => { track.style.transform = `translate3d(calc(${(-TABS.indexOf(tab) * 100) / TABS.length}% + ${off}px),0,0)`; };
 /** Waking a page and putting others to sleep is work, so it waits until nothing moves. */
-function settle(): void { clearTimeout(settling); settling = 0; if (dragging) return; TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); }); }
+function settle(): void { clearTimeout(settling); settling = 0; if (dragging) return; TABS.forEach((k) => { pages[k].toggleAttribute('data-idle', k !== tab); pages[k].toggleAttribute('inert', k !== tab); }); const now = [...waiting]; waiting.clear(); now.forEach((fn) => fn()); }
+/** How much wider the open tab is than the others: `.tab.on` in stage.css. */
+const WIDE = 1.62;
+/** The bar takes its new shape at once and its tabs glide there, so nothing is laid out again while the pages move. */
+function glide(from: number, to: number): void {
+  const unit = nav.clientWidth / (TABS.length - 1 + WIDE), mid = (k: number, on: number) => (k + 0.5 + (k > on ? WIDE - 1 : k === on ? (WIDE - 1) / 2 : 0)) * unit;
+  [...nav.children].forEach((c, k) => { const d = mid(k, from) - mid(k, to); if (Math.abs(d) > 0.5) c.animate({ transform: [`translateX(${d}px)`, 'none'] }, { duration: 260, easing: 'cubic-bezier(.22,.72,.2,1)' }); });
+}
 function go(next: Tab, ms = 400): void {
-  const moved = next !== tab; tab = next; if (shell.dataset.tab !== tab) shell.dataset.tab = tab; if (tab === 'cards' && !app.querySelector('.battle')) unveiled(refresh);
+  const moved = next !== tab; if (moved && !save.reducedMotion && !shell.classList.contains('away')) glide(TABS.indexOf(tab), TABS.indexOf(next)); tab = next; if (shell.dataset.tab !== tab) shell.dataset.tab = tab; if (tab === 'cards' && !app.querySelector('.battle')) unveiled(refresh);
   [...nav.children].forEach((c, k) => { c.classList.toggle('on', TABS[k] === tab); });
   if (dragging) return; place();
   if (moved && !save.reducedMotion) { track.style.transitionDuration = `${ms}ms`; clearTimeout(settling); settling = window.setTimeout(settle, ms + 40); } else if (!settling) settle();
@@ -151,10 +161,10 @@ async function boot(): Promise<void> {
   document.title = CONFIG.gameName; document.documentElement.lang = t('lang'); document.documentElement.dir = t('dir');
   applySettings(); const opened = launch(opening, true); paintCards(); feedback.scene('menu'); feedback.unlock();
   await Promise.race([Promise.all([document.fonts.load('900 20px "Rubik Variable"'), document.fonts.load('600 20px "Rubik Variable"')]), new Promise((r) => setTimeout(r, 1500))]);
-  document.body.append(h('div', 'turn', t('install.turn'))); startInstall(); app.append(shell); refresh(); installChanged.add(() => { if (!app.querySelector('.battle')) refresh(); });
-  social.changed.add(drawFriends); keepSafe(() => { applySettings(); if (!app.querySelector('.battle, .modal')) refresh(); });
+  document.body.append(h('div', 'turn', t('install.turn'))); startInstall(); app.append(shell); refresh(); installChanged.add(() => calmly(fresh));
+  social.changed.add(() => calmly(drawFriends)); keepSafe(() => { applySettings(); if (!app.querySelector('.battle, .modal')) refresh(); });
   startNet({
-    refresh: () => { if (!app.querySelector('.battle')) refresh(); }, hold: (on) => current?.hold(on), bot: () => play({ arena: homeArena(), difficulty: homeArena().bot, ranked: true }), friends: () => go('friends'),
+    refresh: () => calmly(fresh), hold: (on) => current?.hold(on), bot: () => play({ arena: homeArena(), difficulty: homeArena().bot, ranked: true }), friends: () => go('friends'),
     play: (game) => {
       current?.abandon(); clear(); const { kind, foe, arena } = game.session.start; stage(arenaById(arena) ?? homeArena());
       const s = current = new BattleScreen('normal', (end) => { if (!end) { home(); return; } showResults(end, () => { show(null); if (kind === 'global') { if (net.possible) searchGlobal(); else play(); } else { go('friends'); rematch(foe); } }, home); }, undefined, game);

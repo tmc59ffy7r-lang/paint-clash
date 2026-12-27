@@ -503,8 +503,8 @@
     "shade": {
       "name": "Shade",
       "desc": "You notice it after it has already left.",
-      "power": "Vanishes and lands next to its target from up to {radius} tiles away. Only attacks characters.",
-      "tip": "Drop it near shooters hiding behind a Tank."
+      "power": "Leaps from up to {radius} tiles away and hits {ram} times as hard, then vanishes for {sec}s. Every kill hides it again and readies the next leap. Only attacks characters.",
+      "tip": "Drop it near shooters hiding behind a Tank. Every kill lets it leap at the next one."
     },
     "digger": {
       "name": "Digger",
@@ -1202,7 +1202,7 @@
     "needle>elderTreant": "Never lets it rest long enough to heal.",
     "foxBard>elderTreant": "One long song, one marked tree.",
     "crownDuelist>grumblers": "Finishes the first before the second is angry.",
-    "crownDuelist>shade": "Sees the ambush coming and ends it.",
+    "crownDuelist>boomerangLynx": "One parry, one thrust, no second throw.",
     "shieldBadger>crownDuelist": "Too solid for a quick finish.",
     "cinders>crownDuelist": "A sword does not reach the sky.",
     "treasury>paintBomb": "One bomb is not enough to crack the vault.",

@@ -49,7 +49,7 @@
 @media (max-width:380px) { .top { gap:6px; padding-left:7px; padding-right:7px; } .purse { height:32px; padding-left:20px; } .purse .coins b { font-size:14.5px; } .purse .coins .ico.kit { width:34px; height:34px; margin-top:-17px; left:-13px; } .purse .plus { width:19px; height:19px; font-size:16px; } }
 
 /* ============ the arena on the home screen ============ */
-.shell { background:#140a2c; } .sky { background:#140a2c; } .shell:not([data-tab=battle]) .sky { opacity:.2; }
+.shell { background:#140a2c; } .sky { background:#140a2c; } .sky::after { content:''; position:absolute; inset:0; background:#140a2c; opacity:.8; will-change:opacity; transition:opacity .35s linear; } .shell[data-tab=battle] .sky::after { opacity:0; } /* one plain sheet fades instead of the whole moving view */
 .vista, .vista > canvas { position:absolute; inset:0; width:100%; height:100%; } .shell:not([data-tab=battle]) .vista *, .shell.away .vista * { animation-play-state:paused; }
 .v-cloud { position:absolute; left:0; top:0; will-change:transform; animation:drift 130s linear infinite; } @keyframes drift { to { transform:translateX(-50%); } }
 .v-pulse { position:absolute; left:0; right:0; top:32%; height:34%; background:radial-gradient(closest-side, rgba(var(--glow),.34), transparent); animation:aura 5.5s ease-in-out infinite; }
@@ -153,3 +153,6 @@
 .page.cards .upbar { height:21px; margin-top:8px; padding-left:15px; line-height:16px; font-size:clamp(11px,3.1vw,13px); font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap; } .page.cards .upbar.max { padding-left:0; font-size:11.5px; }
 .upbar u { position:absolute; z-index:1; left:3px; top:1px; width:13px; height:14px; background:#cfe8ff; clip-path:polygon(50% 0,100% 52%,72% 52%,72% 100%,28% 100%,28% 52%,0 52%); } .upbar.go u { background:#fff; animation:upnudge 1.3s ease-in-out infinite; } .upbar.full u { background:#fff3c4; } @keyframes upnudge { 50% { transform:translateY(-1.5px) scale(1.12); } } .page.cards .upbar.go { animation:none; background:linear-gradient(#a2f58e,#3fbd45 60%,#2c9a37); }
 .calm .upbar u, [data-idle] .upbar u { animation:none; }
+/* So many cards at once: their light stands still, and only the shine of the better cards on screen moves. Every moving part is a layer the phone has to carry while the pages slide. */
+.page.cards .card .aura { display:block; animation:none; } .page.cards .card.locked .aura { display:none; } .page.cards .spk, .page.cards .halo, .page.cards .mist { display:none; }
+.page.cards .cardbox:not(.near) .sheen, .page.cards .cardbox:not(.near) .foil, .page.cards .r-common .sheen, [data-idle] .page.cards .sheen { display:none; } .page.cards .upbar.go u { animation:none; }
