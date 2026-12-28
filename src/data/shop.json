@@ -133,11 +133,11 @@
       "legendary": 1
     },
     "price": {
-      "uncommon": 30,
-      "common": 50,
-      "rare": 110,
-      "epic": 320,
-      "legendary": 600
+      "uncommon": 50,
+      "common": 100,
+      "rare": 225,
+      "epic": 700,
+      "legendary": 1300
     }
   },
   "winChest": {
