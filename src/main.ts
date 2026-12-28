@@ -92,7 +92,7 @@ function go(next: Tab, ms = 400): void {
   if (dragging) return; place();
   if (moved && !save.reducedMotion) { track.style.transitionDuration = `${ms}ms`; clearTimeout(settling); settling = window.setTimeout(settle, ms + 40); } else if (!settling) settle();
 }
-for (const k of TABS) { const b = button('tab', () => { if (tab !== k) feedback.play('tap'); go(k); }, kit(`n-${k}`), h('span', '', t(`tabs.${k}`))); b.setAttribute('aria-label', t(`tabs.${k}`)); nav.append(b); }
+for (const k of TABS) { const b = button('tab', () => { if (tab !== k) feedback.play('tap'); go(k); }, kit(`n-${k}`), h('span', '', t(`tabs.${k}`))); b.dataset.go = k; b.setAttribute('aria-label', t(`tabs.${k}`)); nav.append(b); }
 // Swipe between tabs. The page follows the finger, but only once the stroke is clearly sideways; anything smaller, or a stroke that begins up or down, moves nothing at all.
 { const START = 14; let x0 = 0, y0 = 0, id = -1, trail: [number, number][] = [];
   const width = () => track.parentElement!.clientWidth;

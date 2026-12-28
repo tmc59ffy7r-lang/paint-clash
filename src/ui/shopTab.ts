@@ -1,5 +1,6 @@
 import { CARDS, RARITIES, type CardId } from '../data';
 import shop from '../data/shop.json';
+import { handOver } from './handover';
 import { Rng } from '../sim/rng';
 import { t } from '../text';
 import { watchAd } from './ads';
@@ -40,7 +41,7 @@ export function shopTab(refresh: () => void): HTMLElement {
   const about = button('ibadge', () => chestSheet(DAILY.look, t('shop.dailyChest'), DAILY, null), 'i'); about.setAttribute('aria-label', t('shop.contentsTitle'));
   const deals = offers().map((o, i) => {
     const sold = save.daily.bought.includes(i), need = upgradeNeeds(o.card), have = save.copies[o.card], full = !!need && have >= need.copies, bar = h('i'); bar.style.width = need ? `${Math.min(100, (have / need.copies) * 100)}%` : '100%';
-    const take = () => buy('coins', o.price, () => { save.daily.bought.push(i); collect(o.card, o.copies); persist(); feedback.play('reveal'); refresh(); });
+    const take = () => buy('coins', o.price, () => { save.daily.bought.push(i); const fresh = collect(o.card, o.copies); persist(); refresh(); requestAnimationFrame(() => handOver(o.card, o.copies, fresh)); });
     // A tap tells what the card is and does; it is bought from there.
     const e = button(`stile r-${CARDS[o.card].rarity}${sold ? ' sold' : ''}`, () => showDetails(o.card, refresh, undefined, sold ? undefined : { copies: o.copies, price: o.price, take }),
       h('b', 'dname', t(`card.${o.card}.name`)), h('small', 'rar', t(`rarity.${CARDS[o.card].rarity}`)), h('span', 'dpic', cardEl(o.card), h('b', 'qty', t('shop.copies', { n: o.copies })), owns(o.card) ? null : h('span', 'newtag', t('cards.newTag'))),

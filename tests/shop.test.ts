@@ -36,3 +36,4 @@ describe('packs for real money', () => {
   });
   it('bigger packs are better value, and every pack has a name and a price', () => { for (const l of [PACKS.gems, PACKS.coins]) l.forEach((p, i) => { expect(t(`shop.pack.${p.id}`)).not.toContain('shop.'); expect(p.price).toBeGreaterThan(0); if (i) expect(p.amount / p.price).toBeGreaterThan(l[i - 1].amount / l[i - 1].price); }); });
 });
+describe('cards of the day', () => { it('a rarer card always costs more, as a deal and per copy', () => { const { price, copies } = shop.daily, r = RARITIES; for (let i = 1; i < r.length; i++) { expect(price[r[i]], r[i]).toBeGreaterThan(price[r[i - 1]]); expect(price[r[i]] * copies[r[i]], r[i]).toBeGreaterThan(price[r[i - 1]] * copies[r[i - 1]]); } }); });
