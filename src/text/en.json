@@ -455,7 +455,7 @@
     "fountain": {
       "name": "Fountain",
       "desc": "A happy little fortress that guards ground and sky.",
-      "power": "Holds the ground around it firmly and floods nearby enemy ground in a growing circle. Dries up after 25 seconds.",
+      "power": "Holds the ground around it firmly and floods nearby enemy ground in a growing pool. Enemies standing in it lose {amount} health a second. Dries up after 25 seconds.",
       "tip": "Build it just behind your front line, before the attack comes."
     },
     "varnish": {
@@ -635,7 +635,7 @@
     "angler": {
       "name": "Angler",
       "desc": "Has caught bigger ones. Ask, and you will hear about it.",
-      "power": "Every catch pulls its victim {pull} tiles closer. Heavy characters do not move.",
+      "power": "Every catch pulls its victim {pull} tiles closer and leaves it dangling for {sec} seconds. Heavy characters do not move.",
       "tip": "Put fighters in front, and pull shooters right into them."
     },
     "inkCloud": {
@@ -659,8 +659,8 @@
     "stormcaller": {
       "name": "Stormcaller",
       "desc": "Speaks quietly. The sky does the shouting.",
-      "power": "Each spark jumps on to {jumps} more enemies nearby for {share}% of the damage.",
-      "tip": "Wait for a group. Against one enemy half the storm is wasted."
+      "power": "Each spark jumps on to {jumps} more enemies nearby for {share}% of the damage. An enemy standing alone is struck twice.",
+      "tip": "Best against a group, but nobody likes being struck twice either."
     },
     "queenBlot": {
       "name": "Queen Blot",
@@ -743,7 +743,7 @@
     "shieldBadger": {
       "name": "Shield Badger",
       "desc": "Behind me. No, further behind me.",
-      "power": "Takes {share}% of all damage dealt to friends within {radius} tiles on its own shield.",
+      "power": "Takes {share}% of all damage dealt to friends within {radius} tiles on its shield, and the shield stops most of it.",
       "tip": "Put it next to your most expensive character."
     },
     "cloverHare": {
@@ -767,7 +767,7 @@
     "scarabs": {
       "name": "Scarab Swarm",
       "desc": "Three walked in. Nobody counts how many walk out.",
-      "power": "Whenever a scarab defeats a character, another scarab crawls out of the ground.",
+      "power": "Whenever a scarab defeats a character, another scarab crawls out of the ground, up to {every} for each scarab.",
       "tip": "Send them at small, weak enemies and watch the swarm grow."
     },
     "tombGuard": {
@@ -851,8 +851,8 @@
     "royalGriffin": {
       "name": "Royal Griffin",
       "desc": "The crown fits. Do not mention the feathers.",
-      "power": "Drops out of the sky: {amount} damage and a short stun for everybody around the landing spot.",
-      "tip": "Land it on top of a crowd that has just arrived."
+      "power": "Crashes down on its first enemy and again every {pulse} seconds: {amount} damage and a short stun for everybody around.",
+      "tip": "Send it into a crowd: everybody around the crash is stunned."
     },
     "mirrorIdol": {
       "name": "Mirror Idol",
@@ -881,7 +881,7 @@
     "starWeaver": {
       "name": "Star Weaver",
       "desc": "Has one star for everybody.",
-      "power": "Throws {every} stars at once, each at another enemy, on the ground or in the air.",
+      "power": "Throws {every} stars at once, each at another enemy. Spare stars follow the first one for {share}% damage.",
       "tip": "The more of them there are, the better she gets."
     },
     "twinMoon": {
@@ -1089,7 +1089,7 @@
     "fallingStar>stormcaller": "A bigger light from the sky.",
     "bigBucket>fallingStar": "A dent. A big one, but a dent.",
     "angler>paperPlane": "Reels it right out of the sky.",
-    "shade>angler": "Behind the Angler before the line is out.",
+    "droplets>angler": "One hook, six Droplets.",
     "wildtusk>needle": "The first shot only makes him angry.",
     "cinders>wildtusk": "He is furious, and they are up there.",
     "queenBlot>sponge": "It cannot soak up a whole guard.",
@@ -1186,7 +1186,7 @@
     "obsidianForge>shellback": "Every blow lands harder, all the way through the shell.",
     "rustMoth>obsidianForge": "Nobody near the forge can reach the moth.",
     "ramhorn>obsidianForge": "Straight through the anvil.",
-    "phoenix>stormcaller": "Falls once, stands up again, wins.",
+    "phoenix>popper": "Balloons do not fly that high.",
     "phoenix>gravel": "Rocks do not reach that high.",
     "needle>phoenix": "One shot for the bird, one for the egg.",
     "skyhook>phoenix": "Pulls it down, and the egg comes with it.",
@@ -1203,7 +1203,6 @@
     "foxBard>elderTreant": "One long song, one marked tree.",
     "crownDuelist>grumblers": "Finishes the first before the second is angry.",
     "crownDuelist>boomerangLynx": "One parry, one thrust, no second throw.",
-    "shieldBadger>crownDuelist": "Too solid for a quick finish.",
     "cinders>crownDuelist": "A sword does not reach the sky.",
     "treasury>paintBomb": "One bomb is not enough to crack the vault.",
     "ramhorn>treasury": "Knocks on the door with his head.",
@@ -1329,12 +1328,12 @@
       "elderTreant": "Heals when it is left alone",
       "crownDuelist": "Double damage to the wounded",
       "treasury": "Makes energy for you",
-      "royalGriffin": "Lands with a crash",
+      "royalGriffin": "Crashes down on enemies",
       "mirrorIdol": "Shots bounce back to the shooter",
       "relicRaider": "Every kill pays energy",
       "graveOracle": "Calls fallen friends back",
       "moonDancer": "Slips away from a blow",
-      "starWeaver": "Three stars, three targets",
+      "starWeaver": "Three stars at once",
       "twinMoon": "Copies your strongest friends"
     },
     "weakTo": "Weak against {name}",

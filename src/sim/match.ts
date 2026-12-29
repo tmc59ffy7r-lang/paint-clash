@@ -340,7 +340,7 @@ export class Match {
   private claim(side: Side, x: number, y: number, r: number): boolean {
     let best = -1, bd = 1e9; r = Math.max(r, S.claimReach); // several small shots in a row each find a tile of their own
     for (let row = Math.max(0, Math.floor(y - r)); row <= Math.min(ROWS - 1, Math.floor(y + r)); row++) for (let col = Math.max(0, Math.floor(x - r)); col <= Math.min(COLS - 1, Math.floor(x + r)); col++) {
-      const i = row * COLS + col, d = dist(col + 0.5, row + 0.5, x, y); if (d < bd && d <= r && this.grid[i] !== side && !this.fixed(i)) { bd = d; best = i; }
+      const i = row * COLS + col, d = dist(col + 0.5, row + 0.5, x, y); if ((side ? d <= bd : d < bd) && d <= r && this.grid[i] !== side && !this.fixed(i)) { bd = d; best = i; } // of two equally near, the one further ahead
     }
     if (best < 0) return false; this.turn(side, best, S.freshHold); return true;
   }
@@ -438,8 +438,8 @@ export class Match {
       u.deploy -= DT;
       if (u.deploy <= 0 && def.power?.type === 'burrow') this.burst(u, def.power.radius!, u.damage);
       if (u.deploy <= 0 && def.power?.type === 'landing' && !u.copy) {
-        const p = def.power; this.magic('landing', u, u.side, u.x, u.y, p.radius);
-        for (const e of this.units) if (e.side !== u.side && !e.dead && !hidden(e) && dist(e.x, e.y, u.x, u.y) - e.def.radius <= p.radius!) { this.queueDamage(e, Math.round(p.amount! * (u.maxHp / def.hp)), u.side, u.card, 'normal', u); if (!e.def.tower) e.stunUntil = Math.max(e.stunUntil, this.time + p.every!); }
+        // Nobody stood there? Then the crash is not wasted: the first blow of the fight becomes one.
+        if (this.crash(u, u.x, u.y)) u.readyAt = this.time + def.power.pulseSec!;
       }
       return;
     }
@@ -705,8 +705,9 @@ export class Match {
     const scan = (R: number) => {
       const c0 = Math.max(0, Math.floor(u.x - R)), c1 = Math.min(COLS - 1, Math.floor(u.x + R));
       const r0 = Math.max(0, Math.floor(u.y - R)), r1 = Math.min(ROWS - 1, Math.floor(u.y + R));
-      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-        const i = r * COLS + c;
+      // Between equally good tiles the first one wins, so each side looks from its own point of view.
+      for (let q = 0; q <= r1 - r0; q++) for (let w = 0; w <= c1 - c0; w++) {
+        const r = u.side ? r1 - q : r0 + q, c = u.side ? c1 - w : c0 + w, i = r * COLS + c;
         if (this.grid[i] === u.side || this.fixed(i) || i === u.bannedGoal) continue;
         const dx = c + 0.5 - u.x, dy = r + 0.5 - u.y;
         const d = Math.sqrt(dx * dx + dy * dy);
@@ -786,7 +787,9 @@ export class Match {
     if (p?.type === 'spread') {
       u.paintRadius = Math.min(1, u.age / p.growSec!) * r;
       u.pulse -= DT * tempo;
-      if (u.pulse <= 0) { u.pulse = p.pulseSec!; this.pressure(u.side, u.card, u.x, u.y, Math.max(0.8, u.paintRadius), this.groundPower(u)); }
+      if (u.pulse <= 0) { u.pulse = p.pulseSec!; this.pressure(u.side, u.card, u.x, u.y, Math.max(0.8, u.paintRadius), this.groundPower(u));
+        // Whoever stands in the pool gets worn down with the ground.
+        for (const e of this.units) if (e.side !== u.side && !e.dead && !hidden(e) && !e.def.flying && !e.def.tower && dist(e.x, e.y, u.x, u.y) - e.def.radius <= u.paintRadius) this.queueDamage(e, Math.round(p.amount! * (u.maxHp / u.def.hp)), u.side, u.card, 'normal', u); }
     } else if (p?.type === 'chillAura') {
       for (const e of this.units) if (e.side !== u.side && !e.dead && !hidden(e) && e.def.kind === 'unit' && dist(e.x, e.y, u.x, u.y) - e.def.radius <= r) e.slowUntil = Math.max(e.slowUntil, this.time + 0.3);
     } else if (p && p.pulseSec && (u.pulse -= DT * tempo) <= 0) {
@@ -835,6 +838,12 @@ export class Match {
   private mend(u: Unit, by: number): void { const had = u.hp; u.hp = Math.min(u.maxHp, u.hp + Math.round(by)); if (u.hp > had) this.events.push({ type: 'heal', unit: u, amount: u.hp - had }); }
   private hurry(u: Unit, by: number, sec: number): void { u.haste = this.time < u.hasteUntil ? Math.max(u.haste, by) : by; u.hasteUntil = Math.max(u.hasteUntil, this.time + sec); }
   /** Hurts enemies on the ground around a spot and takes the ground itself. */
+  /** Royal Griffin comes down on a spot: damage and a stun for everybody around it. Returns how many it hit. */
+  private crash(u: Unit, x: number, y: number): number {
+    const p = u.def.power!; let n = 0; this.magic('landing', u, u.side, x, y, p.radius);
+    for (const e of this.units) if (e.side !== u.side && !e.dead && !hidden(e) && dist(e.x, e.y, x, y) - e.def.radius <= p.radius!) { n++; this.queueDamage(e, Math.round(p.amount! * (u.maxHp / u.def.hp)), u.side, u.card, 'normal', u); if (!e.def.tower) e.stunUntil = Math.max(e.stunUntil, this.time + p.every!); }
+    return n;
+  }
   private burst(u: Unit, r: number, amount: number): void {
     for (const e of this.units) if (e.side !== u.side && !e.dead && !hidden(e) && !e.def.flying && dist(e.x, e.y, u.x, u.y) - e.def.radius <= r) this.queueDamage(e, Math.round(amount), u.side, u.card, 'normal', u);
     this.events.push({ type: 'blast', side: u.side, x: u.x, y: u.y, r });
@@ -921,13 +930,19 @@ export class Match {
       if (pw?.type === 'freezeHit' && u.hits % pw.every! === 0) shot.freeze = pw.sec!;
       this.shots.push(shot);
       this.events.push({ type: 'strike', unit: u, sweep: false, target: t, lunge: false, tx: t.x, ty: t.y }, { type: 'shoot', shot });
-      if (pw?.type === 'volley') for (const o of this.units.filter((e) => e !== t && isValid(u.def, u.side, e) && gap(u, e) <= u.def.range).sort((a, b) => gap(u, a) - gap(u, b) || a.id - b.id).slice(0, pw.every! - 1)) {
-        const more: Projectile = { ...shot, id: this.nextId++, target: o, tx: o.x, ty: o.y, total: Math.max(0.05, dist(u.x, u.y, o.x, o.y) / pd.speed) }; this.shots.push(more); this.events.push({ type: 'shoot', shot: more });
+      if (pw?.type === 'volley') {
+        const others = this.units.filter((e) => e !== t && isValid(u.def, u.side, e) && gap(u, e) <= u.def.range).sort((a, b) => gap(u, a) - gap(u, b) || a.id - b.id);
+        // Stars without a target of their own follow the first one, a little weaker and one behind the other. Towers only take one.
+        for (let i = 0; i < pw.every! - 1; i++) {
+          const o = others[i] ?? (t.def.tower ? null : t); if (!o) break;
+          const more: Projectile = { ...shot, id: this.nextId++, damage: o === t ? force * pw.share! : force, target: o, tx: o.x, ty: o.y, total: Math.max(0.05, dist(u.x, u.y, o.x, o.y) / pd.speed) + (o === t ? 0.13 * (i + 1) : 0) }; this.shots.push(more); this.events.push({ type: 'shoot', shot: more });
+        }
       }
       return;
     }
     const sweep = pw?.type === 'sweep' && u.hits % pw.every! === 0;
     this.events.push({ type: 'strike', unit: u, sweep, target: t, lunge, tx: t.x, ty: t.y });
+    if (pw?.type === 'landing' && !u.copy && this.time >= u.readyAt) { u.readyAt = this.time + pw.pulseSec!; this.crash(u, t.x, t.y); }
     if (pw?.type === 'rust') { t.rustUntil = this.time + pw.sec!; }
     if (pw?.type === 'pounce' && lunge) {
       this.magic('pounce', u, u.side, t.x, t.y, pw.paintRadius);
@@ -990,7 +1005,7 @@ export class Match {
     // Shield Badger stands in for its friends: part of every hit on them lands on it instead.
     if (unit.def.kind === 'unit' && unit.def.power?.type !== 'guard') {
       const b = this.units.find((o) => o.side === unit.side && !o.dead && o.def.power?.type === 'guard' && o.deploy <= 0 && this.time >= o.stunUntil && dist(o.x, o.y, unit.x, unit.y) <= o.def.power.radius!);
-      if (b) { const part = Math.round(amount * b.def.power!.share!); amount -= part; tag = 'armor'; if (part > 0) this.damageQueue.push({ unit: b, amount: part, side, card, tag, by, src, last }); }
+      if (b) { const part = Math.round(amount * b.def.power!.share!), through = Math.round(part * b.def.power!.amount!); amount -= part; tag = 'armor'; if (through > 0) this.damageQueue.push({ unit: b, amount: through, side, card, tag, by, src, last }); }
     }
     this.damageQueue.push({ unit, amount, side, card, tag, by, src, last });
   }
@@ -1114,7 +1129,7 @@ export class Match {
       // A Tank catches flat shots that pass through it. Balloons fly over its head.
       if (s.target && flatShot(CARDS[s.card]) && !s.target.def.flying) {
         const by = this.catcher(s, ox, oy);
-        if (by) { s.target = by; s.tx = s.x = by.x; s.ty = s.y = by.y; const n = s.def.linePaint ? this.pressureLine(s.side, s.card, s.sx, s.sy, by.x, by.y, CARDS[s.card].siege.power * 0.5) : 0; this.events.push({ type: 'land', shot: s, x: by.x, y: by.y, taken: n, r: 0, blocked: true }, { type: 'block', unit: by, shot: s }); this.hitBy(s, by); this.jump(s, by); continue; }
+        if (by) { s.target = by; s.tx = s.x = by.x; s.ty = s.y = by.y; const n = s.def.linePaint ? this.pressureLine(s.side, s.card, s.sx, s.sy, by.x, by.y, CARDS[s.card].siege.power * 0.5) : 0; this.events.push({ type: 'land', shot: s, x: by.x, y: by.y, taken: n, r: 0, blocked: true }, { type: 'block', unit: by, shot: s }); this.hitBy(s, by); this.chill(by, s); this.jump(s, by); if (s.def.splash) for (const e of this.units) if (e !== by && isValid(CARDS[s.card], s.side, e) && dist(e.x, e.y, by.x, by.y) - e.def.radius <= s.def.splash) { this.hitBy(s, e); this.chill(e, s); } continue; }
       }
       if (k < 1) { keep.push(s); continue; }
       if (s.def.splash) {
@@ -1144,7 +1159,7 @@ export class Match {
   private flyThrough(s: Projectile): boolean {
     const p = CARDS[s.card].power!, by = this.units.find((u) => u.id === s.from && !u.dead); if (s.back && by) { s.tx = by.x; s.ty = by.y; }
     const k = Math.min(1, s.t / s.total); s.x = s.sx + (s.tx - s.sx) * k; s.y = s.sy + (s.ty - s.sy) * k;
-    for (const e of this.units) if (!s.struck!.includes(e.id) && isValid(CARDS[s.card], s.side, e) && dist(e.x, e.y, s.x, s.y) <= e.def.radius + 0.55) { s.struck!.push(e.id); this.queueDamage(e, Math.round(s.damage * (s.back ? p.share! : 1)), s.side, s.card, 'normal', by ?? null); }
+    for (const e of this.units) if (!s.struck!.includes(e.id) && isValid(CARDS[s.card], s.side, e) && dist(e.x, e.y, s.x, s.y) <= e.def.radius + 0.55) { const damage = s.damage * (s.back ? p.share! : 1); s.struck!.push(e.id); if (e.def.power?.type === 'reflect') this.hitBy({ ...s, damage }, e); else this.queueDamage(e, Math.round(damage), s.side, s.card, 'normal', by ?? null); }
     if (k < 1) return true; const g = CARDS[s.card].siege;
     if (s.back) return false;
     const taken = this.pressure(s.side, s.card, s.tx, s.ty, g.radius, g.power * RANGED.grazeGround); this.events.push({ type: 'land', shot: s, x: s.tx, y: s.ty, taken, r: g.radius, blocked: false });
@@ -1157,6 +1172,8 @@ export class Match {
     for (let i = 0; i < p.jumps!; i++) {
       let next: Unit | null = null, nd = p.radius!;
       for (const e of this.units) if (!seen.has(e) && isValid(card, s.side, e)) { const d = dist(e.x, e.y, at.x, at.y) - e.def.radius; if (d <= nd) { nd = d; next = e; } }
+      // Alone? Then the spark strikes the same one a second time.
+      if (!next && i === 0 && !from.def.tower) this.hitBy({ ...s, damage: s.damage * p.share! }, from);
       if (!next) break; seen.add(next); at = next; path.push({ x: next.x, y: next.y, up: next.def.flying }); this.queueDamage(next, Math.round(s.damage * p.share!), s.side, s.card, 'normal', null, by);
     }
     if (path.length > 1) this.events.push({ type: 'chain', side: s.side, path });
@@ -1164,6 +1181,7 @@ export class Match {
   /** Drags a light victim towards the one who hooked it. Heavy characters and buildings stay where they are. */
   private reel(s: Projectile, t: Unit): void {
     const p = CARDS[s.card].power, by = this.units.find((u) => u.id === s.from); if (p?.type !== 'reel' || !by || by.dead || t.def.kind === 'building' || t.def.mass > 6) return;
+    t.stunUntil = Math.max(t.stunUntil, this.time + p.sec!); // hangs on the hook for a moment, or the catch would only bite the angler
     const d = dist(t.x, t.y, by.x, by.y) || 1, k = Math.min(p.pull!, d - 1.8) / d; if (k <= 0) return;
     t.x = clamp(t.x + (by.x - t.x) * k, M.wallMargin, COLS - M.wallMargin); t.y = clamp(t.y + (by.y - t.y) * k, M.wallMargin, ROWS - M.wallMargin); t.windup = 0; t.siegeTile = -1; this.events.push({ type: 'reel', by, unit: t });
   }
@@ -1197,7 +1215,7 @@ export class Match {
     // Many small hits keep one decimal, or some upgrades would add nothing.
     const fine = (def.pulses ?? 1) > 1 ? 10 : 1, power = (u: Unit) => Math.round(def.damage! * boost * (u.def.kind === 'building' ? def.vsBuilding ?? 1 : 1) * (u.def.tower ? RULES.towers.spellDamage : 1) * fine) / fine;
     switch (def.type) {
-      case 'bomb': for (const u of this.units) if (foe(u)) { this.queueDamage(u, power(u), s.side, s.card); if (def.stun && u.def.kind === 'unit') u.stunUntil = this.time + def.stun; } break;
+      case 'bomb': for (const u of this.units) if (foe(u)) { this.queueDamage(u, power(u), s.side, s.card); if (def.stun && u.def.kind === 'unit') u.stunUntil = Math.max(u.stunUntil, this.time + def.stun); } break;
       case 'frost': for (const u of this.units) if (foe(u)) { u.slowUntil = this.time + def.duration! * boost; if (def.damage) this.queueDamage(u, power(u), s.side, s.card); } break;
       case 'rally': for (const u of this.units) if (mine(u) && u.def.kind === 'unit') { this.hurry(u, def.haste!, def.duration! * boost); if (def.heal) this.mend(u, def.heal * boost); } break;
       case 'pull':
@@ -1209,7 +1227,7 @@ export class Match {
         break;
       case 'zap': {
         const hits = this.units.filter(foe).sort((a, b) => b.hp - a.hp || a.id - b.id).slice(0, def.count!);
-        for (const u of hits) { this.queueDamage(u, power(u), s.side, s.card); if (u.def.kind === 'unit') u.stunUntil = this.time + def.stun!; this.blasts.push({ side: s.side, card: s.card, x: u.x, y: u.y, r: def.splash! }); }
+        for (const u of hits) { this.queueDamage(u, power(u), s.side, s.card); if (u.def.kind === 'unit') u.stunUntil = Math.max(u.stunUntil, this.time + def.stun!); this.blasts.push({ side: s.side, card: s.card, x: u.x, y: u.y, r: def.splash! }); }
         if (!hits.length) this.blasts.push({ side: s.side, card: s.card, x: s.x, y: s.y, r: def.splash! });
         this.events.push({ type: 'zap', side: s.side, x: s.x, y: s.y, hits }); return;
       }

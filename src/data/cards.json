@@ -50,8 +50,8 @@
     "cost": 2,
     "kind": "unit",
     "count": 6,
-    "hp": 28,
-    "damage": 9.6,
+    "hp": 33,
+    "damage": 11.2,
     "interval": 0.8,
     "speed": 2,
     "range": 0.4,
@@ -138,7 +138,7 @@
     "kind": "unit",
     "count": 1,
     "hp": 375,
-    "damage": 90,
+    "damage": 92,
     "interval": 1.5,
     "speed": 1,
     "range": 4.5,
@@ -363,7 +363,7 @@
     "cost": 4,
     "kind": "building",
     "count": 1,
-    "hp": 465,
+    "hp": 480,
     "damage": 36,
     "interval": 0.85,
     "speed": 0,
@@ -382,9 +382,10 @@
     },
     "power": {
       "type": "spread",
-      "radius": 3,
-      "growSec": 22,
-      "pulseSec": 1
+      "radius": 3.6,
+      "growSec": 11,
+      "pulseSec": 1,
+      "amount": 14
     },
     "strong": [
       "paperPlane",
@@ -416,7 +417,7 @@
       "radius": 3.49,
       "duration": 7,
       "delay": 0.15,
-      "shield": 0.55
+      "shield": 0.65
     },
     "strong": [
       "paintBomb",
@@ -442,7 +443,7 @@
     "spell": {
       "type": "bomb",
       "radius": 3,
-      "damage": 280,
+      "damage": 295,
       "delay": 1,
       "paints": true
     },
@@ -574,7 +575,7 @@
     "cost": 2,
     "kind": "unit",
     "count": 1,
-    "hp": 620,
+    "hp": 650,
     "damage": 309.0,
     "interval": 1.6,
     "speed": 1.1,
@@ -654,7 +655,9 @@
       "type": "dash",
       "radius": 5.6,
       "vsHeavy": 0.7,
-      "every": 3.5, "ram": 1.8, "sec": 1
+      "every": 3.5,
+      "ram": 1.8,
+      "sec": 1
     }
   },
   "digger": {
@@ -914,7 +917,7 @@
     "cost": 6,
     "kind": "unit",
     "count": 1,
-    "hp": 755,
+    "hp": 735,
     "damage": 90,
     "interval": 1.5,
     "speed": 1.15,
@@ -957,7 +960,7 @@
     "cost": 4,
     "kind": "building",
     "count": 1,
-    "hp": 510,
+    "hp": 540,
     "damage": 122.4,
     "interval": 3,
     "speed": 0,
@@ -1117,7 +1120,7 @@
     ],
     "power": {
       "type": "thorns",
-      "amount": 0.6
+      "amount": 0.65
     }
   },
   "sinker": {
@@ -1131,7 +1134,7 @@
     "spell": {
       "type": "bomb",
       "radius": 3.3,
-      "damage": 1050,
+      "damage": 1130,
       "delay": 0.9,
       "paints": true,
       "vsBuilding": 1.35
@@ -1159,7 +1162,7 @@
     "spell": {
       "type": "bomb",
       "radius": 4,
-      "damage": 65,
+      "damage": 69,
       "vsBuilding": 3.4,
       "delay": 0.5,
       "pulses": 3,
@@ -1218,7 +1221,7 @@
     "spell": {
       "type": "zap",
       "radius": 4,
-      "damage": 155,
+      "damage": 170,
       "delay": 0.35,
       "count": 3,
       "stun": 0.7,
@@ -1272,8 +1275,8 @@
     "flying": false,
     "cls": "ranged",
     "cost": 2,
-    "hp": 39,
-    "damage": 14.31,
+    "hp": 48,
+    "damage": 16.2,
     "interval": 1.1,
     "speed": 1.3,
     "range": 4.2,
@@ -1355,8 +1358,8 @@
     "flying": false,
     "cls": "melee",
     "cost": 2,
-    "hp": 215,
-    "damage": 205,
+    "hp": 235,
+    "damage": 215,
     "interval": 0.6,
     "speed": 2.3,
     "range": 0.4,
@@ -1395,7 +1398,7 @@
     "flying": false,
     "cls": "tank",
     "cost": 4,
-    "hp": 880,
+    "hp": 910,
     "damage": 65,
     "interval": 1.3,
     "speed": 0.95,
@@ -1498,7 +1501,8 @@
     },
     "power": {
       "type": "reel",
-      "pull": 2.4
+      "pull": 2.4,
+      "sec": 0.7
     },
     "strong": [
       "popper",
@@ -1507,7 +1511,7 @@
     ],
     "weak": [
       "grumblers",
-      "shade"
+      "droplets"
     ],
     "partners": [
       "fizz",
@@ -1651,7 +1655,7 @@
     "power": {
       "type": "chain",
       "jumps": 2,
-      "share": 0.6,
+      "share": 0.5,
       "radius": 3
     },
     "strong": [
@@ -1862,7 +1866,7 @@
     "flying": false,
     "role": "building",
     "cost": 2,
-    "hp": 630,
+    "hp": 680,
     "damage": 0,
     "interval": 1,
     "range": 0,
@@ -1944,7 +1948,7 @@
     "cls": "ranged",
     "cost": 3,
     "hp": 250,
-    "damage": 42,
+    "damage": 45,
     "interval": 1.7,
     "speed": 1.15,
     "range": 4.6,
@@ -2120,7 +2124,7 @@
     "power": {
       "type": "bell",
       "radius": 4.4,
-      "haste": 0.29,
+      "haste": 0.32,
       "pulseSec": 0.88
     },
     "strong": [
@@ -2183,7 +2187,7 @@
     "flying": false,
     "cls": "tank",
     "cost": 3,
-    "hp": 690,
+    "hp": 590,
     "damage": 59,
     "interval": 1.4,
     "speed": 1.05,
@@ -2201,7 +2205,8 @@
     "power": {
       "type": "guard",
       "radius": 3,
-      "share": 0.45
+      "share": 0.55,
+      "amount": 0.35
     },
     "strong": [
       "popper",
@@ -2264,7 +2269,7 @@
     "flying": false,
     "cls": "tank",
     "cost": 4,
-    "hp": 645,
+    "hp": 690,
     "damage": 46,
     "interval": 1.3,
     "speed": 0.95,
@@ -2323,7 +2328,7 @@
     },
     "power": {
       "type": "mark",
-      "share": 0.35,
+      "share": 0.3,
       "sec": 3.5
     },
     "projectile": {
@@ -2367,7 +2372,7 @@
     },
     "power": {
       "type": "breed",
-      "every": 2
+      "every": 3
     },
     "vsTower": 0.9,
     "strong": [
@@ -2475,8 +2480,8 @@
     "flying": false,
     "cls": "melee",
     "cost": 3,
-    "hp": 170,
-    "damage": 33,
+    "hp": 180,
+    "damage": 35,
     "interval": 0.9,
     "speed": 1.75,
     "range": 0.45,
@@ -2519,7 +2524,7 @@
     "flying": false,
     "role": "building",
     "cost": 4,
-    "hp": 440,
+    "hp": 490,
     "damage": 43,
     "interval": 1,
     "range": 4.6,
@@ -2605,7 +2610,7 @@
     },
     "power": {
       "type": "ignite",
-      "amount": 6,
+      "amount": 7,
       "sec": 2.5
     },
     "projectile": {
@@ -2635,7 +2640,7 @@
     "flying": false,
     "role": "building",
     "cost": 3,
-    "hp": 845,
+    "hp": 900,
     "damage": 0,
     "interval": 1,
     "range": 0,
@@ -2650,7 +2655,7 @@
     },
     "power": {
       "type": "banner",
-      "share": 0.3,
+      "share": 0.4,
       "radius": 4.4,
       "pulseSec": 0.41
     },
@@ -2699,7 +2704,7 @@
       "splash": 1.1
     },
     "strong": [
-      "stormcaller",
+      "popper",
       "gravel"
     ],
     "weak": [
@@ -2724,7 +2729,7 @@
       "radius": 3.89,
       "delay": 0.2,
       "duration": 4,
-      "shield": 0.55
+      "shield": 0.65
     },
     "strong": [
       "needle",
@@ -2762,7 +2767,7 @@
     },
     "power": {
       "type": "root",
-      "sec": 1.1,
+      "sec": 1.2,
       "every": 3.2
     },
     "projectile": {
@@ -2831,7 +2836,7 @@
     "flying": false,
     "cls": "melee",
     "cost": 3,
-    "hp": 355,
+    "hp": 375,
     "damage": 65,
     "interval": 1,
     "speed": 1.4,
@@ -2848,7 +2853,7 @@
     },
     "power": {
       "type": "finish",
-      "share": 0.4,
+      "share": 0.5,
       "ram": 2
     },
     "strong": [
@@ -2856,7 +2861,7 @@
       "boomerangLynx"
     ],
     "weak": [
-      "shieldBadger",
+      "webSpinner",
       "cinders"
     ],
     "partners": [
@@ -2874,7 +2879,7 @@
     "flying": false,
     "role": "building",
     "cost": 4,
-    "hp": 560,
+    "hp": 680,
     "damage": 0,
     "interval": 1,
     "range": 0,
@@ -2890,7 +2895,7 @@
     "power": {
       "type": "mint",
       "amount": 1,
-      "pulseSec": 5.2
+      "pulseSec": 5
     },
     "strong": [
       "paintBomb"
@@ -2911,7 +2916,7 @@
     "flying": true,
     "cls": "melee",
     "cost": 6,
-    "hp": 700,
+    "hp": 600,
     "damage": 100,
     "interval": 1.4,
     "speed": 1.5,
@@ -2930,8 +2935,9 @@
       "type": "landing",
       "sec": 1.3,
       "radius": 2.6,
-      "amount": 120,
-      "every": 1.3
+      "amount": 110,
+      "every": 1.3,
+      "pulseSec": 7
     },
     "vsTower": 0.8,
     "strong": [
@@ -2957,7 +2963,7 @@
     "flying": false,
     "role": "building",
     "cost": 3,
-    "hp": 560,
+    "hp": 540,
     "damage": 0,
     "interval": 1,
     "range": 0,
@@ -2974,7 +2980,7 @@
       "type": "reflect",
       "share": 0.5,
       "amount": 0.28,
-      "radius": 1.52
+      "radius": 1.8
     },
     "strong": [
       "needle",
@@ -2996,7 +3002,7 @@
     "flying": false,
     "cls": "melee",
     "cost": 4,
-    "hp": 422,
+    "hp": 480,
     "damage": 75,
     "interval": 1.1,
     "speed": 1.5,
@@ -3036,8 +3042,8 @@
     "flying": false,
     "cls": "support",
     "cost": 5,
-    "hp": 345,
-    "damage": 49,
+    "hp": 410,
+    "damage": 58,
     "interval": 1.3,
     "speed": 0.95,
     "range": 4.4,
@@ -3056,7 +3062,7 @@
       "radius": 6,
       "share": 0.45,
       "pulseSec": 4.2,
-      "sec": 8
+      "sec": 12
     },
     "projectile": {
       "kind": "skull",
@@ -3139,7 +3145,8 @@
     },
     "power": {
       "type": "volley",
-      "every": 3
+      "every": 3,
+      "share": 0.4
     },
     "projectile": {
       "kind": "star",
@@ -3171,7 +3178,7 @@
       "radius": 3.16,
       "delay": 0.35,
       "count": 3,
-      "shield": 0.45
+      "shield": 0.42
     },
     "strong": [
       "bristle",

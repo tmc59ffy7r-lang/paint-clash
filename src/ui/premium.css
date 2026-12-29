@@ -156,3 +156,7 @@
 /* So many cards at once: their light stands still, and only the shine of the better cards on screen moves. Every moving part is a layer the phone has to carry while the pages slide. */
 .page.cards .card .aura { display:block; animation:none; } .page.cards .card.locked .aura { display:none; } .page.cards .spk, .page.cards .halo, .page.cards .mist { display:none; }
 .page.cards .cardbox:not(.near) .sheen, .page.cards .cardbox:not(.near) .foil, .page.cards .r-common .sheen, [data-idle] .page.cards .sheen { display:none; } .page.cards .upbar.go u { animation:none; }
+
+/* Three numbers do not fit in one row with their names. */
+.gain:has(> span:nth-of-type(3)) { gap:3px 7px; } .gain:has(> span:nth-of-type(3)) small { display:none; }
+.gain .sico.s-stomp { color:#ffd24a; }
