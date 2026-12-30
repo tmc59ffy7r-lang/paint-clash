@@ -353,6 +353,17 @@
     "music": "Music",
     "sfx": "Sound effects"
   },
+  "moving": {
+    "title": "Move progress",
+    "out": "Leaving this app or phone? Copy your code first.",
+    "copy": "Copy my code",
+    "in": "Coming from another one? Paste the code here.",
+    "paste": "Paste your code",
+    "load": "Load progress",
+    "sure": "Replace with {n} cards, {trophies} trophies?",
+    "bad": "That is not a complete code",
+    "secret": "Keep the code to yourself: whoever has it can play as you."
+  },
   "tutorial": {
     "skip": "Skip",
     "step": "{n} of {of}",

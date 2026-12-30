@@ -18,7 +18,7 @@ function pwa(): Plugin {
     generateBundle(_o, bundle) {
       const manifest = JSON.stringify({
         id: './', name: config.gameName, short_name: config.gameName, description: 'Fast 1v1 card battles for territory.', lang: 'en', start_url: './', scope: './',
-        display: 'fullscreen', display_override: ['fullscreen', 'standalone'], launch_handler: { client_mode: 'focus-existing' }, prefer_related_applications: false, orientation: 'portrait', background_color: '#2b1b3d', theme_color: '#2b1b3d', categories: ['games'],
+        display: 'fullscreen', display_override: ['fullscreen', 'standalone'], launch_handler: { client_mode: 'focus-existing' }, prefer_related_applications: false, orientation: 'portrait', background_color: '#2b1b3d', theme_color: '#140a2c', categories: ['games'],
         icons: [192, 512].flatMap((n) => [{ src: `icons/icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any' }, { src: `icons/mask-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'maskable' }]),
         screenshots: ['battle', 'home', 'cards'].map((n) => ({ src: `install/${n}.jpg`, sizes: '780x1688', type: 'image/jpeg', form_factor: 'narrow' })),
       });

@@ -3,10 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#2b1b3d">
+<meta name="theme-color" content="#140a2c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-180.png">
 <meta name="apple-mobile-web-app-title" content="Paint Clash">
@@ -14,11 +13,15 @@
 <title>Paint Clash</title>
 <style>
 /* The first thing anybody sees, so it needs nothing but this page. src/ui/launch.ts brings it to life. */
-#boot { position:fixed; inset:0; z-index:99; overflow:hidden; background:#2b1b3d; }
+html, body { background:#140a2c; }
+/* An iPhone blurs whatever is under its clock, unless a plain full-width band lies there. It takes its colour from this one, which itself paints nothing. */
+#edge { position:fixed; top:0; left:0; right:0; height:12px; z-index:2147483647; pointer-events:none; background-color:#140a2c; -webkit-background-clip:text; background-clip:text; }
+.underbar #edge { height:env(safe-area-inset-top); -webkit-background-clip:border-box; background-clip:border-box; }
+#boot { position:fixed; inset:0 0 auto; height:var(--full, 100%); z-index:99; overflow:hidden; background:#2b1b3d; }
 #boot > img, #boot .lglow { position:absolute; left:50%; top:50%; } #boot > img { width:168px; height:168px; margin:-84px 0 0 -84px; border-radius:38px; border:4px solid #1b0f29; box-shadow:0 10px 0 #1b0f29; box-sizing:border-box; }
 #boot > i { position:absolute; left:50%; margin-left:-92px; bottom:max(64px, calc(env(safe-area-inset-bottom) + 44px)); width:184px; height:18px; box-sizing:border-box; border-radius:10px; background:#1b0f29; border:3px solid #1b0f29; overflow:hidden; }
 #boot > i::after { content:''; position:absolute; inset:0; border-radius:7px; background:linear-gradient(#ffe88a 40%, #ffb92b 41%); transform-origin:0 50%; transform:scaleX(var(--k, .04)); }
 #boot.gone { opacity:0; pointer-events:none; transition:opacity .35s; }
 </style></head>
-<body><div id="boot"><img src="./icons/icon-512.png" alt="" onerror="this.remove()"><i></i></div><div id="app"></div><script type="module" src="/src/main.ts"></script></body>
+<body><div id="edge" aria-hidden="true"></div><div id="boot"><img src="./icons/icon-512.png" alt="" onerror="this.remove()"><i></i></div><div id="app"></div><script type="module" src="/src/main.ts"></script></body>
 </html>

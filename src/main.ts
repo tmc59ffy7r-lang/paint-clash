@@ -36,6 +36,8 @@ import { applyKit } from './ui/kit';
 import { showIntro } from './ui/intro';
 import { tutorialScript } from './ui/tutorial';
 import { launch, relaunch, sweep } from './ui/launch';
+import { fitScreen } from './ui/fit';
+import { movingSheet } from './ui/moving';
 import { graduate } from './ui/graduate';
 import shop from './data/shop.json';
 
@@ -151,7 +153,7 @@ function settings(): void {
   const toggle = (key: 'vibration' | 'reducedMotion' | 'colorblind', label: string) => { const b = button(`switch${save[key] ? ' on' : ''}`, () => { save[key] = !save[key]; persist(); applySettings(); b.classList.toggle('on', save[key]); b.setAttribute('aria-checked', String(save[key])); feedback.play('tap'); if (key === 'vibration') feedback.buzz(30); if (key === 'colorblind') refresh(); }, h('i')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(save[key])); b.setAttribute('aria-label', t(label)); return h('div', 'set', h('span', '', t(label)), b); };
   const slider = (key: 'music' | 'sfx', label: string) => { const i = h('input', 'vol') as HTMLInputElement; i.type = 'range'; i.min = '0'; i.max = '100'; i.step = '5'; i.value = String(Math.round(save[key] * 100)); i.setAttribute('aria-label', t(label)); const show = () => i.style.setProperty('--p', i.value + '%'); show(); i.addEventListener('input', () => { save[key] = Number(i.value) / 100; feedback.unlock(); feedback.volumes(save.music, save.sfx); show(); }); i.addEventListener('change', () => { persist(); if (key === 'sfx') feedback.play('ready'); }); return h('div', 'set', h('span', '', t(label)), i); };
   let sure = false; const reset = button('btn plain danger', () => { if (!sure) { sure = true; reset.textContent = t('settings.resetSure'); return; } resetSave(); applySettings(); m.close(); refresh(); }, t('settings.reset'));
-  const m = modal('small', h('div', 'sheet', button('x', () => m.close(), svg(ICON.close)), h('h2', '', t('settings.title')), slider('music', 'settings.music'), slider('sfx', 'settings.sfx'), toggle('vibration', 'settings.vibration'), toggle('reducedMotion', 'settings.motion'), toggle('colorblind', 'settings.colors'), canInstall() ? button('btn go', () => { m.close(); void install(); }, t('install.button')) : null, button('btn plain', () => { m.close(); howToPlay(); }, t('settings.tutorial')), reset));
+  const m = modal('small', h('div', 'sheet', button('x', () => m.close(), svg(ICON.close)), h('h2', '', t('settings.title')), slider('music', 'settings.music'), slider('sfx', 'settings.sfx'), toggle('vibration', 'settings.vibration'), toggle('reducedMotion', 'settings.motion'), toggle('colorblind', 'settings.colors'), canInstall() ? button('btn go', () => { m.close(); void install(); }, t('install.button')) : null, button('btn plain', () => { m.close(); howToPlay(); }, t('settings.tutorial')), button('btn plain', () => { m.close(); movingSheet(); }, t('moving.title')), reset));
   m.root.addEventListener('click', (e) => { if (e.target === m.root) m.close(); });
 }
 
@@ -161,7 +163,7 @@ async function boot(): Promise<void> {
   document.title = CONFIG.gameName; document.documentElement.lang = t('lang'); document.documentElement.dir = t('dir');
   applySettings(); const opened = launch(opening, true); paintCards(); feedback.scene('menu'); feedback.unlock();
   await Promise.race([Promise.all([document.fonts.load('900 20px "Rubik Variable"'), document.fonts.load('600 20px "Rubik Variable"')]), new Promise((r) => setTimeout(r, 1500))]);
-  document.body.append(h('div', 'turn', t('install.turn'))); startInstall(); app.append(shell); refresh(); installChanged.add(() => calmly(fresh));
+  document.body.append(h('div', 'turn', t('install.turn'))); fitScreen(); startInstall(); app.append(shell); refresh(); installChanged.add(() => calmly(fresh));
   social.changed.add(() => calmly(drawFriends)); keepSafe(() => { applySettings(); if (!app.querySelector('.battle, .modal')) refresh(); });
   startNet({
     refresh: () => calmly(fresh), hold: (on) => current?.hold(on), bot: () => play({ arena: homeArena(), difficulty: homeArena().bot, ranked: true }), friends: () => go('friends'),

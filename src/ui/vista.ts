@@ -61,7 +61,7 @@ function land(g: G, w: number, ht: number, hor: number, rough: (x: number) => nu
 
 export function vista(): HTMLElement {
   T = skyOf(homeArena().id);
-  const [a, b] = palettes(), w = Math.max(320, innerWidth), ht = Math.max(480, innerHeight), hor = ht * 0.5, k = Math.min(1.45, w / 390), root = h('div', 'vista'); root.style.setProperty('--glow', T.haze); root.style.setProperty('--ember', T.ember); root.setAttribute('aria-hidden', 'true');
+  const [a, b] = palettes(), w = Math.max(320, innerWidth), ht = Math.max(480, document.getElementById('app')?.clientHeight || innerHeight), hor = ht * 0.5, k = Math.min(1.45, w / 390), root = h('div', 'vista'); root.style.setProperty('--glow', T.haze); root.style.setProperty('--ember', T.ember); root.setAttribute('aria-hidden', 'true');
   const far = layer('v-far', w, ht, (g) => {
     T.far(g, w, hor, k);
     land(g, w, ht, hor, ridge(3, 0.5), 22, ht * 0.21, fade(g, hor - ht * 0.16, hor, [[0, T.hills[0]], [1, T.hills[1]]]), `rgba(${T.rim},.4)`); land(g, w, ht, hor, ridge(8, 0.46), 24, ht * 0.12, fade(g, hor - ht * 0.09, hor + 8, [[0, T.hills[2]], [1, T.hills[3]]]), `rgba(${T.rim},.45)`);
@@ -88,7 +88,7 @@ export function vista(): HTMLElement {
 /** The view behind the end of a battle: the same two castles from a stone terrace. Gold and full of light after a win, a cold wet night after a defeat. One still picture. */
 export function backdrop(mood: 'win' | 'lose' | 'draw'): HTMLElement {
   T = skyOf(stageArena().id);
-  const [a, b] = palettes(), w = Math.max(320, innerWidth), ht = Math.max(480, innerHeight), hor = ht * 0.455, k = Math.min(1.5, w / 390), edge = hor + ht * 0.035;
+  const [a, b] = palettes(), w = Math.max(320, innerWidth), ht = Math.max(480, document.getElementById('app')?.clientHeight || innerHeight), hor = ht * 0.455, k = Math.min(1.5, w / 390), edge = hor + ht * 0.035;
   return layer('rback', w, ht, (g) => {
     const rnd = dice(23); sky(g, w, ht, hor); clouds(g, w, hor, 12, [[0.3, 60 * k, 3, 0.8], [0.66, 40 * k, 4, 0.75]]); if (mood === 'lose') clouds(g, w, hor, 77, [[0.16, 90 * k, 3, 1], [0.42, 80 * k, 3, 1]]);
     T.far(g, w, hor, k);
