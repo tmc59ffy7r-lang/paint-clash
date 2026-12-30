@@ -232,3 +232,6 @@ input { font:inherit; font-weight:700; font-size:16px; color:var(--ink); min-wid
 .homeico, .homeico svg { width:22px; height:22px; display:block; } .rfoot .btn .n-battle, .rfoot .btn .kit { width:28px; height:28px; }
 
 .movenote { font-size:14px; margin:10px 0 7px; } .movenote.small { font-size:12.5px; opacity:.75; } .movein { width:100%; box-sizing:border-box; resize:none; padding:9px 11px; margin-bottom:9px; border:3px solid var(--ink); border-radius:14px; background:#fff; color:var(--ink); font:600 16px/1.3 ui-monospace, monospace; -webkit-user-select:text; user-select:text; }
+
+/* iPhone apps installed with the old status bar: the phone blurs about 43px more than the clock's bar, so nothing worth reading starts there. The page is laid out from the top of the screen to its real bottom. */
+.underbar { --st: calc(env(safe-area-inset-top) + 36px); } .underbar body { position:relative; } .underbar #app { position:absolute; } .underbar .sweep { bottom:auto; height:var(--full); }
