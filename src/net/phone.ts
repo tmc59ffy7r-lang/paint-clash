@@ -5,7 +5,7 @@ import { NetBase, NetError } from './base';
 import { Bucket, cleanCode, cleanName, deckOf, elo, LETTERS, no, open, Refuse } from './check';
 import type { Conn, Station, Transport } from './peer';
 import { arenaAt, arenaById, BOT_TROPHIES } from '../data/arenas';
-import { PROTOCOL, type EndReason, type Friend, type HistoryRow, type MatchEnd, type MatchKind, type MatchStart, type Me, type Presence, type PublicPlayer, type Push, type Play, type Relation, type Resumed, type Social } from './protocol';
+import { PROTOCOL, type EndReason, type Friend, type HistoryRow, type MatchEnd, type MatchKind, type MatchStart, type Me, type Presence, type PublicPlayer, type Push, type Play, type Relation, type Resumed, type Social, type Trouble } from './protocol';
 import { Room } from './room';
 import { flipResult } from './session';
 
@@ -109,13 +109,19 @@ export class PhoneNet extends NetBase {
   private wire(code: string): Wire | null { let best: Wire | null = null; for (const w of this.wires) if (w.code === code && w.alive && w.met && (!best || w.heard > best.heard)) best = w; return best; }
   /** An open line to that player, or a new one. */
   private async reach(code: string, ms = 8000): Promise<Wire> { const w = this.wire(code); if (w && Date.now() - w.heard < 9000) return w; return this.call(address(code), ms); }
+  private trouble = new Map<string, Trouble>();
+  private note(code: string, why: Trouble | null): void { if ((this.trouble.get(code) ?? null) === why) return; if (why) this.trouble.set(code, why); else this.trouble.delete(code); this.push({ t: 'social' }); }
   private async call(to: string, ms: number): Promise<Wire> {
-    if (!this.station) throw new NetError('net'); const c = await this.station.dial(to, ms); let w: Wire | null;
+    // Just opened from a link: the game may still be signing in itself.
+    for (const until = Date.now() + ms; !this.station && this.state !== 'replaced' && Date.now() < until;) await new Promise((r) => setTimeout(r, 150));
+    const st = this.station, code = to.startsWith('paintclash-lobby') ? '' : to.slice(11); if (!st) throw new NetError('net'); let w: Wire | null;
+    // The address book knows that phone, and still no line opens: the networks are in the way.
+    const c = await st.dial(to, ms).catch((e) => { if (code && e instanceof NetError && this.station === st && this.state === 'on') this.note(code, e.code === 'net' ? 'net' : null); throw e; });
     if (to.startsWith('paintclash-lobby')) { w = new Wire(to, c, (q, t, b) => this.answer(q, t, b), (q, m) => this.news(q, m), (q) => this.lost(q)); this.wires.add(w); } else w = this.adopt(c);
-    if (!w) throw new NetError('bad'); try { this.greet(w, await w.ask('hi', { v: PROTOCOL, player: this.card, now: this.presence })); return w; } catch (e) { w.close(); throw e; }
+    if (!w) throw new NetError('bad'); try { this.greet(w, await w.ask('hi', { v: PROTOCOL, player: this.card, now: this.presence })); return w; } catch (e) { if (code && e instanceof NetError && e.code === 'version') this.note(code, 'version'); w.close(); throw e; }
   }
   private greet(w: Wire, b: unknown): void {
-    const q = (b ?? {}) as Body; w.player = clean(w.code, q.player); w.presence = q.now === 'battle' ? 'battle' : 'online'; w.met = true;
+    const q = (b ?? {}) as Body; w.player = clean(w.code, q.player); w.presence = q.now === 'battle' ? 'battle' : 'online'; w.met = true; this.trouble.delete(w.code);
     for (const l of [this.s.friends, this.s.incoming, this.s.outgoing]) { const i = l.findIndex((p) => p.code === w.code); if (i >= 0 && (l[i].name !== w.player.name || l[i].rating !== w.player.rating)) { l[i] = w.player; this.store(); } } if (this.isFriend(w.code)) this.push({ t: 'social' });
     // Says it is not in a battle, although we are in one together: ask how it ended.
     const p = this.now; if (p?.room && !p.held && w.presence === 'online' && p.foe.code === w.code && p.room.match.tick > 60) { p.wire ??= w; void this.checkIn(p, Date.now()); }
@@ -133,7 +139,7 @@ export class PhoneNet extends NetBase {
   private befriend(p: PublicPlayer): void { delete this.s.owed[p.code]; this.drop('incoming', p.code); this.drop('outgoing', p.code); if (!this.isFriend(p.code)) this.s.friends.push(open(p)); this.store(); this.push({ t: 'social' }); }
   private roomOpen(token: unknown): Saved['room'] { const r = this.s.room; return r && r.token === token && r.until > Date.now() ? r : null; }
   private answer(w: Wire, t: string, b: Body): unknown {
-    if (t === 'hi') { if (b.v !== PROTOCOL) return no('version'); this.greet(w, b); return { player: this.card, now: this.presence }; } if (!w.met) return no('auth'); const from = w.player, now = Date.now(), p = this.now, /** The line of this battle. It may still carry the name of the meeting point where it began. */ ours = !!p && (p.wire === w || p.foe.code === w.code);
+    if (t === 'hi') { if (b.v !== PROTOCOL) { this.note(w.code, 'version'); return no('version'); } this.greet(w, b); return { player: this.card, now: this.presence }; } if (!w.met) return no('auth'); const from = w.player, now = Date.now(), p = this.now, /** The line of this battle. It may still carry the name of the meeting point where it began. */ ours = !!p && (p.wire === w || p.foe.code === w.code);
     switch (t) {
       case 'relation': return this.relation(w.code);
       case 'peek': if (b.invite !== undefined && b.invite !== this.s.invite) return no('expired'); return null;
@@ -340,14 +346,14 @@ export class PhoneNet extends NetBase {
       // The bot that steps in when nobody else is there counts for the trophies too, a little less than a person.
       case 'botresult': { const w = m.won, by = w === true ? BOT_TROPHIES.win : w === false ? BOT_TROPHIES.loss : BOT_TROPHIES.draw, was = s.rating; s.rating = Math.max(100, was + by); if (w === true) s.wins++; else if (w === false) s.losses++; else s.draws++; this.store(); this.push({ t: 'me', me: this.me! }); this.tellAll(); return { delta: s.rating - was, rating: s.rating }; }
       case 'rename': s.name = cleanName(m.name); this.store(); this.tellAll(); return this.me;
-      case 'social': return { friends: s.friends.map((f): Friend => { const w = this.wire(f.code); return { ...f, presence: w ? w.presence : 'offline' }; }), incoming: s.incoming.slice(), outgoing: s.outgoing.map((q) => (s.owed[q.code] ? { ...q, sure: true } : { ...q })) } satisfies Social;
+      case 'social': return { friends: s.friends.map((f): Friend => { const w = this.wire(f.code); return { ...f, presence: w ? w.presence : 'offline', trouble: w ? undefined : this.trouble.get(f.code) }; }), incoming: s.incoming.slice(), outgoing: s.outgoing.map((q) => (s.owed[q.code] ? { ...q, sure: true } : { ...q })) } satisfies Social;
       // What an invitation says by itself, without calling anybody.
       case 'known': { const c = cleanCode(String(m.invite).slice(0, 8)); if (c.length !== 8) return no('expired'); return { player: this.wire(c)?.player ?? s.friends.find((f) => f.code === c) ?? clean(c, { name: m.name }), relation: this.relation(c) }; }
       // The invitation is the sender's yes, this is ours. If their game is closed, the friendship starts when it opens.
       case 'befriend': {
         const c = target(); if (c === s.code) return no('self'); const who = this.wire(c)?.player ?? clean(c, { name: m.name }); if (this.isFriend(c)) return { state: 'friends', player: who }; if (s.friends.length + Object.keys(s.owed).length >= MAX) return no('full');
         s.owed[c] = String(m.invite); if (!s.outgoing.some((q) => q.code === c)) s.outgoing.push(who); this.store(); this.push({ t: 'social' }); this.paid = now;
-        const state = await Promise.race([this.settle(c), new Promise<'later'>((r) => setTimeout(() => r('later'), 7000))]); return { state, player: s.friends.find((f) => f.code === c) ?? who };
+        const state = await Promise.race([this.settle(c), new Promise<'later'>((r) => setTimeout(() => r('later'), 14000))]); return { state, player: s.friends.find((f) => f.code === c) ?? who, why: this.trouble.get(c) };
       }
       case 'peek': { const c = target(); if (c === s.code) return { player: this.card, relation: 'me' }; const w = await this.reach(c); await w.ask('peek', { invite: m.invite }); return { player: w.player, relation: this.relation(c) }; }
       case 'ask': {

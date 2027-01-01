@@ -15,12 +15,23 @@ export interface Station {
 export type Transport = (id: string, token: string) => Promise<Station>;
 
 /**
+ * Two phones on mobile networks usually cannot reach each other directly, so they need a relay in between. This is the Open Relay
+ * Project's, whose owner publishes this "secret" for everybody to use. It only ever carries encrypted traffic. To use another
+ * relay, change "relay" in config.json.
+ */
+export async function iceServers(r: { urls: string[]; publicSecret: string; hours: number } = CONFIG.online.relay, now = Date.now()): Promise<RTCIceServer[]> {
+  const list: RTCIceServer[] = [{ urls: CONFIG.online.stun }]; if (!globalThis.crypto?.subtle) return list;
+  const username = String(Math.floor(now / 1000) + r.hours * 3600), b = new TextEncoder(), key = await crypto.subtle.importKey('raw', b.encode(r.publicSecret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  return [...list, { urls: r.urls, username, credential: btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', key, b.encode(username))))) }];
+}
+
+/**
  * WebRTC through PeerJS. The public address book only introduces the phones to each other; the battle itself then goes
- * straight from phone to phone (or, where a mobile network forbids that, through PeerJS's relay, still encrypted).
+ * straight from phone to phone (or, where a mobile network forbids that, through a relay, still encrypted).
  */
 export const peerTransport: Transport = async (id, token) => {
   const { Peer } = await import('peerjs').catch(() => { throw new NetError('net'); });
-  const broker = import.meta.env.VITE_BROKER ? JSON.parse(import.meta.env.VITE_BROKER) : CONFIG.online.broker, p = new Peer(id, { ...broker, token, debug: 0 }), dials = new Map<string, Set<(e: NetError) => void>>();
+  const broker = import.meta.env.VITE_BROKER ? JSON.parse(import.meta.env.VITE_BROKER) : CONFIG.online.broker, test = import.meta.env.VITE_RELAY ? JSON.parse(import.meta.env.VITE_RELAY) : null, ice = { iceServers: await iceServers(test ?? undefined), ...(test && { iceTransportPolicy: 'relay' }) }, p = new Peer(id, { config: ice, ...broker, token, debug: 0 }), dials = new Map<string, Set<(e: NetError) => void>>();
   type Data = ReturnType<typeof p.connect>;
   const wrap = (c: Data): Conn => {
     let open = true; const end = () => { if (!open) return; open = false; conn.onClose(); };

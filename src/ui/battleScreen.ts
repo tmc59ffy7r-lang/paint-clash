@@ -18,8 +18,6 @@ import { save } from './save';
 
 /** Holding a card this long shows its numbers. */
 const HOLD_MS = 280;
-/** How far past the border (in tiles) a drop still counts. */
-const SNAP = 2;
 let view: BattleView | null = null;
 export async function getView(): Promise<BattleView> { return (view ??= await BattleView.create(palettes(), 0.1, stageArena().id, feedback)); }
 
@@ -131,10 +129,10 @@ export class BattleScreen {
     const card = this.match.players[0].hand[slot]; if (!card || !this.view || this.drag || this.over || this.paused || this.halt) return;
     e.preventDefault(); feedback.unlock(); feedback.play('pick'); feedback.buzz(8);
     const src = this.slots[slot], r = src.getBoundingClientRect(), el = cardEl(card, { plain: true }); el.classList.add('dragging'); el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
-    document.getElementById('app')!.append(el); src.classList.add('lifted'); window.clearTimeout(this.holdTimer); this.holdTimer = window.setTimeout(() => { if (this.drag?.card === card && !this.drag.moved) this.showPeek(card, slot); }, HOLD_MS);
+    el.style.visibility = 'hidden'; document.getElementById('app')!.append(el); window.clearTimeout(this.holdTimer); this.holdTimer = window.setTimeout(() => { if (this.drag?.card === card && !this.drag.moved) this.showPeek(card, slot); }, HOLD_MS);
     const app = document.getElementById('app')!.getBoundingClientRect(), hx = r.left + r.width / 2, hy = r.top + r.height / 2;
     this.drag = { slot, card, el, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, out: false, touch: e.pointerType !== 'mouse', id: e.pointerId, rx: hx, ry: hy, scale: 1, tilt: 0, ox: app.left, oy: app.top };
-    const move = (q: PointerEvent) => { const d = this.drag; if (!d || q.pointerId !== d.id) return; d.x = q.clientX; d.y = q.clientY; if (Math.hypot(d.x - d.sx, d.y - d.sy) > 9 && !d.moved) { d.moved = true; this.hidePeek(); } };
+    const move = (q: PointerEvent) => { const d = this.drag; if (!d || q.pointerId !== d.id) return; d.x = q.clientX; d.y = q.clientY; if (Math.hypot(d.x - d.sx, d.y - d.sy) > 9 && !d.moved) { d.moved = true; d.el.style.visibility = ''; this.slots[d.slot].classList.add('lifted'); this.hidePeek(); } };
     const end = (drop: boolean) => (q: PointerEvent) => { if (this.drag && q.pointerId !== this.drag.id) return; if (this.drag) { this.drag.x = q.clientX || this.drag.x; this.drag.y = q.clientY || this.drag.y; } window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); this.release(drop); };
     const up = end(true), cancel = end(false);
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel);
@@ -147,9 +145,9 @@ export class BattleScreen {
     const inside = tx > -1.6 && tx < RULES.arena.cols + 1.6 && ty > -1 && ty < RULES.arena.rows + 0.8 && y < this.host.getBoundingClientRect().bottom + (touch ? 12 : 2);
     return [Math.max(0.5, Math.min(RULES.arena.cols - 0.5, tx)), Math.max(0.5, Math.min(RULES.arena.rows - 0.5, ty)), inside];
   }
-  /** Where a card would really land: the pointed spot, or the nearest legal one when the finger is just past the border. */
+  /** Where a card would really land: the pointed spot, or the closest legal one on the player's own side of it. */
   private aim(card: CardId, x: number, y: number): { x: number; y: number; legal: boolean } {
-    const at = this.match.nearestSpot(0, card, x, y, SNAP), [ax, ay] = at ?? [x, y], goal = this.script?.spot?.();
+    const at = this.match.homeSpot(0, card, x, y), [ax, ay] = at ?? [x, y], goal = this.script?.spot?.();
     if (goal && (this.script!.allow!(card, x, y) || (at && this.script!.allow!(card, ax, ay)))) return { x: goal.x, y: goal.y, legal: true };
     return { x: ax, y: ay, legal: !!at && this.script?.allow?.(card, ax, ay) !== false };
   }
@@ -188,8 +186,8 @@ export class BattleScreen {
     else this.select(this.selected);
     // Not played: the card glides home instead of vanishing.
     const r = slot.getBoundingClientRect(), home = () => { d.el.remove(); slot.classList.remove('lifted'); };
-    if (save.reducedMotion || !r.width) { home(); return; }
-    d.el.animate([{ transform: d.el.style.transform, opacity: d.el.style.opacity }, { transform: `translate(${r.left - d.ox + r.width / 2}px, ${r.top - d.oy + r.height / 2}px) translate(-50%, -50%)`, opacity: 1 }], { duration: d.moved ? 230 : 110, easing: 'cubic-bezier(.2,.9,.3,1.05)', fill: 'forwards' }).onfinish = home;
+    if (save.reducedMotion || !r.width || !d.moved) { home(); return; }
+    d.el.animate([{ transform: d.el.style.transform, opacity: d.el.style.opacity }, { transform: `translate(${r.left - d.ox + r.width / 2}px, ${r.top - d.oy + r.height / 2}px) translate(-50%, -50%)`, opacity: 1 }], { duration: 230, easing: 'cubic-bezier(.2,.9,.3,1.05)', fill: 'forwards' }).onfinish = home;
     setTimeout(home, 400);
   }
   private select(i: number): void {

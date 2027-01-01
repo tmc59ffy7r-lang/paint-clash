@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARDS, DECKS, type CardId } from '../src/data';
 import { NetError } from '../src/net/base';
-import type { Conn, Station, Transport } from '../src/net/peer';
+import { createHmac } from 'node:crypto';
+import { iceServers, type Conn, type Station, type Transport } from '../src/net/peer';
 import { PhoneNet } from '../src/net/phone';
 import { fingerprint, type MatchEnd, type MatchStart, type Push } from '../src/net/protocol';
 import { OnlineSession } from '../src/net/session';
@@ -137,5 +138,29 @@ describe('online battles without a server', () => {
     const w = world(), ps = ['Anna', 'Ben', 'Cleo', 'Dan'].map((n) => phone(w, n)); await run(300); await quietly(ps[0].net.ask('queue', { deck })); await run(300); await quietly(ps[0].net.ask('unqueue')); await run(200); expect([...w.book.keys()].filter((k) => k.includes('lobby'))).toEqual([]);
     for (const p of ps) { void p.net.ask('queue', { deck }); await run(700); } await run(8000); for (const p of ps) { expect(p.session).toBeTruthy(); expect(p.session!.start.kind).toBe('global'); } expect(new Set(ps.map((p) => p.session!.start.id)).size).toBe(2); expect([...w.book.keys()].filter((k) => k.includes('lobby'))).toEqual([]);
     const [h, g] = hostOf(ps[0], ps[1]); await quietly(g.net.ask('surrender', { match: g.session!.start.id })); await run(300); expect(h.end!.delta).toBeGreaterThan(0); expect(g.end!.delta).toBeLessThan(0); expect(JSON.parse(h.kept()!).rating).toBeGreaterThan(1000);
+  });
+});
+
+describe('phones that cannot play together', () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('BroadcastChannel', undefined); }); afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  const pair = async () => { const w = world(), a = phone(w, 'Ana'), b = phone(w, 'Ben'); await run(500); return { w, a, b }; };
+  const row = async (p: P) => ((await p.net.ask('social')) as any).friends[0];
+  it('says so when the versions differ, on both phones, and forgets it once they match', async () => {
+    const { a, b } = await pair(), n = b.net as any, real = n.answer.bind(n); n.answer = (q: unknown, t: string, x: any) => real(q, t, t === 'hi' ? { ...x, v: 1 } : x);
+    const r = (await quietly(a.net.ask('befriend', { invite: b.net.me!.invite, name: 'Ben' }))) as any; expect(r).toMatchObject({ state: 'later', why: 'version' });
+    n.answer = real; await run(20000); expect(await row(a)).toMatchObject({ presence: 'online', trouble: undefined });
+  });
+  it('tells a closed game from networks that do not let it through', async () => {
+    const { w, a, b } = await pair(), st = w.book.get(`paintclash-${a.code}`)!.s, dial = st.dial; st.dial = async () => { throw new NetError('net'); };
+    expect(await quietly(a.net.ask('befriend', { invite: b.net.me!.invite, name: 'Ben' }))).toMatchObject({ state: 'later', why: 'net' });
+    st.dial = async () => { throw new NetError('offline'); }; await run(20000); expect(await quietly(a.net.ask('befriend', { invite: b.net.me!.invite, name: 'Ben' }))).toMatchObject({ state: 'later', why: undefined }); st.dial = dial;
+  });
+  it('an invitation tapped before the game has signed in still goes through', async () => {
+    const w = world(), a = phone(w, 'Ana'); await run(500); let open!: () => void; const gate = new Promise<void>((r) => (open = r)), slow = { ...w, transport: (async (id, token) => { await gate; return w.transport(id, token); }) as Transport }, b = phone(slow, 'Ben');
+    const r = b.net.ask('befriend', { invite: a.net.me!.invite, name: 'Ana' }); await run(1500); open(); expect(await quietly(r)).toMatchObject({ state: 'friends' });
+  });
+  it('the relay gets a name that runs out and the matching password', async () => {
+    const [stun, relay] = await iceServers({ urls: ['turn:x:80'], publicSecret: 'key', hours: 1 }, 1_700_000_000_000); expect(stun.urls.length).toBeGreaterThan(1); expect(relay.username).toBe('1700003600');
+    expect(relay.credential).toBe(createHmac('sha1', 'key').update('1700003600').digest('base64'));
   });
 });

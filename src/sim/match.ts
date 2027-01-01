@@ -132,6 +132,19 @@ export class Match {
     }
     return best;
   }
+  /**
+   * Where a card goes when the player points at ground it cannot stand on: the closest legal tile, looking toward the player's own
+   * edge. Tiles further up the arena than the finger only count when nothing behind it is anywhere near.
+   */
+  homeSpot(side: Side, card: CardId, x: number, y: number): [number, number] | null {
+    if (this.canPlace(side, card, x, y)) return [x, y];
+    const home = side === 0 ? 1 : -1; let best: [number, number] | null = null, bd = Infinity;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const tx = clamp(x, c + 0.2, c + 0.8), ty = clamp(y, r + 0.2, r + 0.8), dx = (tx - x) * RULES.placement.sideways, back = (ty - y) * home, dy = back < 0 ? back * RULES.placement.forward : back, d = dx * dx + dy * dy;
+      if (d < bd && this.canPlace(side, card, tx, ty)) { bd = d; best = [tx, ty]; }
+    }
+    return best;
+  }
   canPlay(side: Side, handIndex: number, x: number, y: number): boolean {
     const card = this.players[side].hand[handIndex];
     return !!card && !this.result && this.players[side].energy >= CARDS[card].cost && this.canPlace(side, card, x, y);

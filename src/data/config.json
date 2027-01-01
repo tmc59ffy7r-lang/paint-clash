@@ -6,6 +6,8 @@
     "site": "https://tmc59ffy7r-lang.github.io/paint-clash/",
     "server": "",
     "googleClientId": "",
-    "broker": { "host": "0.peerjs.com", "port": 443, "path": "/", "secure": true }
+    "broker": { "host": "0.peerjs.com", "port": 443, "path": "/", "secure": true },
+    "stun": ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"],
+    "relay": { "urls": ["turn:staticauth.openrelay.metered.ca:80", "turn:staticauth.openrelay.metered.ca:80?transport=tcp", "turns:staticauth.openrelay.metered.ca:443?transport=tcp"], "publicSecret": "openrelayprojectsecret", "hours": 48 }
   }
 }

@@ -8,7 +8,9 @@ export type Presence = 'online' | 'battle' | 'offline';
 /** Another player as others may see them. Internal ids and tokens are never sent. */
 export interface PublicPlayer { code: string; name: string; rating: number }
 export interface Me extends PublicPlayer { wins: number; losses: number; draws: number; invite: string; /** Tied to a Google account. */ google: boolean }
-export interface Friend extends PublicPlayer { presence: Presence }
+/** Why a phone that is on cannot be played with: another version of the game, or no way through between the two networks. */
+export type Trouble = 'version' | 'net';
+export interface Friend extends PublicPlayer { presence: Presence; trouble?: Trouble }
 /** "sure": the other one already agreed by sending the invitation; the friendship starts when both games are open. */
 export interface Outgoing extends PublicPlayer { sure?: boolean }
 export interface Social { friends: Friend[]; incoming: PublicPlayer[]; outgoing: Outgoing[] }

@@ -1,7 +1,7 @@
 import { CONFIG } from '../data';
 import { net, NetError } from '../net/client';
 import { OnlineGame } from '../net/game';
-import type { Friend, MatchStart, PublicPlayer, Relation, Social } from '../net/protocol';
+import type { Friend, MatchStart, PublicPlayer, Relation, Trouble, Social } from '../net/protocol';
 import { restAnim } from '../render3/anim';
 import { t } from '../text';
 import ONLINE from '../data/online.json';
@@ -13,7 +13,7 @@ import { splitApp } from './install';
 import { copy, isLocal, linkFor, linkRaw, type Link, whatsappButton } from './share';
 
 export const errorText = (e: unknown): string => t(`online.err.${e instanceof NetError ? e.code : 'bad'}`);
-export const fail = (e: unknown): void => { if (!(e instanceof NetError)) console.error(e); feedback.play('deny'); toast(errorText(e)); };
+export const fail = (e: unknown): void => { if (e instanceof NetError && e.code === 'version') { feedback.play('deny'); versions(); return; } if (!(e instanceof NetError)) console.error(e); feedback.play('deny'); toast(errorText(e)); };
 /** Small round badge with the first letter of a name. */
 export const face = (p: { name: string; code: string }): HTMLElement => { const f = h('span', 'face0', [...p.name][0]?.toUpperCase() ?? '?'); f.style.setProperty('--h', String([...p.code].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360)); return f; };
 export const pretty = (c: string) => `${c.slice(0, 4)}-${c.slice(4)}`;
@@ -73,8 +73,10 @@ export function friendBattle(): void {
   room.append(make);
   const m = put('friend', modal('sheetup', h('div', 'sheet', button('x', close, svg(ICON.close)), h('h2', '', t('friends.battleTitle')), h('h3', '', t('friends.battleOnline')), list, h('h3', '', t('friends.battleLink')), h('p', 'small', t('friends.battleLinkText', { n: 30 })), room))); m.root.addEventListener('click', (e) => { if (e.target === m.root) close(); });
 }
+/** The two phones have different versions of the game. Loading the page again brings the newest one. */
+function versions(): void { put('versions', modal('small ask', h('div', 'sheet', h('h2', '', t('friends.versionTitle')), h('p', '', t('friends.versionText')), h('div', 'btns2', button('btn plain', () => shut('versions'), t('friends.later')), button('btn go', () => location.reload(), t('friends.update')))))); }
 export function friendRow(f: Friend, more?: HTMLElement): HTMLElement {
-  const go = f.presence === 'online' ? button('btn mini go', () => challenge(f), t('friends.challenge')) : null; const row = playerLine(f, h('span', `pres is-${f.presence}`, t(`friends.state.${f.presence}`)), go, more ?? null); return row;
+  const go = f.presence === 'online' ? button('btn mini go', () => challenge(f), t('friends.challenge')) : f.trouble === 'version' ? button('btn mini gold', versions, t('friends.update')) : null, state = f.trouble ?? f.presence; return playerLine(f, h('span', `pres is-${f.presence}`, t(`friends.state.${state}`)), go, more ?? null);
 }
 
 // ---------------------------------------------------------------- invitation links
@@ -86,7 +88,7 @@ async function openInvite(l: Link): Promise<void> {
   if (relation === 'friends') { friends(); return; }
   const yes = button('btn go', () => {
     yes.classList.add('off'); yes.replaceChildren(h('span', 'dots', h('i'), h('i'), h('i'))); const mine = open.link; feedback.play('tap');
-    net.ask<{ state: 'friends' | 'later' }>('befriend', { invite: l.token, name: l.name }).then((r) => { void loadSocial(); if (open.link !== mine) return; feedback.play('ready'); if (r.state === 'friends') friends(); else box(t('friends.almost'), t('friends.almostText', n), button('btn go', () => shut('link'), t('shop.done0'))); }).catch((e) => { shut('link'); fail(e); });
+    net.ask<{ state: 'friends' | 'later'; why?: Trouble }>('befriend', { invite: l.token, name: l.name }).then((r) => { void loadSocial(); if (open.link !== mine) return; feedback.play('ready'); if (r.state === 'friends') friends(); else if (r.why === 'version') { shut('link'); versions(); } else if (r.why) box(t('friends.blocked'), t('friends.blockedText', n), button('btn go', () => shut('link'), t('shop.done0'))); else box(t('friends.almost'), t('friends.almostText', n), button('btn go', () => shut('link'), t('shop.done0'))); }).catch((e) => { shut('link'); fail(e); });
   }, t('friends.addYes'));
   // On an iPhone the browser and the installed app keep separate accounts, and links always open in the browser.
   const app = splitApp() ? h('div', 'inapp', h('p', 'small', t('friends.inApp')), button('btn mini plain', () => void copy(linkRaw(l)), t('friends.inAppCopy'))) : null;
