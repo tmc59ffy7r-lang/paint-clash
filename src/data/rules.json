@@ -5,8 +5,8 @@
     "rows": 28
   },
   "match": {
-    "lengthSec": 150,
-    "fastEnergyLastSec": 45,
+    "lengthSec": 210,
+    "fastEnergyLastSec": 60,
     "fastEnergyMultiplier": 2,
     "takeoverShare": 0.9,
     "overtimeGap": 0.01,

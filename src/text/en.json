@@ -383,7 +383,7 @@
     },
     "ground": {
       "title": "It paints for you",
-      "text": "Bristle fights on its own and turns enemy ground your color. Cards cost paint, and it refills by itself."
+      "text": "Sir Splash fights on its own and turns enemy ground your color. Cards cost paint, and it refills by itself."
     },
     "tank": {
       "title": "Two enemies are coming!",
@@ -399,7 +399,7 @@
     },
     "tower": {
       "title": "Break the tower to win",
-      "text": "This one is almost down. Drop Bristle right in front of it."
+      "text": "This one is almost down. Drop Sir Splash right in front of it."
     },
     "won": {
       "title": "Tower down!",
@@ -416,10 +416,10 @@
   },
   "card": {
     "bristle": {
-      "name": "Bristle",
+      "name": "Sir Splash",
       "desc": "A stubborn knight who brought a paintbrush to every battle.",
       "power": "Chop, backhand, spin: every third hit strikes everyone in front and shatters a wide arc of ground.",
-      "tip": "Send Bristle at shooters, or hold a lane with it. Keep it away from Tanks."
+      "tip": "Send Sir Splash at shooters, or hold a lane with it. Keep it away from Tanks."
     },
     "droplets": {
       "name": "Droplets",
@@ -975,7 +975,7 @@
     "back": "Back"
   },
   "why": {
-    "bristle>needle": "Up close Needle has no answer, and Bristle hits shooters 40% harder.",
+    "bristle>needle": "Up close Needle has no answer, and Sir Splash hits shooters 40% harder.",
     "bristle>roller": "Stands its ground, takes the crash and wins the brawl.",
     "bigBucket>bristle": "Shrugs off close hits and outlasts the brush.",
     "bigBucket>roller": "Far too heavy to be pushed. The rush ends here.",
@@ -984,7 +984,7 @@
     "bigBucket>paintBomb": "Loses a slice of health and keeps walking.",
     "bigBucket>varnish": "The shine wears off long before the bucket does.",
     "sponge>bristle": "Soft body, tough Tank: brush hits lose a third of their bite.",
-    "paperPlane>bristle": "Bristle can't reach the sky.",
+    "paperPlane>bristle": "Sir Splash can't reach the sky.",
     "paperPlane>popper": "Balloons only hit the ground. The pilot is safe up there.",
     "droplets>needle": "Six targets, one slow shot at a time.",
     "popper>droplets": "One balloon hits the whole gang.",
@@ -1013,7 +1013,7 @@
     "shade>frostling": "Lands right beside it and finishes the job.",
     "skyhook>paperPlane": "Two hooks and the plane is down.",
     "skyhook>inkwyrm": "Outranges the breath and pulls hard.",
-    "bristle>skyhook": "Skyhook only looks up. Bristle comes from below.",
+    "bristle>skyhook": "Skyhook only looks up. Sir Splash comes from below.",
     "droplets>skyhook": "It can't hit a single one of them.",
     "shade>needle": "Skips the distance and strikes first.",
     "bigBucket>shade": "Too much health for quick little cuts.",

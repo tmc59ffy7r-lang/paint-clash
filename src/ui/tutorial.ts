@@ -33,8 +33,8 @@ export function tutorialScript(completed: () => void): Script {
     { tip: 'tank', number: 3, begin: () => { match.resetField(); give(1, 'bigBucket'); for (const x of [7.9, 10.1]) match.deploy(1, 'bristle', x, 9.5)[0].deploy = 0.4; }, place: { card: 'bigBucket', x: 9, y: 16 } },
     { tip: 'ranged', number: 4, begin: () => give(2, 'needle'), place: { card: 'needle', x: 9, y: 20 } },
     { tip: 'hold', number: 4, until: (s) => (s > 3 && !foes()) || s > 14 },
-    { tip: 'tower', number: 5, begin: () => { match.resetField(); give(0, 'bristle'); tower = match.deploy(1, 'tower', 9, 11.4)[0]; tower.hp = tower.maxHp * 0.13; tower.damage = 18; }, place: { card: 'bristle', x: 9, y: 15.8 } },
-    // Nobody gets stuck here: if Bristle dries out on the way, the next one follows.
+    { tip: 'tower', number: 5, begin: () => { match.resetField(); give(0, 'bristle'); tower = match.deploy(1, 'tower', 9, 11.4)[0]; tower.hp = tower.maxHp * 0.0935; tower.damage = 18; }, place: { card: 'bristle', x: 9, y: 15.8 } },
+    // Nobody gets stuck here: if Sir Splash dries out on the way, the next one follows.
     { until: () => { if (!tower!.dead && !match.units.some((u) => u.side === 0)) match.deploy(0, 'bristle', 9, 15.8); return tower!.dead; } },
     { tip: 'won', number: 5, until: (s) => s > 1.9 },
   ];

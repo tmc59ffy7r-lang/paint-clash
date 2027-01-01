@@ -2,7 +2,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { CARD_IDS, type CardId, type Difficulty } from '../src/data';
+import { CARD_IDS, RULES, type CardId, type Difficulty } from '../src/data';
 import { Rng } from '../src/sim/rng';
 import { playGame, randomDeck } from './lib';
 
@@ -19,7 +19,7 @@ function run(from: number, to: number, skill: Difficulty): Row[] {
     const res = g.match.result!;
     const tiles: Record<string, number> = {}, dmg: Record<string, number> = {}, played: Record<string, number> = {};
     for (const p of g.match.players) for (const [c, s] of Object.entries(p.stats)) { tiles[c] = (tiles[c] ?? 0) + s.tiles; dmg[c] = (dmg[c] ?? 0) + s.damage; played[c] = (played[c] ?? 0) + s.played; }
-    rows.push({ d0: decks[0], d1: decks[1], winner: res.winner ?? -1, takeover: res.takeover, down: 4 - res.towers[0] - res.towers[1], overtime: res.overtime, time: res.time, mid: g.match.history[75] ?? -1, midT: g.midTowers, maxUnits: g.maxUnits, stuck: g.stuck, plays: g.match.players[0].plays.length + g.match.players[1].plays.length, tiles, dmg, played });
+    rows.push({ d0: decks[0], d1: decks[1], winner: res.winner ?? -1, takeover: res.takeover, down: 4 - res.towers[0] - res.towers[1], overtime: res.overtime, time: res.time, mid: g.match.history[RULES.match.lengthSec / 2] ?? -1, midT: g.midTowers, maxUnits: g.maxUnits, stuck: g.stuck, plays: g.match.players[0].plays.length + g.match.players[1].plays.length, tiles, dmg, played });
   }
   return rows;
 }
