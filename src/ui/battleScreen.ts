@@ -101,7 +101,7 @@ export class BattleScreen {
   private build(): void {
     const name = this.online ? this.foe : this.script ? t('result.bot') : t('hud.bot', { level: t(`battle.difficulty.${this.difficulty}`) });
     const top = h('div', 'hudtop',
-      h('div', 'hudrow', this.plate(0, this.online ? this.online.session.start.me.name : t('hud.you')), this.clock, this.plate(1, name), button('kbtn kpause', () => this.pause(), kit('i-pause'))),
+      h('div', 'hudrow', this.plate(0, this.online ? this.online.session.start.me.name : t('hud.you')), this.clock, this.plate(1, name), ...(this.online ? [] : [button('kbtn kpause', () => this.pause(), kit('i-pause'))])),
       h('div', 'tugwrap', this.tug, this.boost, this.boostBot));
     for (let i = 0; i < 4; i++) { const s = h('div', 'slot'); this.slots.push(s); this.hand.append(s); s.addEventListener('pointerdown', (e) => this.grab(e, i));
       s.addEventListener('contextmenu', (e) => e.preventDefault()); }
@@ -277,7 +277,7 @@ export class BattleScreen {
   private halted(): void {
     const o = this.online!; if (!o.paused || this.over) { this.halt?.root.remove(); this.halt = null; return; }
     if (!this.halt) {
-      this.release(false); this.select(-1); this.leaving?.(); const clock = h('b', 'hclock'), text = h('p'), out = button('btn plain', () => { out.classList.add('off'); feedback.play('tap'); o.quit('leave'); }, t('online.leaveMatch'));
+      this.release(false); this.select(-1); const clock = h('b', 'hclock'), text = h('p'), out = button('btn plain', () => { out.classList.add('off'); feedback.play('tap'); o.quit('leave'); }, t('online.leaveMatch'));
       this.halt = { clock, text, root: h('div', 'halt', h('div', 'sheet', h('div', 'hico', svg(ICON.offline)), h('h2', '', t('online.pausedTitle')), text, h('div', 'dots', h('i'), h('i'), h('i')), clock, out, h('p', 'small', t('online.leaveFree')))) }; this.halt.root.setAttribute('role', 'alertdialog'); this.root.append(this.halt.root); feedback.play('deny');
     }
     this.set(this.halt.text, t(o.lost ? 'online.pausedMe' : 'online.pausedFoe', { name: this.foe })); const n = Math.max(0, Math.ceil((o.foeUntil - Date.now()) / 1000)); this.set(this.halt.clock, o.lost || !o.foeUntil ? '' : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`);
@@ -346,7 +346,7 @@ export class BattleScreen {
   private onPhase(p: string): void { if (p === 'fast') { this.say(t('hud.fast'), 1500, 'ribbon'); this.energyBar.classList.add('fast'); feedback.play('fast'); feedback.scene('fast'); feedback.buzz([20, 40, 20]); } else if (p === 'overtime') { this.say(t('hud.overtime'), 2000, 'glass', t('hud.overtimeRule')); feedback.play('fast'); this.lastTick = 99; } }
   private finish(r: MatchResult): void {
     this.release(false); this.select(-1); this.over = true; this.endT = 60; this.root.classList.add('over'); feedback.scene('off');
-    const why = this.online?.end?.reason; if (this.leaving) this.leaving();
+    const why = this.online?.end?.reason;
     const headline = why === 'surrender' ? (r.winner === 0 ? t('online.foeQuit', { name: this.foe }) : t('online.youQuit')) : why === 'left' && r.winner === 0 ? t('online.foeLeft', { name: this.foe }) : why === 'void' ? t('online.voided') : t(r.takeover ? (r.winner === 1 ? 'hud.takenOver' : 'hud.takeover') : r.winner === null || r.towers[0] === r.towers[1] ? 'hud.timeUp' : r.overtime ? 'hud.lastTower' : 'hud.moreTowers');
     this.say(headline, 850, 'big'); feedback.play('thud');
     // First the arena has its moment, then the bar is shown and the winner's color takes all of it.
@@ -386,12 +386,12 @@ export class BattleScreen {
   }
   private set(e: HTMLElement, v: string): void { if (e.textContent !== v) e.textContent = v; }
 
-  private leaving: (() => void) | null = null;
   /** Stands still while a question is on screen. Online battles never stand still. */
   hold(on: boolean): void { if (this.online || this.over) return; this.release(false); this.paused = on; }
+  /** Only against a bot: a battle with another person cannot be stopped. */
   private pause(): void {
-    if (this.paused || this.over) return;
-    if (this.online) { if (this.leaving) return; const d = modal('small', h('div', 'sheet', h('h2', '', t('online.surrenderAsk')), h('p', '', t('online.menu')), button('btn go', () => this.leaving?.(), t('online.stay')), button('btn plain danger', () => { this.leaving?.(); this.online!.quit('surrender'); }, t('online.surrender')))); this.leaving = () => { d.close(); this.leaving = null; }; return; } this.paused = true; this.release(false);
+    if (this.paused || this.over || this.online) return;
+    this.paused = true; this.release(false);
     const d = modal('small', h('div', 'sheet', h('h2', '', t('hud.pause')),
       button('btn go', () => { d.close(); this.paused = false; }, t('hud.resume')), button('btn plain', () => { d.close(); this.leave(); }, t(this.script ? 'tutorial.skip' : 'hud.quit'))));
   }
