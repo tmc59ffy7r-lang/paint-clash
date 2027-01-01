@@ -1,5 +1,4 @@
 {
-  "placement": { "sideways": 1.3, "forward": 3 },
   "tickRate": 30,
   "arena": {
     "cols": 18,
@@ -101,15 +100,12 @@
     "routPerCost": 0.22,
     "momentumSec": 4,
     "momentumBonus": 0.5,
-    "pocketPerSec": 0.6,
-    "pocketAfterSec": 4,
     "claimReach": 1.5,
     "crashRun": 1,
     "crashBackSec": 0.45,
     "power": 1.45,
     "finishTile": 2.5,
     "finalPush": 1.5,
-    "pocketHoldRadius": 3.5,
     "frozenGuard": 0.25,
     "captureHold": 0.7
   },

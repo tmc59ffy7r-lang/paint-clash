@@ -32,7 +32,6 @@ export class Match {
   readonly grid = new Int8Array(TILES);
   readonly lockUntil = new Float32Array(TILES);
   /** When each tile last changed color. */
-  private readonly takenAt = new Float32Array(TILES).fill(-99);
   /** Explosions of this tick, colored at its end. */
   private readonly blasts: { side: Side; card: CardId; x: number; y: number; r: number }[] = [];
   /** Resistance of each tile, 1 = firmly held. Enemy blows wear it down; at 0 the tile changes hands. */
@@ -134,17 +133,20 @@ export class Match {
     return best;
   }
   /**
-   * Where a card goes when the player points at ground it cannot stand on: the closest legal tile, looking toward the player's own
-   * edge. Tiles further up the arena than the finger only count when nothing behind it is anywhere near.
+   * Where a card goes when the player points at ground it cannot stand on: straight down from the finger, toward the player's own
+   * edge, onto the first legal spot. Only if there is none all the way down, the closest column beside it that has one below the finger.
    */
   homeSpot(side: Side, card: CardId, x: number, y: number): [number, number] | null {
     if (this.canPlace(side, card, x, y)) return [x, y];
-    const home = side === 0 ? 1 : -1; let best: [number, number] | null = null, bd = Infinity;
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const tx = clamp(x, c + 0.2, c + 0.8), ty = clamp(y, r + 0.2, r + 0.8), dx = (tx - x) * RULES.placement.sideways, back = (ty - y) * home, dy = back < 0 ? back * RULES.placement.forward : back, d = dx * dx + dy * dy;
-      if (d < bd && this.canPlace(side, card, tx, ty)) { bd = d; best = [tx, ty]; }
+    const home = side === 0 ? 1 : -1, down = (tx: number): [number, number] | null => {
+      for (let ty = y; ty >= 0 && ty <= ROWS; ty += home * 0.25) { const r = Math.floor(ty), at = clamp(ty, r + 0.2, r + 0.8); if (this.canPlace(side, card, tx, at)) return [tx, at]; }
+      return null;
+    };
+    for (let k = 0; k < COLS; k++) {
+      const a = x - k >= 0.2 ? down(x - k) : null, b = k && x + k <= COLS - 0.2 ? down(x + k) : null;
+      if (a || b) return !b || (a && (a[1] - b[1]) * home <= 0) ? a : b;
     }
-    return best;
+    return null;
   }
   canPlay(side: Side, handIndex: number, x: number, y: number): boolean {
     const card = this.players[side].hand[handIndex];
@@ -180,7 +182,7 @@ export class Match {
   /** Empties the arena and splits it in half again. The tutorial uses it between lessons. */
   resetField(): void {
     this.units = []; this.shots = []; this.spells = []; this.damageQueue = []; this.fallen = [];
-    for (let i = 0; i < TILES; i++) { this.grid[i] = i < TILES / 2 ? 1 : 0; this.lockUntil[i] = 0; this.hold[i] = 1; this.touched[i] = this.takenAt[i] = -99; }
+    for (let i = 0; i < TILES; i++) { this.grid[i] = i < TILES / 2 ? 1 : 0; this.lockUntil[i] = 0; this.hold[i] = 1; this.touched[i] = -99; }
     this.footing.fill(0); this.counts = [TILES / 2, TILES / 2]; this.refreshDensity(); this.raiseTowers();
   }
 
@@ -359,7 +361,7 @@ export class Match {
     if (best < 0) return false; this.turn(side, best, S.freshHold); return true;
   }
   /** The one place where a tile changes color. */
-  private turn(side: Side, i: number, hold: number): void { this.grid[i] = side; this.hold[i] = hold; this.touched[i] = -99; this.takenAt[i] = this.time; this.counts[side]++; this.counts[1 - side]--; }
+  private turn(side: Side, i: number, hold: number): void { this.grid[i] = side; this.hold[i] = hold; this.touched[i] = -99; this.counts[side]++; this.counts[1 - side]--; }
   private wear(side: Side, i: number, amount: number): boolean {
     if (this.grid[i] === side || this.fixed(i)) return false;
     // The final push: ground gives way faster in the last stretch, so a match stays open to the end.
@@ -379,13 +381,9 @@ export class Match {
     if (n) this.stat(side, card).tiles += n;
     return n;
   }
-  /** Ground left alone regains its hold. Cut-off specks nobody defends slowly drain into the color around them. */
+  /** Ground left alone regains its hold. It never changes color by itself: only blows, explosions and won fights do that. */
   private settleGround(dt: number): void {
-    for (let i = 0; i < TILES; i++) {
-      const own = this.grid[i] as Side, foe = (1 - own) as Side;
-      if (this.density[foe][i] <= 2 && this.time - this.takenAt[i] > S.pocketAfterSec && !this.fixed(i) && !this.units.some((u) => u.side === own && dist(u.x, u.y, (i % COLS) + 0.5, Math.floor(i / COLS) + 0.5) <= S.pocketHoldRadius)) this.wear(foe, i, S.pocketPerSec * dt);
-      else if (this.hold[i] < 1 && this.time - this.touched[i] > S.recoverDelaySec) this.hold[i] = Math.min(1, this.hold[i] + S.recoverPerSec * dt);
-    }
+    for (let i = 0; i < TILES; i++) if (this.hold[i] < 1 && this.time - this.touched[i] > S.recoverDelaySec) this.hold[i] = Math.min(1, this.hold[i] + S.recoverPerSec * dt);
   }
 
   private refreshDensity(): void {

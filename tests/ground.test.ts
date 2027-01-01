@@ -11,11 +11,10 @@ const walkers = CARD_IDS.filter((c) => CARDS[c].kind === 'unit' && !CARDS[c].fly
 
 describe('ground is won by fighting, never by walking', () => {
   for (const c of CARD_IDS.filter((c) => CARDS[c].kind === 'unit')) it(`${c}: no tile changes hands without a blow landing`, () => {
-    const m = arena(), specks = RULES.siege.pocketPerSec; RULES.siege.pocketPerSec = 0; add(m, 0, c, 9, 17); let landed = false, moved = false;
+    const m = arena(); add(m, 0, c, 9, 17); let landed = false, moved = false;
     for (let i = 0; i < 14 / DT; i++) { const before = m.counts[0]; m.step(); if (CARDS[c].power?.type === 'summon') m.units = m.units.filter((u) => u.card === c); landed = m.events.some((e) => (e.type === 'pound' && !CARDS[c].projectile) || e.type === 'land'); if (m.counts[0] !== before) { moved = true; expect(landed, `t=${m.time.toFixed(2)}`).toBe(true); } }
-    RULES.siege.pocketPerSec = specks; expect(moved).toBe(true);
+    expect(moved).toBe(true);
   });
-  it('a cut-off speck nobody defends drains into the color around it', () => { const m = arena(), i = 5 * COLS + 9; m.pressure(0, 'paintBomb', 9.5, 5.5, 0.3, 9); expect(m.grid[i]).toBe(0); run(m, 5); expect(m.grid[i]).toBe(1); });
   it('walking across enemy ground changes nothing', () => {
     const m = arena(), u = tough(add(m, 0, 'bristle', 9, 3)), foe = tough(add(m, 1, 'paperPlane', 9, 9)); foe.deploy = 1e9; void foe;
     m.lockUntil.fill(0); const grid = m.grid.slice(); u.cooldown = 1e9;
@@ -33,6 +32,12 @@ describe('ground is won by fighting, never by walking', () => {
   });
 });
 
+describe('painted stays painted', () => {
+  it('not a single tile changes color by itself, however small and cut off it is', () => {
+    const m = arena(); for (const [x, y] of [[9, 8], [3, 10], [4, 10], [0, 0], [9, 20], [14, 18], [17, 27]]) { const i = y * COLS + x; m.grid[i] = y < 14 ? 0 : 1; }
+    const before = m.grid.slice(); run(m, 60); expect([...m.grid]).toEqual([...before]);
+  });
+});
 describe('defending ground', () => {
   it('a guarded front falls slower, and a formation holds best', () => {
     const taken = (guards: CardId[]) => { const m = arena(); guards.forEach((c, k) => { m.deploy(1, c, 8.5 + k, 12)[0].deploy = 0; }); let blows = 0; for (let n = 0; n < 7 && blows < 500; blows++) n += m.pressure(0, 'bristle', 9.5, 12.5, 1.6, 0.05); return blows; };

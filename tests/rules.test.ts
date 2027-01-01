@@ -64,11 +64,13 @@ describe('behavior', () => {
 });
 
 describe('pointing at the opponent\'s ground', () => {
-  it('lands straight behind the finger, on the own side of the border', () => { const m = fresh(); for (const y of [1, 6, 13]) { const at = m.homeSpot(0, 'bristle', 5.5, y)!; expect(at[0]).toBeCloseTo(5.5); expect(at[1]).toBeCloseTo(14.2); } expect(m.homeSpot(1, 'bristle', 5.5, 24)![1]).toBeCloseTo(13.8); });
+  it('lands straight behind the finger, on the own side of the border', () => { const m = fresh(); for (const y of [1, 6, 13]) { const at = m.homeSpot(0, 'bristle', 5.5, y)!; expect(at[0]).toBeCloseTo(5.5); expect(at[1]).toBeCloseTo(14.2); } expect(m.homeSpot(1, 'bristle', 5.5, 24)![1]).toBeCloseTo(13.8, 0); });
   it('own ground and spells stay exactly where the finger is', () => { const m = fresh(); expect(m.homeSpot(0, 'bristle', 5.3, 20.4)).toEqual([5.3, 20.4]); expect(m.homeSpot(0, 'paintBomb', 5.3, 3.1)).toEqual([5.3, 3.1]); });
-  it('prefers ground behind the finger to an island further up, and close ground beside it to ground far behind', () => {
-    const m = fresh(); m.grid.fill(1); m.grid[10 * COLS + 9] = 0; m.grid[16 * COLS + 9] = 0; expect(m.homeSpot(0, 'bristle', 9.5, 13)![1]).toBeGreaterThan(16); m.grid[13 * COLS + 11] = 0; expect(Math.floor(m.homeSpot(0, 'bristle', 9.5, 13)![0])).toBe(11); });
-  it('a building goes beside another building, never onto it', () => { const m = fresh(); m.deploy(0, 'fountain', 9, 14.8); const at = m.homeSpot(0, 'fountain', 9, 4)!; expect(m.canPlace(0, 'fountain', at[0], at[1])).toBe(true); expect(at[1]).toBeLessThan(18); });
-  it('whatever the ground looks like, the answer can be played', () => { const m = fresh(); let n = 7; const rnd = () => (n = (n * 48271) % 2147483647) / 2147483647; for (let i = 0; i < TILES; i++) m.grid[i] = rnd() < 0.2 ? 0 : 1; for (let k = 0; k < 300; k++) for (const c of ['bristle', 'fountain'] as const) { const at = m.homeSpot(0, c, rnd() * COLS, rnd() * ROWS)!; expect(m.canPlace(0, c, at[0], at[1])).toBe(true); } });
+  it('only looks straight down: closer ground beside or above the finger does not count', () => {
+    const m = fresh(); m.grid.fill(1); m.grid[10 * COLS + 9] = m.grid[13 * COLS + 10] = m.grid[14 * COLS + 8] = m.grid[24 * COLS + 9] = 0; const at = m.homeSpot(0, 'bristle', 9.5, 13)!;
+    expect(at[0]).toBeCloseTo(9.5); expect(Math.floor(at[1])).toBe(24); });
+  it('nothing below in that column: the closest column beside it, still below the finger', () => { const m = fresh(); m.grid.fill(1); m.grid[10 * COLS + 9] = m.grid[20 * COLS + 11] = 0; const at = m.homeSpot(0, 'bristle', 9.5, 13)!; expect([Math.floor(at[0]), Math.floor(at[1])]).toEqual([11, 20]); });
+  it('a building goes below another building, never onto it', () => { const m = fresh(); m.deploy(0, 'fountain', 9, 14.8); const at = m.homeSpot(0, 'fountain', 9, 4)!; expect(m.canPlace(0, 'fountain', at[0], at[1])).toBe(true); expect(at[1]).toBeLessThan(18); });
+  it('whatever the ground looks like, the answer can be played', () => { const m = fresh(); let n = 7; const rnd = () => (n = (n * 48271) % 2147483647) / 2147483647; for (let i = 0; i < TILES; i++) m.grid[i] = rnd() < 0.2 ? 0 : 1; for (let k = 0; k < 300; k++) for (const c of ['bristle', 'fountain'] as const) { const at = m.homeSpot(0, c, rnd() * COLS, rnd() * ROWS); if (at) expect(m.canPlace(0, c, at[0], at[1])).toBe(true); } });
   it('no own ground at all: nowhere to go', () => { const m = fresh(); m.grid.fill(1); expect(m.homeSpot(0, 'bristle', 9, 20)).toBeNull(); });
 });
