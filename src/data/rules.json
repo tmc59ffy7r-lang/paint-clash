@@ -113,6 +113,13 @@
     "frozenGuard": 0.25,
     "captureHold": 0.7
   },
+  "focus": {
+    "fighter": { "sight": 99, "foe": 8.5, "tower": 4, "near": 4 },
+    "painter": { "sight": 3.2, "foe": 0, "tower": 0, "near": 3 },
+    "roller": { "sight": 3.5, "foe": 0, "tower": 0, "near": 5 },
+    "breaker": { "sight": 99, "foe": 99, "tower": 99, "near": 0 }
+  },
+  "roller": { "depth": 0.5, "value": 0.35, "turn": 0.5, "giveUpSec": 3, "mate": 2.5, "foe": 2, "prey": 5 },
   "hunt": {
     "radius": 8.5,
     "rangedExtra": 2.5,
@@ -120,9 +127,8 @@
     "perHeavy": 2,
     "invader": 3,
     "preferred": 1.2,
-    "keep": 1.5,
-    "behind": 0.35,
-    "laneWidth": 3.5
+    "switchGain": 3,
+    "behind": 0.35
   },
   "towers": {
     "spots": [
@@ -141,7 +147,6 @@
     "spellDamage": 0.6,
     "melt": 0.085,
     "cost": 4,
-    "huntRadius": 9,
     "huntPenalty": 2.5,
     "foeNear": 1.2
   }

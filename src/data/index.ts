@@ -29,6 +29,7 @@ export interface PowerDef {
   /** Rush: damage multiplier of a ram, tiles of run-up it needs, and how far it shoves the victim. */
   ram?: number; runUp?: number; knock?: number;
 }
+export type Focus = 'fighter' | 'painter' | 'roller' | 'breaker';
 export interface CardDef {
   cls: UnitClass;
   /** Classes this character goes for first when it has a choice. */
@@ -37,6 +38,7 @@ export interface CardDef {
   hp: number; damage: number; interval: number; speed: number; range: number; sight: number; /** A swing hits everyone this close to the target. */ cleave?: number;
   /** Fighting for ground: how much hold one blow takes off a tile (tiles start at 1), and how wide the blow is. */
   siege: { power: number; radius: number };
+  /** What it lives for. Left out: enemies first (or buildings, if it only attacks those). "painter" and "roller": the ground first. See "focus" in rules.json. */ focus?: Focus;
   radius: number; mass: number; heavy: boolean; flying: boolean; /** The one thing that decides who this card may attack. */ targets: Targets; /** Derived: can it reach the sky at all? */ hits: 'ground' | 'both'; /** Cannot hit anybody closer than this. */ minRange?: number; lifetime?: number; /** Damage multiplier against towers, 1 when missing. */ vsTower?: number; /** Not a card: something another card leaves behind. Its numbers count for that card. */ token?: CardId; /** Stands in the arena from the start. A side that loses both of its towers loses the match. */ tower?: boolean;
   projectile?: ProjectileDef; power?: PowerDef; spell?: SpellDef;
   strong: CardId[]; weak: CardId[]; partners: CardId[];

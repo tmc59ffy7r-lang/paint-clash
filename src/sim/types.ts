@@ -16,8 +16,8 @@ export interface Unit {
   watchX: number; watchY: number; watchT: number; stuckTime: number;
   /** Total tiles taken from the enemy (Sponge swells with it). */
   absorbed: number;
-  /** Roller: travel direction and lane. */
-  dirY: number; laneX: number;
+  /** Roller: which way it was going when it last crashed. */
+  dirX: number; dirY: number;
   pulse: number; paintRadius: number;
   slot: number; spilled: boolean; ghostUntil: number;
   /** True from the first moment an enemy is within attack range until the fight is over. */

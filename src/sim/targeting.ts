@@ -5,7 +5,9 @@ import type { Side, Unit } from './types';
  * Who may be attacked, who is chosen and when a choice may change. Every character, building and spell goes through this file.
  *
  * 1. A card says what it can attack in one word ("targets" in cards.json). Nothing else is ever attacked.
- * 2. Enemies always come before ground: with a valid enemy in sight a character goes for it, and breaks ground only when there is none.
+ * 2. What a character lives for ("focus" in rules.json) says what comes first. Fighters: an enemy in sight, then the nearest ground.
+ *    Painters: the nearest ground; they only fight whoever stands in contact. Breakers: buildings. A tower is nobody's business but
+ *    the breakers' until it is close, or until the ground around is done (see "towerOpen" in match.ts).
  * 3. A chosen target is kept until it dies, stops being valid or gets away (see "lost").
  * 4. A Straw Man takes over the target of everybody it can draw, and keeps it while they stay near (see "drawnBy").
  * 5. The only other exceptions are in "interrupts": an enemy character that steps right in front of somebody who has not reached
@@ -27,15 +29,17 @@ export function canTarget(def: CardDef, t: CardDef): boolean {
 }
 /** Diggers are under the ground until they surface, a Snap Jar is covered with leaves until it snaps, and pixie dust hides friends for a while. */
 export const hidden = (u: Unit) => (u.deploy > 0 && u.def.power?.type === 'burrow') || u.def.power?.type === 'trap' || u.cloakUntil > 0;
+export const focusOf = (d: CardDef) => RULES.focus[d.focus ?? (d.targets === 'buildings' ? 'breaker' : 'fighter')];
+/** How far away an enemy catches its eye. */
+const reach = (d: CardDef) => Math.min(Math.max(d.sight, d.range), focusOf(d).sight);
 export const isValid = (def: CardDef, side: Side, t: Unit) => !t.dead && t.side !== side && !hidden(t) && canTarget(def, t.def);
 export const gap = (a: Unit, b: Unit) => dist(a.x, a.y, b.x, b.y) - a.def.radius - b.def.radius;
 /** Fights hand to hand on the ground. */
 export const isFront = (u: Unit) => !u.dead && !u.def.flying && (u.def.cls === 'tank' || u.def.cls === 'melee' || (u.def.cls === 'support' && u.def.range < 1));
 /** Shooters and helpers with a long reach: they stay behind the front line. */
 export const isBack = (d: CardDef) => (d.cls === 'ranged' || (d.cls === 'support' && d.range > 1)) && !d.flying;
-const reach = (d: CardDef) => Math.max(d.sight, d.range);
 
-export function lost(u: Unit): boolean { const t = u.target!; return !isValid(u.def, u.side, t) || gap(u, t) > reach(u.def) + 0.8; }
+export function lost(u: Unit): boolean { const t = u.target!; return !isValid(u.def, u.side, t) || gap(u, t) > (t.def.power?.type === 'taunt' ? Math.max(u.def.sight, u.def.range) : reach(u.def)) + 0.8; }
 
 /** Whether the Straw Man t can draw u: u is close enough, t is something u may attack at all, and u did not just give up on reaching it. Rollers never turn; a building only turns to what it can hit from where it stands. */
 export function drawnBy(u: Unit, t: Unit, time: number): boolean {
@@ -82,7 +86,7 @@ export const flatShot = (def: CardDef) => !!def.projectile && !def.projectile.lo
  * Chooses a new target. Every valid enemy in sight gets a cost in tiles: its distance, adjusted by what this class cares about.
  * An enemy in contact always comes first for front-liners, so nobody walks past somebody standing in front of them.
  */
-export function pickTarget(u: Unit, units: Unit[], time: number): Unit | null {
+export function pickTarget(u: Unit, units: Unit[], time: number, towerOpen: (t: Unit) => boolean = () => true): Unit | null {
   const def = u.def, front = isFront(u), f = u.side === 0 ? -1 : 1, within = reach(def);
   if (!def.damage) return null;
   let best: Unit | null = null, bestC = 1e9, contact = false;
@@ -90,6 +94,7 @@ export function pickTarget(u: Unit, units: Unit[], time: number): Unit | null {
     if (!isValid(def, u.side, t)) continue;
     const d = gap(u, t);
     if (d > within || (def.minRange && d < def.minRange)) continue;
+    if (t.def.tower && !towerOpen(t)) continue;
     const near = front && !t.def.flying && d <= M.contactRange;
     if (!near && t.id === u.ignoreId && time < u.ignoreUntil) continue;
     if (contact && !near) continue;

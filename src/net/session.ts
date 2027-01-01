@@ -18,7 +18,7 @@ class Seat extends Match {
   }
   private fill(u: Unit): Unit {
     const o = this.unit(u)!, f = this.me === 0 ? 1 : -1;
-    Object.assign(o, u); o.side = this.side1(u.side); o.x = this.X(u.x); o.y = this.Y(u.y); o.px = this.X(u.px); o.py = this.Y(u.py); o.vx = u.vx * f; o.vy = u.vy * f; o.dirY = u.dirY * f; o.laneX = this.X(u.laneX);
+    Object.assign(o, u); o.side = this.side1(u.side); o.x = this.X(u.x); o.y = this.Y(u.y); o.px = this.X(u.px); o.py = this.Y(u.py); o.vx = u.vx * f; o.vy = u.vy * f; o.dirX = u.dirX * f; o.dirY = u.dirY * f;
     o.siegeTile = this.tile(u.siegeTile); o.goal = this.tile(u.goal); o.target = this.unit(u.target); return o;
   }
   private shot(s: Projectile): Projectile {

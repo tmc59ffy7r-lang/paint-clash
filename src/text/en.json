@@ -447,9 +447,9 @@
     },
     "roller": {
       "name": "Roller",
-      "desc": "No brakes, no patience, one very heavy roller.",
-      "power": "After a run-up it rams the first enemy, or crashes deep into enemy ground and rolls back for more.",
-      "tip": "Leave three or four clear tiles for the run-up. Best against undefended ground."
+      "desc": "Wherever your opponent's paint is, it is going to be yours.",
+      "power": "Rolls over the nearest enemy paint again and again, rams whoever stands in the way, and only then moves on to a tower.",
+      "tip": "Leave three or four clear tiles for the run-up. Place it where nobody defends, and it clears the whole area."
     },
     "sponge": {
       "name": "Sponge",

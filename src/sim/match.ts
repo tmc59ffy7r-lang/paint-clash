@@ -1,6 +1,6 @@
 import { CARDS, CLASSES, RULES, type CardId } from '../data';
 import { Rng } from './rng';
-import { drawnBy, flatShot, gap, hidden, inTheWay, interrupts, isBack, isFront, isValid, lost, pickTarget } from './targeting';
+import { drawnBy, flatShot, focusOf, gap, hidden, inTheWay, interrupts, isBack, isFront, isValid, lost, pickTarget } from './targeting';
 import type { CardStats, DamageTag, Magic, MatchOptions, MatchResult, PendingSpell, Phase, PlayerState, Projectile, Side, SimEvent, Unit, UnitState } from './types';
 
 export const COLS = RULES.arena.cols;
@@ -10,6 +10,7 @@ export const DT = 1 / RULES.tickRate;
 const M = RULES.movement;
 const S = RULES.siege;
 const H = RULES.hunt;
+const RO = RULES.roller;
 const { tank: TANK, melee: MELEE, ranged: RANGED } = CLASSES;
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
@@ -205,7 +206,7 @@ export class Match {
         target: null, retarget: 0, chase: 0, ignoreId: -1, ignoreUntil: 0, windup: 0, cooldown: 0, hits: 0,
         goal: -1, regoal: 0, bannedGoal: -1, slowUntil: 0, moving: false,
         watchX: ux, watchY: uy, watchT: 0, stuckTime: 0, absorbed: 0,
-        dirY: side === 0 ? -1 : 1, laneX: ux, pulse: def.power?.type === 'summon' ? 1.2 : def.power?.type === 'taunt' ? 0 : def.power?.pulseSec && def.power.type !== 'spread' ? def.power.pulseSec : 0, paintRadius: 0, slot: i, spilled: false, ghostUntil: 0,
+        dirX: 0, dirY: side === 0 ? -1 : 1, pulse: def.power?.type === 'summon' ? 1.2 : def.power?.type === 'taunt' ? 0 : def.power?.pulseSec && def.power.type !== 'spread' ? def.power.pulseSec : 0, paintRadius: 0, slot: i, spilled: false, ghostUntil: 0,
         combat: false, recover: 0, lunge: 0, lungeCooldown: 0, lungeHit: false, cover: false, pressed: false, stamina: RANGED.retreatSec, hold: 0, freeUntil: 0, closest: 1e9, run: 0, kills: 0, shieldUntil: 0, coatUntil: 0, rustUntil: 0, extraLife: 0, streak: 0, streakId: -1, stunUntil: 0, hasteUntil: 0, haste: 0,
         copy: false, markUntil: 0, mightUntil: 0, might: 0, cloakUntil: 0, rootUntil: 0, iceUntil: 0, fireUntil: 0, fire: null, calmUntil: 0, readyAt: 0, webFreeAt: 0,
         siegeTile: -1, momentumUntil: 0, defending: -1, backup: 0, mired: false, state: 'landing', stateT: 0, hurtAt: -99,
@@ -487,7 +488,8 @@ export class Match {
       u.retarget = M.targetEverySec;
       this.lookAround(u);
       // A target is kept once chosen. See targeting.ts for the only reasons to change it.
-      if (!u.target) this.setTarget(u, pickTarget(u, this.units, this.time));
+      if (u.target?.def.tower && !this.towerOpen(u, u.target)) this.setTarget(u, null);
+      if (!u.target) this.setTarget(u, pickTarget(u, this.units, this.time, (t) => this.towerOpen(u, t)));
       else { const near = interrupts(u, this.units, this.time); if (near) this.setTarget(u, near); }
       if (!u.target && u.recover <= 0) this.leaveCombat(u, false);
     }
@@ -617,25 +619,39 @@ export class Match {
     this.events.push({ type: 'pound', unit: u, x, y, taken, guard, sweep, crash });
   }
 
-  /**
-   * Nobody in sight: who is worth walking to? Anyone within the hunting radius, nearest first. Invaders come before others,
-   * then the classes this character likes to fight. A few friends per enemy are enough, the rest keep pushing the front.
-   */
-  private hunt(u: Unit): Unit | null {
-    // A shooter that walks behind a leader leaves the hunting to the leader.
-    const all = u.def.targets === 'buildings', f = this.fwd(u.side), radius = all ? 99 : isBack(u.def) ? Math.min(H.radius, u.def.sight + H.rangedExtra) : H.radius, led = !!this.escort(u);
-    let best: Unit | null = null, bestC = 1e9;
-    for (const e of this.units) {
-      if (!isValid(u.def, u.side, e) || e.deploy > 0 || (e.id === u.ignoreId && this.time < u.ignoreUntil)) continue;
-      const d = dist(e.x, e.y, u.x, u.y), invades = this.owner(e.x, e.y) === u.side || e.siegeTile >= 0 || e.mired;
-      if (!u.def.damage || (e.def.tower && !all ? d > RULES.towers.huntRadius || led : d > radius || (led && !invades && !all))) continue;
-      let n = e.def.tower || all ? -99 : 0; for (const m of this.units) if (m !== u && m.side === u.side && (m.defending === e.id || m.target === e)) n++;
-      if (n >= (e.def.heavy ? H.perHeavy : H.perEnemy)) continue;
-      const back = Math.max(0, -(e.y - u.y) * f);
-      const c = d + back * H.behind + (e.def.tower && !all ? RULES.towers.huntPenalty : 0) - (invades && !e.def.tower ? H.invader : 0) - (e.id === u.defending ? H.keep : 0) - (u.def.prefers?.includes(e.def.cls) ? H.preferred : 0);
-      if (c < bestC) { bestC = c; best = e; }
+  /** Enemy ground that is still worth a visit within r tiles. A leftover speck or two does not hold anybody back. */
+  private openGround(u: Unit, r: number): boolean {
+    let n = 0;
+    for (let y = Math.max(0, Math.floor(u.y - r)); y <= Math.min(ROWS - 1, Math.floor(u.y + r)); y++) for (let x = Math.max(0, Math.floor(u.x - r)); x <= Math.min(COLS - 1, Math.floor(u.x + r)); x++) {
+      const i = y * COLS + x; if (this.grid[i] !== u.side && !this.fixed(i) && dist(x + 0.5, y + 0.5, u.x, u.y) <= r && ++n > 2) return true;
     }
-    return best;
+    return false;
+  }
+  /** Whether a tower is any of u's business now: it is close, or the ground around is done. Once chosen it takes a little more to let go of it. */
+  towerOpen(u: Unit, t: Unit): boolean {
+    const f = focusOf(u.def), had = u.target === t || u.defending === t.id, off = gap(u, t);
+    return u.def.kind === 'building' || off <= Math.max(f.tower && f.tower + (had ? 1.5 : 0), u.def.range > 1 ? u.def.range : 0) || !this.openGround(u, had ? f.near * 0.6 : f.near);
+  }
+  /**
+   * Nobody in sight: what an enemy further away is worth to u, in tiles of walking. Null: nothing to do with it. Invaders come
+   * before others, then the classes this character likes to fight. A few friends per enemy are enough, the rest push the front.
+   */
+  private huntCost(u: Unit, e: Unit, led: boolean): number | null {
+    const d = dist(e.x, e.y, u.x, u.y), had = e.id === u.defending, breaker = u.def.targets === 'buildings', f = focusOf(u.def);
+    if (e.dead || !isValid(u.def, u.side, e) || e.deploy > 0 || (e.id === u.ignoreId && this.time < u.ignoreUntil)) return null;
+    const back = Math.max(0, -(e.y - u.y) * this.fwd(u.side)) * H.behind; if (breaker) return d + back;
+    if (e.def.tower) return led || !this.towerOpen(u, e) ? null : d + back + RULES.towers.huntPenalty;
+    const invades = this.owner(e.x, e.y) === u.side || e.siegeTile >= 0 || e.mired, radius = f.foe && isBack(u.def) ? Math.min(f.foe, u.def.sight + H.rangedExtra) : f.foe;
+    // A shooter that walks behind a leader leaves the hunting to the leader.
+    if (!u.def.damage || d > radius + (had ? 1.5 : 0) || (led && !invades)) return null;
+    if (!had) { let n = 0; for (const m of this.units) if (m !== u && m.side === u.side && (m.defending === e.id || m.target === e)) n++; if (n >= (e.def.heavy ? H.perHeavy : H.perEnemy)) return null; }
+    return d + back - (invades ? H.invader : 0) - (u.def.prefers?.includes(e.def.cls) ? H.preferred : 0);
+  }
+  /** Whom to walk to. The one it already walks to stays, unless somebody else is clearly the better choice by now. */
+  private hunt(u: Unit): Unit | null {
+    const led = !!this.escort(u); let now: Unit | null = null, nowC = 0, best: Unit | null = null, bestC = 1e9;
+    for (const e of this.units) { if (e.side === u.side) continue; const c = this.huntCost(u, e, led); if (c === null) continue; if (e.id === u.defending) { now = e; nowC = c; } if (c < bestC) { bestC = c; best = e; } }
+    return now && bestC > nowC - H.switchGain ? now : best;
   }
 
   /** A repairer goes to a damaged building nearby and stays with it until it is whole. */
@@ -676,7 +692,8 @@ export class Match {
     }
     u.hold = 0;
     u.regoal -= DT;
-    if (u.goal < 0 || u.regoal <= 0 || this.grid[u.goal] === u.side) {
+    // A stretch of ground stays the goal until it is done (or cannot be had any more, or lies beyond the leader).
+    if (u.goal < 0 || this.grid[u.goal] === u.side || this.fixed(u.goal) || (limit !== null && (Math.floor(u.goal / COLS) + 0.5 - limit) * this.fwd(u.side) > 0.5 && u.regoal <= 0)) {
       u.goal = this.pickGoal(u, limit);
       u.regoal = M.goalEverySec;
     }
@@ -881,45 +898,49 @@ export class Match {
     }
     if (t.hp > amount) { u.run = 0; u.cooldown = u.def.interval * 0.5; this.brake(u); }
   }
-  /** Roller without an enemy in sight: races along its lane and turns around at the end wall. */
+  /**
+   * Roller: clears the ground around it, one run-up after the other, closest and fullest patch first and never a patch deep in
+   * enemy land while there is one beside it. Whoever stands in its way gets rammed. Towers only matter once the ground around is done.
+   */
   private rush(u: Unit, slow: number): void {
     if (u.backup > 0) {
-      // Rolls back for another run-up after hitting enemy ground.
+      // Rolls back the way it came for another run-up.
       u.backup -= DT;
-      const by = u.y - u.dirY * 0.8, clear = this.owner(u.x, by) === u.side;
-      if (clear) { u.vx *= 0.8; u.vy += (-u.dirY * u.def.speed * 0.75 * slow - u.vy) * 0.3; this.applyMove(u); } else this.brake(u);
+      if (this.owner(u.x - u.dirX * 0.8, u.y - u.dirY * 0.8) === u.side) { const v = -u.def.speed * 0.75 * slow; u.vx += (u.dirX * v - u.vx) * 0.3; u.vy += (u.dirY * v - u.vy) * 0.3; this.applyMove(u); } else this.brake(u);
       u.run = 0; return;
     }
-    const edge = u.dirY < 0 ? u.y < 1.4 : u.y > ROWS - 1.4;
-    if (edge) {
-      // End of the lane: turn around into the nearby lane with the most enemy paint.
-      u.dirY = -u.dirY;
-      let best = -1e9;
-      for (let c = 1; c < COLS - 1; c++) {
-        let n = 0;
-        for (let r = 0; r < ROWS; r++) for (let k = -1; k <= 1; k++) { const i = r * COLS + c + k; if (this.grid[i] !== u.side && !this.fixed(i)) n++; }
-        const score = n - Math.abs(c + 0.5 - u.x) * 2.2;
-        if (score > best) { best = score; u.laneX = c + 0.5; }
-      }
+    u.regoal -= DT;
+    if (u.goal >= 0 && u.regoal <= 0) { u.bannedGoal = u.goal; u.goal = -1; } // cannot get there: try another patch
+    if (u.goal < 0 || this.grid[u.goal] === u.side || this.fixed(u.goal)) { u.goal = this.pickPatch(u); u.regoal = RO.giveUpSec; }
+    if (u.goal < 0) {
+      const e = this.hunt(u); u.defending = e ? e.id : -1; if (e) { this.moveToward(u, e.x, e.y, slow); return; }
+      u.goal = this.pickGoal(u, null); // nothing close by and no tower: wherever the next enemy ground is
     }
-    // Steers into the nearest enemy ahead: rolling past somebody a lane away helps nobody.
-    if (this.tick % 6 === u.id % 6) {
-      let bd = 1e9;
-      for (const e of this.units) { const ahead = (e.y - u.y) * u.dirY, dx = Math.abs(e.x - u.x); if (isValid(u.def, u.side, e) && ahead > 1 && ahead < H.radius && dx < H.laneWidth && ahead + dx < bd) { bd = ahead + dx; u.laneX = clamp(e.x, 1, COLS - 1); } }
-    }
-    const speed = u.def.speed * this.groundFactor(u) * slow;
-    const side = clamp((u.laneX - u.x) * 1.2, -1, 1);
-    const wantX = side * speed * 0.8;
-    const wantY = u.dirY * Math.sqrt(Math.max(0.04, speed * speed - wantX * wantX));
-    u.vx += (wantX - u.vx) * 0.14;
-    u.vy += (wantY - u.vy) * 0.14;
+    u.defending = -1; this.moveToward(u, (u.goal % COLS) + 0.5, Math.floor(u.goal / COLS) + 0.5, slow);
     const v = Math.sqrt(u.vx * u.vx + u.vy * u.vy) || 1, wall = this.groundAhead(u, u.x + (u.vx / v) * 0.95, u.y + (u.vy / v) * 0.95, 0.95);
-    if (wall >= 0) {
-      const k = Math.min(1.5, 0.4 + u.run / u.def.power!.runUp!);
-      this.breakGround(u, (wall % COLS) + 0.5, Math.floor(wall / COLS) + 0.5, this.groundPower(u) * k, u.def.siege.radius, false, true);
-      u.backup = S.crashBackSec; u.run = 0; u.stuckTime = 0; this.brake(u); return;
+    if (wall < 0) return;
+    u.dirX = u.vx / v; u.dirY = u.vy / v;
+    this.breakGround(u, (wall % COLS) + 0.5, Math.floor(wall / COLS) + 0.5, this.groundPower(u) * Math.min(1.5, 0.4 + u.run / u.def.power!.runUp!), u.def.siege.radius, false, true);
+    u.backup = S.crashBackSec; this.brake(u);
+    u.run = 0; u.stuckTime = 0; u.goal = -1;
+  }
+  /** The next patch for a Roller within its neighbourhood, or -1 when that is done. */
+  private pickPatch(u: Unit): number {
+    const R = focusOf(u.def).near, r = u.def.siege.radius, f = this.fwd(u.side), v = Math.sqrt(u.vx * u.vx + u.vy * u.vy) || 1, q = Math.floor(r);
+    if (!this.openGround(u, R)) return -1;
+    const mates = this.units.filter((m) => m !== u && m.side === u.side && m.card === u.card && m.goal >= 0), foes = this.units.filter((e) => e.def.kind === 'unit' && e.deploy <= 0 && isValid(u.def, u.side, e) && dist(e.x, e.y, u.x, u.y) < R + 2); let best = -1, bestC = 1e9;
+    for (let a = 0; a < ROWS; a++) for (let b = 0; b < COLS; b++) {
+      // Between equally good patches the first one wins, so each side looks from its own point of view.
+      const y = u.side ? ROWS - 1 - a : a, x = u.side ? COLS - 1 - b : b, i = y * COLS + x, dx = x + 0.5 - u.x, dy = y + 0.5 - u.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > R || this.grid[i] === u.side || this.fixed(i) || i === u.bannedGoal) continue;
+      let n = 0; for (let yy = Math.max(0, y - q); yy <= Math.min(ROWS - 1, y + q); yy++) for (let xx = Math.max(0, x - q); xx <= Math.min(COLS - 1, x + q); xx++) { const k = yy * COLS + xx; if (this.grid[k] !== u.side && !this.fixed(k) && dist(xx, yy, x, y) <= r) n++; }
+      let c = d + Math.max(0, dy * f) * RO.depth - n * RO.value - ((dx * u.vx + dy * u.vy) / (v * (d || 1))) * RO.turn;
+      for (const m of mates) if (dist(m.goal % COLS, Math.floor(m.goal / COLS), x, y) < r * 2) c += RO.mate;
+      // A patch with somebody on it is worth more: rolled over, nobody is left to take it back. Shooters most of all.
+      for (const e of foes) if (dist(e.x, e.y, x + 0.5, y + 0.5) < r) { c -= RO.foe + (u.def.prefers?.includes(e.def.cls) ? RO.prey : 0); break; }
+      if (c < bestC) { bestC = c; best = i; }
     }
-    this.applyMove(u);
+    u.bannedGoal = -1; return best;
   }
 
   private strike(u: Unit, t: Unit): void {

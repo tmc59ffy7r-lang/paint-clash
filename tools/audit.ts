@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { CARDS, type CardId } from '../src/data';
 import { Bot } from '../src/sim/bot';
 import { DT, Match } from '../src/sim/match';
-import { isValid } from '../src/sim/targeting';
+import { focusOf, isValid } from '../src/sim/targeting';
 import { Rng } from '../src/sim/rng';
 import type { Unit } from '../src/sim/types';
 import { randomDeck } from './lib';
@@ -45,7 +45,7 @@ export class Audit {
       const fighting = u.stunUntil > m.time || u.windup > 0 || u.cooldown > 0 || (u.target && gap(u, u.target) <= u.def.range + 0.1);
       const q = near && !fighting ? (this.quiet.get(u.id) ?? 0) + DT : 0; this.quiet.set(u.id, q);
       if (q > 0.4) { this.ignoring += DT; this.ignoringBy[u.card] = (this.ignoringBy[u.card] ?? 0) + DT; }
-      const visible = u.def.kind === 'unit' && u.def.range <= 1 && live.some((e) => e.side !== u.side && canHit(u, e) && gap(u, e) <= 4);
+      const visible = u.def.kind === 'unit' && u.def.range <= 1 && live.some((e) => e.side !== u.side && canHit(u, e) && gap(u, e) <= Math.min(4, focusOf(u.def).sight) && (!e.def.tower || m.towerOpen(u, e)));
       const b = visible && !u.target && u.stunUntil <= m.time ? (this.blind.get(u.id) ?? 0) + DT : 0; this.blind.set(u.id, b); if (b > 0.5) this.unaware += DT;
       if (u.stuckTime > 2) this.idle += DT;
       if (u.def.kind === 'unit' && u.def.power?.type !== 'rush' && !u.target && u.defending < 0 && u.recover <= 0 && live.some((e) => e.side !== u.side && canHit(u, e) && Math.hypot(e.x - u.x, e.y - u.y) <= 7 && live.filter((o) => o.side === u.side && (o.target === e || o.defending === e.id)).length < 2)) this.drifting += DT;

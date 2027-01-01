@@ -40,7 +40,7 @@ describe('defending ground', () => {
   });
   it('frozen defenders barely hold their ground', () => { const m = arena(), u = add(m, 1, 'bigBucket', 9, 12); const g = m.guardAt(1, 9, 12); u.slowUntil = 99; expect(m.guardAt(1, 9, 12)).toBeLessThan(g / 2); });
   it('runs to stop an invader who is out of sight', () => {
-    const m = arena(); tough(add(m, 0, 'bristle', 5, 14.8)); const d = tough(add(m, 1, 'sponge', 10.8, 10)); let called = false, met = false;
+    const m = arena(); tough(add(m, 0, 'bristle', 5, 14.8)); const d = tough(add(m, 1, 'shellback', 10.8, 10)); let called = false, met = false;
     run(m, 9, (e) => { called ||= e.some((q) => q.type === 'defend' && q.unit === d); met ||= d.combat; }); expect(called).toBe(true); expect(met).toBe(true);
   });
   it('winning a fight makes the ground around the loser give way', () => {
