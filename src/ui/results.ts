@@ -11,16 +11,19 @@ import { arenaAfter, progressAt } from '../data/arenas';
 import { placeAt, trophies } from './arenas';
 import { diorama, nameOf } from './diorama';
 import { drawTug } from './tugbar';
+import { SOFT } from '../net/check';
+import { countBattle, nextUpgrade, todayNow } from './today';
+import { taskText, winDrops } from './todaySheet';
 import { backdrop } from './vista';
 import { button, cardEl, coins, gems, feedback, frames, h, ICON, kit, liveCanvas, modal, palettes, portrait, STAT_ICON, svg } from './dom';
 import { persist, save } from './save';
 
 /** Territory graph: one line around the 50% mark. Above it you lead, below it the bot leads. Drag a finger over it for exact values. */
-function graph(history: number[], foeName: string): HTMLElement {
+function graph(history: number[], length: number, foeName: string): HTMLElement {
   const W = 320, H = 116, L = 30, R = 8, T = 8, B = 18, [you, foe] = palettes();
   const n = history.length - 1 || 1, X = (i: number) => L + ((W - L - R) * i) / n, Y = (v: number) => T + (H - T - B) * (1 - v);
   const pts = history.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), area = `M${X(0)},${Y(0.5)} L${pts.split(' ').join(' L')} L${X(n)},${Y(0.5)}Z`;
-  const box = h('div', 'graph'), time = (i: number) => { const s = Math.min(180, i); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const box = h('div', 'graph'), time = (i: number) => { const s = Math.min(length, i); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const ticks = [0, 0.5, 1].map((k) => { const i = Math.round(n * k); return `<text x="${X(i)}" y="${H - 4}" text-anchor="${k === 0 ? 'start' : k === 1 ? 'end' : 'middle'}">${time(i)}</text>`; }).join('');
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('result.graph')}"><defs><clipPath id="up"><rect x="0" y="0" width="${W}" height="${Y(0.5)}"/></clipPath><clipPath id="dn"><rect x="0" y="${Y(0.5)}" width="${W}" height="${H}"/></clipPath></defs>
     ${[1, 0.5, 0].map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="${v === 0.5 ? 'mid' : 'grid'}"/><text x="${L - 5}" y="${Y(v) + 3.5}" text-anchor="end">${v * 100}%</text>`).join('')}
@@ -40,11 +43,12 @@ type Stage = 'show' | 'ready' | 'open' | 'done';
  * button to go on. The parts come in one after the other within three seconds; a tap shows everything at once.
  * The chest and its contents were decided and saved before the first frame; everything here only shows them.
  */
-export function showResults(end: BattleEnd, again: () => void, home: () => void): void {
+export function showResults(end: BattleEnd, again: () => void, home: () => void, practice: () => void): void {
   const { match, result, difficulty } = end, w = result.winner, voided = end.online?.reason === 'void', fresh = !settled.has(end.id); settled.add(end.id);
   const R = shop.rewards, earn = voided ? 0 : Math.round((w === 0 ? R.win + (result.takeover ? R.takeoverBonus : 0) : w === null ? R.draw : R.loss) * R.difficulty[difficulty]);
   if (fresh) { save.coins += earn; if (w === 0) save.wins++; else if (w === 1) save.losses++; else if (!voided) save.draws++; persist(); }
-  const prize = w === 0 && !voided ? awardWin(end.id) : null;
+  const day = fresh && !voided ? countBattle({ won: w === 0, stats: Object.entries(match.players[0].stats) as [CardId, CardStats][], towers: match.hasTowers ? 2 - result.towers[1] : 0 }) : null, extra = day?.bonus?.coins ?? 0;
+  const prize = w === 0 && !voided ? awardWin(end.id, undefined, day?.bonus?.chest) : null, lossRun = (w === 1 && (end.online ? end.online.run : end.run)) || 0;
 
   const you = end.online?.me ?? t('result.you'), foe = end.online?.foe ?? t(`hud.bot`, { level: t(`battle.difficulty.${difficulty}`) }), delta = end.online ? end.online.delta : end.trophies ?? 0, rated = (end.online?.kind === 'global' && !voided) || end.trophies !== undefined;
   const score = (s: CardStats) => s.tiles * 12 + s.damage, stats = (Object.entries(match.players[0].stats) as [CardId, CardStats][]).filter(([c]) => !CARDS[c].tower).sort((a, b) => score(b[1]) - score(a[1])), mvp = stats.find(([c]) => CARDS[c].kind !== 'spell') ?? stats[0];
@@ -72,13 +76,20 @@ export function showResults(end: BattleEnd, again: () => void, home: () => void)
     if (!rated) return h('section', 'rpart rfacts', fact(svg(STAT_ICON.interval), clock, t('result.time')), fact(kit('i-swords'), String(sent), t('result.units')), fact(kit('meter'), String(Math.round(match.players[0].energySpent)), t('result.energy')));
     const after = end.online?.rating || trophies(), before = Math.max(0, after - delta), a = placeAt(before), next = arenaAfter(a), up = !!next && after >= next.trophies, here = placeAt(after), fell = !up && here !== a, from = fell ? 1 : progressAt(before, a), to = up ? 1 : progressAt(after, fell ? here : a), fill = h('i');
     let seen = false; const paint = (k: number) => (fill.style.width = `${(from + (to - from) * k) * 100}%`); paint(0); frames(() => { if (!fill.isConnected) return !seen; seen = true; const k = ease(T.road + 0.3, 0.9); paint(k); return k < 1; });
-    const text = up ? (save.arenas.includes(next!.id) ? t('result.back', { name: nameOf(next!) }) : t('result.newArena', { name: nameOf(next!) })) : fell ? t('result.down', { name: nameOf(here) }) : next ? t('arena.next', { n: next.trophies - after, name: nameOf(next) }) : t('arena.top');
-    return h('section', `rpart rroad${delta < 0 ? ' down' : ''}${up ? ' up' : ''}`, kit('cup', 'rcup'), h('div', 'rgain', h('small', '', t('result.rating')), h('div', '', run(before, after, T.road, String), h('em', '', `${delta < 0 ? '−' : delta ? '+' : '±'}${Math.abs(delta)}`))), diorama(up ? next! : here, true), h('div', 'rway', h('span', 'abar', fill), h('small', '', text)));
+    const text = up ? (save.arenas.includes(next!.id) ? t('result.back', { name: nameOf(next!) }) : t('result.newArena', { name: nameOf(next!) })) : fell ? t('result.down', { name: nameOf(here) }) : next ? t('arena.next', { n: next.trophies - after, name: nameOf(next) }) : t('arena.top'), soft = lossRun > SOFT.after && delta < 0;
+    return h('section', `rpart rroad${delta < 0 ? ' down' : ''}${up ? ' up' : ''}`, kit('cup', 'rcup'), h('div', 'rgain', h('small', '', t('result.rating')), h('div', '', run(before, after, T.road, String), h('em', '', `${delta < 0 ? '−' : delta ? '+' : '±'}${Math.abs(delta)}`))), diorama(up ? next! : here, true), h('div', 'rway', h('span', 'abar', fill), h('small', '', text), soft ? h('small', 'rsoft', t('result.softer')) : null));
   })(); part(road, T.road);
 
   /** What was earned. The chest can be tapped, and the big button opens it too. */
   const chest = prize ? button(`ritem rchest t-${prize.tier}`, () => { if (at === 'show') finish(); else open(); }, h('i', 'gray'), chestPicture(prize.tier, 104, { charge: 0.35 }).el, h('small', '', t(`shop.tier.${prize.tier}`))) : null;
-  const haul = voided ? null : part(h('section', 'rpart rhaul', h('h2', '', t('result.reward')), h('div', 'ritems', h('div', 'ritem', kit('coin'), run(0, earn, T.haul, (n) => `+${n}`, true), h('small', '', t('result.coinsWon'))), chest)), T.haul);
+  const haul = voided ? null : part(h('section', 'rpart rhaul', h('h2', '', t('result.reward')), h('div', 'ritems', h('div', 'ritem', kit('coin'), run(0, earn + extra, T.haul, (n) => `+${n}`, true), h('small', extra ? 'rbonus' : '', extra ? t(`result.bonus${day!.wins}`) : t('result.coinsWon'))), chest)), T.haul);
+
+  /** What is almost within reach: the next upgrade and today's wins. After a few losses in a row, a calm way out instead. */
+  const near = (() => {
+    if (lossRun >= SOFT.after) return h('section', 'rpart rnear rbreath', h('div', 'rn', h('b', '', t('result.breather', { n: lossRun })), h('small', '', t('result.breatherText'))), button('btn mini go', () => leave(practice)(), t('result.breatherGo')));
+    const u = nextUpgrade(), task = day?.done[0]; if (!u && !task) return null; const bar = h('i'); if (u) bar.style.width = `${(u.copies ? u.share : 1) * 100}%`;
+    return h('section', `rpart rnear${u && !u.copies && !u.coins ? ' ready' : ''}`, task ? kit('i-today') : portrait(u!.card, 42, 42), h('div', 'rn', h('b', '', task ? t('result.taskDone', { task: taskText(task) }) : ((name) => (!u!.copies && !u!.coins ? t('result.ready', { card: name }) : !u!.copies ? t('result.coinsTo', { card: name, n: u!.coins }) : t(u!.copies === 1 ? 'result.copies1' : 'result.copies', { card: name, n: u!.copies })))(t(`card.${u!.card}.name`))), task ? null : h('span', 'tbar', bar)), day ? winDrops(todayNow().wins, day.bonus ? day.wins - 1 : -1) : null);
+  })(); if (near) part(near, T.haul + 0.35);
 
   // ---- further down: how the battle went
   const maxT = Math.max(1, ...stats.map((s) => s[1].tiles)), maxD = Math.max(1, ...stats.map((s) => s[1].damage));
@@ -87,10 +98,10 @@ export function showResults(end: BattleEnd, again: () => void, home: () => void)
   const more = h('div', 'rbody', liveCanvas(300, 40, (g, cw, ch, time) => { const d = ch / 40; drawTug(g, 5 * d, 4 * d, cw - 10 * d, ch - 11 * d, { share: result.share, time, you: pal[0], foe: pal[1], text: [ground, 100 - ground] }); }),
     rated ? h('div', 'facts', fact(svg(STAT_ICON.interval), clock, t('result.time')), fact(kit('i-swords'), String(sent), t('result.units')), fact(kit('meter'), String(Math.round(match.players[0].energySpent)), t('result.energy'))) : null,
     mvp ? h('section', 'mvp', portrait(mvp[0], 64, 64), h('div', '', h('span', 'tag', t('result.mvp')), h('h3', '', t(`card.${mvp[0]}.name`)), h('p', '', t('result.mvpLine', { tiles: mvp[1].tiles, damage: Math.round(mvp[1].damage) })))) : null,
-    h('section', '', h('h2', '', t('result.graph')), graph(match.history, end.online?.foe ?? t('result.bot'))), h('section', 'spent', kit('meter'), h('span', '', t('result.energy')), h('b', '', `${match.players[0].energySpent} : ${match.players[1].energySpent}`)),
+    h('section', '', h('h2', '', t('result.graph')), graph(match.history, Math.round(match.time), end.online?.foe ?? t('result.bot'))), h('section', 'spent', kit('meter'), h('span', '', t('result.energy')), h('b', '', `${match.players[0].energySpent} : ${match.players[1].energySpent}`)),
     stats.length ? h('section', 'table', h('div', 'trow th', h('span', '', t('result.card')), h('span', 'num', t('result.played')), h('span', '', t('result.tiles')), h('span', '', t('result.damage'))), ...rows) : null);
   const down = button('rmore', () => scroll.scrollTo({ top: scroll.scrollTop > 40 ? 0 : first.offsetHeight - 30, behavior: calm ? 'auto' : 'smooth' }), t('result.details'), kit('i-fwd3'));
-  const foot = h('div', 'rfoot'), first = h('div', 'rfirst', title, h('div', 'rparts', panel, road, haul), down), scroll = h('div', 'rscroll', first, more), sky = h('canvas', 'rsky');
+  const foot = h('div', 'rfoot'), first = h('div', 'rfirst', title, h('div', 'rparts', panel, road, haul, near), down), scroll = h('div', 'rscroll', first, more), sky = h('canvas', 'rsky');
   const m = modal(`results ${kind}`, backdrop(kind), sky, scroll, foot), leave = (then: () => void) => () => { feedback.hush(); m.close(); then(); };
 
   // ---- one button that always goes on
@@ -99,7 +110,7 @@ export function showResults(end: BattleEnd, again: () => void, home: () => void)
   const more2 = button('btn plain ragain', leave(again), t(end.online?.kind === 'friend' ? (end.online.known ? 'online.back' : 'tabs.friends') : 'result.again')); foot.append(more2, cont);
   const finish = () => { if (at !== 'show') return; clearTimeout(timer); skip = Math.max(skip, 99); m.root.classList.add('shown'); air.light(); go(prize ? 'ready' : 'done'); if (prize) feedback.play(({ common: 'reveal', rare: 'revealRare', epic: 'revealEpic', legendary: 'openLegendary' } as const)[prize.tier]); };
   const open = () => { if (at !== 'ready' || !prize) return; const got = claimPrize(prize.id); go('open'); if (!got) { go('done'); return; } openChest(got.tier, got.loot, () => received(got.loot), true); };
-  const received = (loot: Loot) => { feedback.play('coin'); haul?.classList.add('got'); haul?.replaceChildren(h('h2', '', t('result.received')), h('div', 'ritems', ...loot.cards.map((l, i) => { const e = h('div', 'wl', cardEl(l.card), h('b', '', t('shop.copies', { n: l.copies }))); e.style.setProperty('--i', String(i)); return e; }), h('div', 'wl coinsw', coins(`+${loot.coins + earn}`), gems(`+${loot.gems}`)))); go('done'); };
+  const received = (loot: Loot) => { feedback.play('coin'); haul?.classList.add('got'); haul?.replaceChildren(h('h2', '', t('result.received')), h('div', 'ritems', ...loot.cards.map((l, i) => { const e = h('div', 'wl', cardEl(l.card), h('b', '', t('shop.copies', { n: l.copies }))); e.style.setProperty('--i', String(i)); return e; }), h('div', 'wl coinsw', coins(`+${loot.coins + earn + extra}`), gems(`+${loot.gems}`)))); go('done'); };
   first.addEventListener('pointerdown', (e) => { if (at === 'show' && now() > 0.5 && !(e.target as HTMLElement).closest('button')) finish(); });
 
   go('show'); feedback.play(kind); feedback.buzz(w === 0 ? [40, 60, 90] : 40); window.setTimeout(() => { if (m.root.isConnected && !m.root.style.pointerEvents) feedback.scene(w === 0 ? 'glory' : 'dusk'); }, FANFARE_LENGTH[kind] * 1000);

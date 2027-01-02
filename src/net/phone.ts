@@ -2,7 +2,7 @@ import { CARDS, CONFIG, type CardId } from '../data';
 import ONLINE from '../data/online.json';
 import type { MatchResult, Side } from '../sim/types';
 import { NetBase, NetError } from './base';
-import { Bucket, cleanCode, cleanName, deckOf, elo, LETTERS, no, open, Refuse } from './check';
+import { Bucket, cleanCode, cleanName, deckOf, elo, LETTERS, no, open, Refuse, SOFT, soften } from './check';
 import type { Conn, Station, Transport } from './peer';
 import { arenaAt, arenaById, BOT_TROPHIES } from '../data/arenas';
 import { PROTOCOL, type EndReason, type Friend, type HistoryRow, type MatchEnd, type MatchKind, type MatchStart, type Me, type Presence, type PublicPlayer, type Push, type Play, type Relation, type Resumed, type Social, type Trouble } from './protocol';
@@ -12,7 +12,7 @@ import { flipResult } from './session';
 type Body = Record<string, unknown>;
 type Player = PublicPlayer & { id: string };
 /** Everything this phone remembers. "token" proves to the address book that the friend code is ours. */
-interface Saved { code: string; token: string; name: string; rating: number; wins: number; losses: number; draws: number; invite: string; friends: PublicPlayer[]; incoming: PublicPlayer[]; outgoing: PublicPlayer[]; history: HistoryRow[]; /** Invitations this player accepted while the sender's game was closed: code to token. */ owed: Record<string, string>; room: { token: string; deck: CardId[]; until: number } | null; /** The battle that is on, so it survives a closed game. */ playing: Diary | null }
+interface Saved { code: string; token: string; name: string; rating: number; wins: number; losses: number; draws: number; /** Rated losses in a row. */ run?: number; invite: string; friends: PublicPlayer[]; incoming: PublicPlayer[]; outgoing: PublicPlayer[]; history: HistoryRow[]; /** Invitations this player accepted while the sender's game was closed: code to token. */ owed: Record<string, string>; room: { token: string; deck: CardId[]; until: number } | null; /** The battle that is on, so it survives a closed game. */ playing: Diary | null }
 interface Diary { id: string; kind: MatchKind; foe: PublicPlayer; side: Side; orders: Orders; plays: Play[]; tick: number; host: boolean; at: number; arena: string }
 /** Both starting hands and decks by side. A guest in a friendly battle knows only their own. */
 type Orders = [CardId[] | null, CardId[] | null];
@@ -261,9 +261,10 @@ export class PhoneNet extends NetBase {
     const p = this.now; if (!p) return; clearInterval(this.loop); if (p.room) p.room.over = true;
     this.ended = { id: p.id, who: p.foe.code, wire: p.wire, end: { id: p.id, result: flipResult(result, 1), reason, delta: 0, rating: 0, ...(absent ? { absent: absent === 'me' ? 'foe' as const : 'me' as const } : {}) } }; if (tell) p.wire?.tell({ t: 'end', end: this.ended.end }); this.now = null; this.s.playing = null; const score = result.winner === null ? 0.5 : result.winner === 0 ? 1 : 0, raw = p.kind === 'global' && reason !== 'void' ? elo(this.s.rating, p.foe.rating, score) : 0;
     // Nobody loses points to the bot that stands in for somebody who left, and nobody gains any by leaving.
-    const delta = absent === 'foe' ? Math.max(0, raw) : absent === 'me' ? Math.min(0, raw) : raw;
+    if (p.kind === 'global' && reason !== 'void') this.s.run = score ? 0 : (this.s.run ?? 0) + 1; const run = this.s.run ?? 0, lost = p.kind === 'global' && !score && reason !== 'void' && run >= SOFT.after;
+    const delta = absent === 'foe' ? Math.max(0, raw) : absent === 'me' ? Math.min(0, raw) : soften(raw, run);
     if (reason !== 'void') { this.s.rating = Math.max(100, this.s.rating + delta); if (score === 1) this.s.wins++; else if (score) this.s.draws++; else this.s.losses++; this.s.history = [{ name: p.foe.name, code: p.foe.code, kind: p.kind, outcome: score === 1 ? 'win' as const : score ? 'draw' as const : 'lose' as const, share: result.share, reason, delta, at: Date.now() }, ...this.s.history].slice(0, 20); }
-    this.store(); this.push({ t: 'end', end: { id: p.id, result, reason, delta, rating: this.s.rating, ...(absent ? { absent } : {}) } }); this.push({ t: 'me', me: this.me! }); this.tellAll();
+    this.store(); this.push({ t: 'end', end: { id: p.id, result, reason, delta, rating: this.s.rating, ...(absent ? { absent } : {}), ...(lost ? { run } : {}) } }); this.push({ t: 'me', me: this.me! }); this.tellAll();
     const st = this.meetingStation; this.meetingStation = null; if (st) setTimeout(() => st.close(), 4000);
     if (this.state !== 'on') { if (this.station) this.set('on', { me: this.me!, url: this.url, google: false, match: null, foeAway: false }); else this.connect(); }
   }
@@ -344,7 +345,7 @@ export class PhoneNet extends NetBase {
     switch (t) {
       case 'me': return this.me; case 'history': return s.history; case 'newInvite': s.invite = s.code + secret(22); this.store(); return this.me;
       // The bot that steps in when nobody else is there counts for the trophies too, a little less than a person.
-      case 'botresult': { const w = m.won, by = w === true ? BOT_TROPHIES.win : w === false ? BOT_TROPHIES.loss : BOT_TROPHIES.draw, was = s.rating; s.rating = Math.max(100, was + by); if (w === true) s.wins++; else if (w === false) s.losses++; else s.draws++; this.store(); this.push({ t: 'me', me: this.me! }); this.tellAll(); return { delta: s.rating - was, rating: s.rating }; }
+      case 'botresult': { const w = m.won, run = (s.run = w === false ? (s.run ?? 0) + 1 : 0), by = w === true ? BOT_TROPHIES.win : w === false ? soften(BOT_TROPHIES.loss, run) : BOT_TROPHIES.draw, was = s.rating; s.rating = Math.max(100, was + by); if (w === true) s.wins++; else if (w === false) s.losses++; else s.draws++; this.store(); this.push({ t: 'me', me: this.me! }); this.tellAll(); return { delta: s.rating - was, rating: s.rating, ...(run >= SOFT.after ? { run } : {}) }; }
       case 'rename': s.name = cleanName(m.name); this.store(); this.tellAll(); return this.me;
       case 'social': return { friends: s.friends.map((f): Friend => { const w = this.wire(f.code); return { ...f, presence: w ? w.presence : 'offline', trouble: w ? undefined : this.trouble.get(f.code) }; }), incoming: s.incoming.slice(), outgoing: s.outgoing.map((q) => (s.owed[q.code] ? { ...q, sure: true } : { ...q })) } satisfies Social;
       // What an invitation says by itself, without calling anybody.

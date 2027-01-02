@@ -22,7 +22,7 @@ export interface HistoryRow { name: string; code: string; kind: MatchKind; outco
 /** A checked play: it happened right after simulation tick "k". */
 export interface Play { k: number; s: Side; c: CardId; x: number; y: number }
 export interface MatchStart { id: string; kind: MatchKind; side: Side; order: CardId[]; me: PublicPlayer; foe: PublicPlayer; tick: number; plays: Play[]; startIn: number; seq: number; /** Both play here: the arena of the player with fewer trophies. */ arena: string }
-export interface MatchEnd { id: string; result: MatchResult; reason: EndReason; delta: number; rating: number; /** Who was gone at the end, with a bot in their place. Seen from the player who gets this. */ absent?: 'me' | 'foe' }
+export interface MatchEnd { id: string; result: MatchResult; reason: EndReason; delta: number; rating: number; /** Who was gone at the end, with a bot in their place. Seen from the player who gets this. */ absent?: 'me' | 'foe'; /** Rated losses in a row, told from the third one on. */ run?: number }
 
 /** Answer to a phone that asks for its battle back. "on": I run it, here is everything. "wait": I do not, you do. "gone": it is over for me, perhaps with a result. */
 export type Resumed = { s: 'on'; start: MatchStart } | { s: 'wait' } | { s: 'gone'; end?: MatchEnd };

@@ -8,6 +8,7 @@ import './ui/shop.css';
 import './ui/launch.css';
 import './ui/premium.css';
 import './ui/results.css';
+import './ui/studio.css';
 import { paintCards } from './ui/cardArt';
 import { CARD_IDS, CONFIG } from './data';
 import { t } from './text';
@@ -126,17 +127,19 @@ function celebrate(): void { clearTimeout(soon); if (!save.fanfare.length || app
 /** An online battle begins: the arena screens make room. A celebration that was cut short comes back after the battle. */
 function clear(): void { if (app.querySelector('.modal.rise')) { save.fanfare = [...seen, ...save.fanfare.filter((a) => !seen.includes(a))]; persist(); } seen = []; app.querySelectorAll('.modal.intro, .modal.welcome, .modal.rise, .modal.road').forEach((e) => e.remove()); }
 function road(): void { arenaRoad({ practice: (a) => { save.mode = 'bot'; persist(); play({ arena: a, difficulty: save.difficulty, ranked: false }); }, close: refresh }); }
+/** An easy battle against the bot with nothing at stake. */
+const warmUp = (): void => play({ arena: homeArena(), difficulty: 'easy', ranked: false });
 let current: BattleScreen | null = null;
 /** Back to the home screen, whichever tab the battle was started from. */
 function home(): void { tab = 'battle'; show(null); }
 /** "again" is what the button after the battle does. */
 function play(on: Setup = { arena: homeArena(), difficulty: save.difficulty, ranked: false }): void {
-  const level = on.difficulty, count = async (won: boolean | null) => (on.ranked ? (await net.ask<{ delta: number }>('botresult', { won }).catch(() => null))?.delta : undefined);
+  const level = on.difficulty, count = async (won: boolean | null) => (on.ranked ? (await net.ask<{ delta: number; run?: number }>('botresult', { won }).catch(() => null)) : null);
   setStage(on.arena); applySettings();
   const s = current = new BattleScreen(level, (end) => {
     // Walking out of a battle that counts is a loss, like against a person.
-    if (!end) { void count(false).then((d) => { show(null); if (d) toast(t('online.lostTrophies', { n: -d })); }); return; }
-    const w = end.result.winner; void count(w === null ? null : w === 0).then((d) => showResults({ ...end, trophies: d }, () => { if (on.ranked) { show(null); searchGlobal(); } else play(on); }, home));
+    if (!end) { void count(false).then((r) => { show(null); if (r?.delta) toast(t('online.lostTrophies', { n: -r.delta })); }); return; }
+    const w = end.result.winner; void count(w === null ? null : w === 0).then((r) => showResults({ ...end, trophies: r?.delta, run: r?.run }, () => { if (on.ranked) { show(null); searchGlobal(); } else play(on); }, home, warmUp));
   });
   const v = versus({ kind: 'bot', you: { name: net.me?.name ?? t('hud.you'), sub: t('versus.ready') }, foe: { name: t('hud.bot', { level: t(`battle.difficulty.${level}`) }), sub: t('versus.bot'), bot: true }, deck: save.deck, sec: 4.6, ready: getView() });
   // The menu stays until the doors have closed over it.
@@ -170,7 +173,7 @@ async function boot(): Promise<void> {
     refresh: () => calmly(fresh), hold: (on) => current?.hold(on), bot: () => play({ arena: homeArena(), difficulty: homeArena().bot, ranked: true }), friends: () => go('friends'),
     play: (game) => {
       current?.abandon(); clear(); const { kind, foe, arena } = game.session.start; stage(arenaById(arena) ?? homeArena());
-      const s = current = new BattleScreen('normal', (end) => { if (!end) { home(); return; } showResults(end, () => { show(null); if (kind === 'global') { if (net.possible) searchGlobal(); else play(); } else { go('friends'); rematch(foe); } }, home); }, undefined, game);
+      const s = current = new BattleScreen('normal', (end) => { if (!end) { home(); return; } showResults(end, () => { show(null); if (kind === 'global') { if (net.possible) searchGlobal(); else play(); } else { go('friends'); rematch(foe); } }, home, warmUp); }, undefined, game);
       s.root.classList.add('net'); show(s.root); void s.start();
     },
   });

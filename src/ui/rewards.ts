@@ -41,11 +41,12 @@ export function rollWinTier(rnd: () => number = Math.random): ChestTier {
 const REMEMBER = 60;
 /**
  * The chest for a victory. Rarity and contents are decided and saved right here, before anything is shown.
+ * atLeast lifts a plain chest to that one; it is the bonus of a day's third win.
  * The battle's id makes it safe to call again: the same battle always returns the same chest, or null once it was opened.
  */
-export function awardWin(matchId: string, rnd: () => number = Math.random): Prize | null {
+export function awardWin(matchId: string, rnd: () => number = Math.random, atLeast: ChestTier = TIERS[0]): Prize | null {
   if (save.paid.includes(matchId)) return save.prizes.find((p) => p.id === matchId) ?? null;
-  const tier = rollWinTier(rnd), prize: Prize = { id: matchId, tier, loot: rollChest(tier, rnd) };
+  const drawn = rollWinTier(rnd), tier = TIERS.indexOf(drawn) < TIERS.indexOf(atLeast) ? atLeast : drawn, prize: Prize = { id: matchId, tier, loot: rollChest(tier, rnd) };
   save.paid = [...save.paid, matchId].slice(-REMEMBER); save.prizes.push(prize); persist(); return prize;
 }
 /** Takes a waiting chest and puts its contents into the collection, once. Called before the opening animation starts. */

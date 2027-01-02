@@ -1,8 +1,11 @@
+import { t } from '../text';
 import { CARD_IDS, CARDS, CONFIG, DECKS, RULES, STARTERS, type CardId, type Difficulty } from '../data';
 import { arenaAt, held, knownArenas, ROAD } from '../data/arenas';
 import shop from '../data/shop.json';
 import type { ChestTier, Loot } from './rewards';
 
+/** One of the day's tasks. */
+export interface Task { slot: 'try' | 'paint' | 'any'; kind: 'play' | 'tiles' | 'battles' | 'wins' | 'towers' | 'spells' | 'ground'; card?: CardId; need: number; have: number; /** Reward collected. */ got: boolean }
 export interface Prize { id: string; tier: ChestTier; loot: Loot }
 export interface Save {
   v: 1; coins: number; /** Diamonds: found in chests, spent on chests. */ gems: number; deck: CardId[]; levels: Record<CardId, number>; copies: Record<CardId, number>;
@@ -18,6 +21,7 @@ export interface Save {
   /** Chests won but not opened yet, with their contents already decided. */
   prizes: Prize[];
   /** The day the free chest was last opened. */ freeChest: string;
+  /** First wins and tasks of the day. */ today: { day: string; wins: number; tasks: Task[] };
   /** Gifts for watching ads, counted per day. */ ads: { day: string; gems: number; coins: number };
   /** Real purchases already delivered, so none is ever delivered twice. */ receipts: string[];
   /** Battles that already paid their chest. */
@@ -26,7 +30,7 @@ export interface Save {
 const fresh = (): Save => ({
   v: 1, coins: shop.startCoins, gems: shop.startGems, deck: DECKS.starter.slice(), levels: Object.fromEntries(CARD_IDS.map((c) => [c, 1])) as any, copies: Object.fromEntries(CARD_IDS.map((c) => [c, 0])) as any,
   owned: STARTERS.slice(), unveil: [], news: {}, mode: 'global', difficulty: 'easy', tutorialDone: false, learned: false, guide: 0, wins: 0, losses: 0, draws: 0, music: 0.6, sfx: 0.9, vibration: true,
-  reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, colorblind: false, daily: { day: '', bought: [], cards: [] }, trophies: 1000, arenas: knownArenas([]), fanfare: [], road: ROAD, hold: '', prizes: [], freeChest: '', ads: { day: '', gems: 0, coins: 0 }, receipts: [], paid: [],
+  reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, colorblind: false, daily: { day: '', bought: [], cards: [] }, trophies: 1000, arenas: knownArenas([]), fanfare: [], road: ROAD, hold: '', prizes: [], freeChest: '', today: { day: '', wins: 0, tasks: [] }, ads: { day: '', gems: 0, coins: 0 }, receipts: [], paid: [],
 });
 const count = (v: unknown, lo: number, hi = 1e9) => { const n = Math.round(Number(v)); return v === null || !Number.isFinite(n) ? lo : Math.max(lo, Math.min(hi, n)); };
 /** Turns whatever an older version wrote into a complete save. Progress is only ever kept or completed, never taken away. */
@@ -40,6 +44,7 @@ export function adopt(raw: any): Save {
   s.unveil = list(raw.unveil).filter((c) => s.owned.includes(c)); if (raw.learned === undefined) s.learned = !!raw.tutorialDone; // older versions did not tell the two apart
   s.arenas = knownArenas(raw.arenas); s.fanfare = (Array.isArray(raw.fanfare) ? raw.fanfare : []).filter((a: string) => s.arenas.includes(a)); s.trophies = count(raw.trophies ?? base.trophies, 0); if (raw.road !== ROAD) { const had = held(s.trophies), at = had[had.length - 1]; for (const a of had) if (!s.arenas.includes(a.id)) { s.arenas.push(a.id); s.fanfare.push(a.id); } s.arenas = knownArenas(s.arenas); s.hold = at.trophies > arenaAt(s.trophies).trophies ? at.id : ''; s.road = ROAD; }
   s.daily = { ...base.daily, ...raw.daily, cards: list(raw.daily?.cards).filter((c) => CARD_IDS.includes(c)) };
+  s.today = { day: String(raw.today?.day ?? ''), wins: count(raw.today?.wins, 0), tasks: (Array.isArray(raw.today?.tasks) ? raw.today.tasks : []).filter((k: Task) => k && ['try', 'paint', 'any'].includes(k.slot) && k.need > 0 && (!k.card || CARD_IDS.includes(k.card))).map((k: Task) => ({ ...k, have: count(k.have, 0) })) };
   s.deck = [...new Set(list(s.deck))].filter((c) => s.owned.includes(c)).slice(0, RULES.deck.size);
   for (const c of s.owned) if (s.deck.length < RULES.deck.size && !s.deck.includes(c)) s.deck.push(c);
   // Chests won before diamonds existed, or when cards had other rarities.
@@ -63,6 +68,8 @@ export function keepSafe(changed: () => void): void {
 export function resetSave(): void { Object.assign(save, fresh()); persist(); }
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+/** Time until midnight on this phone, when the deals and the free chest come back. */
+export function untilTomorrow(): string { const n = new Date(), m = Math.max(1, Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime() - n.getTime()) / 60000)); return m >= 60 ? t('shop.hours', { h: Math.floor(m / 60), m: m % 60 }) : t('shop.minutes', { m }); }
 export function upgradeNeeds(card: CardId): { copies: number; coins: number } | null {
   const l = save.levels[card]; if (l >= RULES.levels.max) return null;
   return { copies: shop.upgradeCopies[l - 1], coins: shop.upgradeCoins[l - 1] };

@@ -115,7 +115,19 @@
     "received": "You received",
     "details": "Battle details",
     "fromChest": "From the chest",
-    "taken": "Towers taken"
+    "taken": "Towers taken",
+    "bonus1": "First win today",
+    "bonus2": "Second win today",
+    "bonus3": "Third win today",
+    "softer": "Rough patch: you lost only half the trophies",
+    "ready": "{card} can be upgraded",
+    "copies1": "1 more copy to upgrade {card}",
+    "copies": "{n} more copies to upgrade {card}",
+    "coinsTo": "{n} more coins to upgrade {card}",
+    "taskDone": "Task done: {task}",
+    "breather": "{n} losses in a row",
+    "breatherText": "Warm up against an easy bot. No trophies at stake.",
+    "breatherGo": "Practice"
   },
   "cards": {
     "title": "Cards",
@@ -1702,5 +1714,27 @@
     "owned": "You have it",
     "see": "See all arenas",
     "reach": "Reach arena {n}: {name}"
+  },
+  "today": {
+    "title": "Today",
+    "wins": "First wins",
+    "tasks": "Tasks",
+    "open": "Today: {w} of {n} first wins, {t} of {m} tasks",
+    "win1": "1st win",
+    "win2": "2nd win",
+    "win3": "3rd win",
+    "steel": "Steel chest or better",
+    "claim": "Collect",
+    "got": "Collected",
+    "fresh": "New tasks in {time}",
+    "all": "That's everything for today. Nice work!",
+    "play": "Play {card} {n} times",
+    "tiles": "Paint {n} tiles with {card}",
+    "battles": "Finish {n} battles",
+    "winsT": "Win {n} battles",
+    "towers": "Bring down {n} towers",
+    "spells": "Cast {n} spells",
+    "ground": "Paint {n} tiles",
+    "hint": "Every kind of battle counts"
   }
 }

@@ -1,0 +1,13 @@
+{
+  "firstWins": [{ "coins": 60 }, { "coins": 90 }, { "coins": 120, "chest": "rare" }],
+  "softLoss": { "after": 3, "share": 0.5 },
+  "tasks": {
+    "try": { "need": 3, "reward": { "coins": 60 } },
+    "paint": {
+      "reward": { "coins": 60 },
+      "need": { "bristle": 150, "droplets": 200, "bigBucket": 150, "popper": 140, "roller": 250, "sponge": 250, "paperPlane": 100, "fountain": 150, "paintBomb": 200, "skyhook": 150, "shade": 150, "digger": 180, "gravel": 140, "fizz": 200, "sinker": 300, "rumble": 500, "turnipTitan": 120, "frostWolves": 130 },
+      "otherwise": 700
+    },
+    "any": { "reward": { "gems": 2 }, "of": [{ "kind": "battles", "need": 3 }, { "kind": "wins", "need": 2 }, { "kind": "towers", "need": 3 }, { "kind": "spells", "need": 5 }, { "kind": "ground", "need": 900 }] }
+  }
+}

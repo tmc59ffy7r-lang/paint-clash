@@ -38,7 +38,7 @@ export interface Script {
 }
 /** How a battle against a bot is set up. */
 export interface Setup { arena: Arena; difficulty: Difficulty; /** Stands in for a random opponent, so it counts for trophies. */ ranked: boolean }
-export interface BattleEnd { /** Never the same twice: a battle pays its reward once. */ id: string; match: Match; result: MatchResult; difficulty: Difficulty; /** Trophies won or lost against a stand-in bot. */ trophies?: number; /** Only after an online battle. */ online?: MatchEnd & { foe: string; kind: 'global' | 'friend'; me: string; /** On the friend list, so a rematch is one tap away. */ known: boolean } }
+export interface BattleEnd { /** Never the same twice: a battle pays its reward once. */ id: string; match: Match; result: MatchResult; difficulty: Difficulty; /** Trophies won or lost against a stand-in bot. */ trophies?: number; /** Rated losses in a row, from the third on. */ run?: number; /** Only after an online battle. */ online?: MatchEnd & { foe: string; kind: 'global' | 'friend'; me: string; /** On the friend list, so a rematch is one tap away. */ known: boolean } }
 
 export class BattleScreen {
   readonly root = h('div', 'battle');

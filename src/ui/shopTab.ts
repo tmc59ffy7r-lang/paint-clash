@@ -11,7 +11,7 @@ import { showDetails } from './details';
 import { buyPack, PACKS, priceText, type Pack } from './payments';
 import { adGift, adsLeft, CHESTS, claimDaily, DAILY, dailyReady, grant, rollChest, TIERS, WIN_ODDS, type ChestDef, type ChestTier, type Money } from './rewards';
 import { findable } from '../data/arenas';
-import { collect, owns, persist, save, today, upgradeNeeds } from './save';
+import { collect, owns, persist, save, today, untilTomorrow, upgradeNeeds } from './save';
 
 /** The offers of the day. The date is the seed, so reopening the game shows the same ones. */
 function offers(): { card: CardId; copies: number; price: number }[] {
@@ -19,8 +19,6 @@ function offers(): { card: CardId; copies: number; price: number }[] {
   if (save.daily.day !== day || save.daily.cards.length !== n) { save.daily = { day, bought: save.daily.day === day ? save.daily.bought : [], cards: new Rng(seed).shuffle(findable(save.arenas)).slice(0, n) }; persist(); }
   return save.daily.cards.map((card) => { const r = CARDS[card].rarity; return { card, copies: shop.daily.copies[r], price: shop.daily.price[r] * shop.daily.copies[r] }; });
 }
-/** Time until midnight on this phone, when the deals and the free chest come back. */
-function untilTomorrow(): string { const n = new Date(), m = Math.max(1, Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime() - n.getTime()) / 60000)); return m >= 60 ? t('shop.hours', { h: Math.floor(m / 60), m: m % 60 }) : t('shop.minutes', { m }); }
 const money = (n: number) => n.toLocaleString('en-US').replace(/,/g, ' ');
 const ribbon = (key: string, cls = '', note?: HTMLElement) => h('div', `rib ${cls}`, h('h2', '', h('span', '', t(key))), note ?? null);
 const oddsList = (c: ChestDef) => h('div', 'odds', ...RARITIES.map((r) => h('span', `o r-${r}`, h('i', 'rdot'), h('span', '', t(`rarity.${r}`)), h('b', '', `${Math.round(c.odds[r] * 1000) / 10}%`))));
