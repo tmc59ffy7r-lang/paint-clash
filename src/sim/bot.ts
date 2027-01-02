@@ -63,6 +63,8 @@ export class Bot {
     const threshold = this.threshold(seen, mine);
     const top = options[0];
     if (top.score < threshold) return;
+    // With nothing to answer and nobody to support, it does not spend the paint it may need for the next defense.
+    if (this.def.plan && me.energy - CARDS[top.card].cost < 2.5 * this.def.plan && me.energy < 8.5 && m.timeLeft() > 20 && CARDS[top.card].cost > 2 && !this.danger(seen) && !mine.some((u) => this.attacking(u))) return;
     if (me.energy >= CARDS[top.card].cost) { m.play(this.side, top.hand, top.x, top.y); return; }
     // The best card is not affordable yet. Save up for it, unless something must be answered right now.
     const now = options.find((o) => me.energy >= CARDS[o.card].cost);
@@ -70,10 +72,23 @@ export class Bot {
     if (now && now.score >= threshold && (underAttack || now.score > top.score - 0.15)) m.play(this.side, now.hand, now.x, now.y);
   }
 
+  /** An enemy on this side's half, or close to one of its towers. */
+  private danger(seen: Unit[]): boolean { const fwd = this.side === 0 ? -1 : 1; return seen.some((e) => e.def.kind === 'unit' && (e.y - ROWS / 2) * fwd < 2.5); }
+  /** A healthy friend on the way to the enemy's end: worth following. */
+  private attacking(u: Unit): boolean { const fwd = this.side === 0 ? -1 : 1; return u.def.kind === 'unit' && !u.copy && u.hp > u.maxHp * 0.4 && (u.y - ROWS / 2) * fwd > -2.5; }
+  /** What a new character adds to the attack that is already under way: one strong lane beats two weak ones. */
+  private push(x: number, y: number, fwd: number, seen: Unit[], mine: Unit[]): number {
+    let force = 0, other = 0;
+    for (const a of mine) if (this.attacking(a)) { const ahead = (a.y - y) * fwd; if (Math.abs(a.x - x) < 4 && ahead > -3 && ahead < 8) force += unitValue(a); else if (Math.abs(a.x - x) >= 6) other += unitValue(a); }
+    if (!force && !other) return 0;
+    let guard = 0; for (const e of seen) if (Math.abs(e.x - x) < 4.5 && (e.y - y) * fwd > 0) guard += unitValue(e);
+    return Math.min(1.3, force * 0.32) * (guard > force + 4 ? 0.4 : 1) - (force ? 0 : Math.min(0.6, other * 0.15));
+  }
+
   /** How good a move must be right now. Falls as energy fills up, so energy is never wasted. */
   private threshold(seen: Unit[], mine: Unit[]): number {
     const m = this.match, e = m.players[this.side].energy;
-    let t = 2.6 - e * 0.36 + this.def.hold * 0.5;
+    let t = 2.6 - e * 0.36 + this.def.hold * 0.5 * (this.def.plan && this.danger(seen) ? 0.3 : 1); // patient while nothing happens, quick once somebody is at the door
     if (e >= 9) t -= 3;
     const left = m.timeLeft();
     const share = m.share(this.side);
@@ -188,6 +203,7 @@ export class Bot {
       if (def.partners.includes(a.card) || a.def.partners.includes(card)) s += 0.9 * this.def.useCombos * (1 - d / 10);
     }
     s += this.formation(card, x, y, fwd, seen, mine) * this.def.useCombos;
+    if (this.def.plan && def.kind === 'unit' && !this.danger(seen)) s += this.push(x, y, fwd, seen, mine) * this.def.plan;
     // Send help where it is needed, but do not pile onto a fight that is already won.
     s += Math.max(-1, Math.min(1.6, (foe - friend) * 0.35));
 

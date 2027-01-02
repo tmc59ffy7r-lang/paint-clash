@@ -10,32 +10,35 @@
     "spellSkill": 0.3,
     "placementTries": 2,
     "hold": 1.2,
-    "towers": 0.4
+    "towers": 0.4,
+    "plan": 0
   },
   "normal": {
-    "thinkSec": 1.0,
-    "reactionSec": 0.9,
-    "noise": 1.1,
-    "wasteChance": 0.05,
-    "useCounters": 0.8,
-    "useCombos": 0.6,
+    "thinkSec": 0.85,
+    "reactionSec": 0.75,
+    "noise": 1,
+    "wasteChance": 0.02,
+    "useCounters": 0.85,
+    "useCombos": 0.8,
     "trackEnergy": false,
-    "spellSkill": 0.7,
+    "spellSkill": 0.75,
     "placementTries": 5,
-    "hold": 0.5,
-    "towers": 0.8
+    "hold": 2.5,
+    "towers": 1,
+    "plan": 0.5
   },
   "hard": {
     "thinkSec": 0.45,
     "reactionSec": 0.4,
     "noise": 0.3,
     "wasteChance": 0,
-    "useCounters": 1.0,
+    "useCounters": 1.8,
     "useCombos": 1.0,
     "trackEnergy": true,
     "spellSkill": 1.0,
     "placementTries": 9,
-    "hold": 0,
-    "towers": 1.1
+    "hold": 5.5,
+    "towers": 1.9,
+    "plan": 1
   }
 }

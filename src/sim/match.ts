@@ -1120,9 +1120,8 @@ export class Match {
     this.events.push({ type: 'splat', side: u.side, x: u.x, y: u.y, r: pw.radius! });
   }
 
-  /** A character wedged between a friendly building and a wall may walk through that building for a moment. */
-  /** Somebody who was boxed in may squeeze past a building: a friendly one, or an enemy one it has no way to attack. */
-  private slipsPast(u: Unit, b: Unit): boolean { return u.ghostUntil > this.time && b.def.kind === 'building' && (b.side === u.side || (u.def.targets === 'units' && u.stuckTime > 0)); }
+  /** Somebody who was boxed in may squeeze past friends and their buildings, or past an enemy building it has no way to attack. */
+  private slipsPast(u: Unit, b: Unit): boolean { return u.ghostUntil > this.time && (b.side === u.side ? b.def.kind === 'building' || u.stuckTime > 0 : b.def.kind === 'building' && u.def.targets === 'units' && u.stuckTime > 0); }
 
   /** Units of the same layer push each other apart; heavier units move less. */
   private separate(): void {

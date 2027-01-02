@@ -45,7 +45,7 @@ export interface CardDef {
 }
 export interface BotDef {
   thinkSec: number; reactionSec: number; noise: number; wasteChance: number; useCounters: number; useCombos: number;
-  /** How much it cares about towers. */ towers: number; trackEnergy: boolean; spellSkill: number; placementTries: number; hold: number;
+  /** How much it cares about towers. */ towers: number; /** Plays with a plan: attacks together in one lane, strikes back after a won defense, and keeps some paint for the answer. */ plan: number; trackEnergy: boolean; spellSkill: number; placementTries: number; hold: number;
 }
 export type Difficulty = keyof typeof botsJson;
 
