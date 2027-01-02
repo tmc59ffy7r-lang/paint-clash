@@ -235,3 +235,15 @@ input { font:inherit; font-weight:700; font-size:16px; color:var(--ink); min-wid
 
 /* iPhone apps installed with the old status bar: the phone blurs about 43px more than the clock's bar, so nothing worth reading starts there. The page is laid out from the top of the screen to its real bottom. */
 .underbar { --st: calc(env(safe-area-inset-top) + 36px); } .underbar body { position:relative; } .underbar #app { position:absolute; } .underbar .sweep { bottom:auto; height:var(--full); }
+
+/* ---- a card nobody has looked at yet ---- */
+.nbadge { position:absolute; z-index:8; left:50%; top:-12px; translate:-50% 0; white-space:nowrap; display:flex; align-items:center; gap:3px; padding:2px 8px 3px 4px; border-radius:11px; border:2px solid var(--ink); background:linear-gradient(#ff8a5c,#e0322f); color:#fff; box-shadow:0 2px 0 var(--ink); rotate:-3deg; pointer-events:none; animation:nbadge 2.6s ease-in-out infinite; }
+.nbadge b { font-size:12.5px; line-height:1.1; font-weight:900; letter-spacing:.03em; }
+.nbadge i { width:15px; height:15px; background:#ffe14d; clip-path:polygon(50% 0,63% 33%,98% 36%,71% 58%,80% 94%,50% 74%,20% 94%,29% 58%,2% 36%,37% 33%); }
+@keyframes nbadge { 0%, 70%, 100% { transform:none; } 80% { transform:scale(1.14); } 90% { transform:scale(.97); } }
+.card.isnew { z-index:2; } .card.isnew::before { content:''; position:absolute; inset:-5px; border-radius:14px; box-shadow:0 0 0 2.5px #ffd95a, 0 0 14px 3px rgba(255,205,70,.75); pointer-events:none; }
+.handover .nbadge, .lootcard .nbadge { left:auto; translate:none; right:-14px; top:-14px; rotate:8deg; }
+.calm .nbadge, [data-idle] .nbadge, .cardbox:not(.near) .nbadge { animation:none; }
+.dagain { position:absolute; z-index:6; left:50%; top:50%; transform:translate(-50%,-50%) scale(.8); display:flex; align-items:center; gap:8px; padding:10px 18px 11px; border-radius:16px; border:3px solid var(--ink); background:var(--cream); color:var(--ink); font-size:17px; font-weight:900; white-space:nowrap; box-shadow:0 4px 0 var(--ink); opacity:0; pointer-events:none; transition:opacity .15s, transform .2s; }
+.dagain.on { opacity:1; transform:translate(-50%,-50%); pointer-events:auto; } .dagain i { width:0; height:0; border:8px solid transparent; border-left:13px solid var(--ink); border-right:0; }
+.cinfo .dsteps i { background:rgba(255,255,255,.22); } .cinfo .dsteps i::before { background:#ffd95a; } .cinfo .dtext.up h4 { color:#a6ff8f; } .cinfo .dtext.down h4 { color:#ff9d9d; }

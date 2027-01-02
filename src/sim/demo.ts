@@ -1,4 +1,5 @@
 import demosJson from '../data/demos.json';
+import filmsJson from '../data/films.json';
 import { CARD_IDS, CARDS, type CardId } from '../data';
 import { unitValue } from './bot';
 import { DT, Match, TILES } from './match';
@@ -9,11 +10,14 @@ import type { Side, SimEvent } from './types';
  * and never touch the player's battle, energy or collection.
  */
 type Put = [card: CardId, x: number, y: number];
-interface SceneDef { mine?: Put[]; foe?: Put[]; cast?: { side: Side; card: CardId; x: number; y: number; at: number }[]; sec?: number; /** Plays to the end even when one side is already gone. */ full?: boolean; /** Rows of extra ground for the side below the middle. */ line?: number }
-const DEFS = demosJson as unknown as { /** Tiles each side stands away from the middle line, so both are easy to see. */ side: number; scenes: Record<string, SceneDef>; basics: Record<CardId, SceneDef> };
+export type Part = 'basics' | 'extra' | 'strong' | 'weak';
+/** One chapter of a film as worked out by tools/films.ts: where to start, when it is over and how fast to play it. */
+export interface Chapter { part: Part; other?: CardId; from: number; to: number; speed: number }
+interface SceneDef { /** Share of health everybody of that side starts with, to get to the point quickly. */ hurt?: [number, number]; mine?: Put[]; foe?: Put[]; cast?: { side: Side; card: CardId; x: number; y: number; at: number }[]; sec?: number; /** Plays to the end even when one side is already gone. */ full?: boolean; /** Rows of extra ground for the side below the middle. */ line?: number }
+const DEFS = demosJson as unknown as { /** Tiles each side stands away from the middle line, so both are easy to see. */ side: number; scenes: Record<string, SceneDef>; basics: Record<CardId, SceneDef>; extra: Partial<Record<CardId, SceneDef>> };
 
 export interface Lineup { card: CardId; n: number }
-export interface Scene { def: Required<Pick<SceneDef, 'mine' | 'foe' | 'cast' | 'sec'>> & { full?: boolean }; mine: Lineup[]; foe: Lineup[] }
+export interface Scene { def: Required<Pick<SceneDef, 'mine' | 'foe' | 'cast' | 'sec'>> & { full?: boolean; hurt?: [number, number] }; mine: Lineup[]; foe: Lineup[] }
 
 const count = (puts: Put[], casts: CardId[]): Lineup[] => { const out: Lineup[] = []; for (const c of [...puts.map((p) => p[0]), ...casts]) { const q = out.find((o) => o.card === c); if (q) q.n++; else out.push({ card: c, n: 1 }); } return out; };
 /** One against one from their natural distances, unless demos.json stages it differently. "winner" stands on side 0 when mirror is false. */
@@ -24,7 +28,7 @@ function lineup(winner: CardId, loser: CardId): SceneDef {
 }
 const aside = (p: Put, s: number): Put => [p[0], p[1] + s * DEFS.side, p[2]];
 function finish(d: SceneDef): Scene {
-  const def: Scene["def"] = { mine: (d.mine ?? []).map((p) => aside(p, -1)), foe: (d.foe ?? []).map((p) => aside(p, 1)), cast: (d.cast ?? []).map((c) => { const at = (d.mine ?? []).length && (d.foe ?? []).length ? 0 : (d.mine ?? []).length ? -1 : 1; return { ...c, x: c.x + at * DEFS.side }; }), sec: d.sec ?? 14, full: d.full };
+  const def: Scene["def"] = { mine: (d.mine ?? []).map((p) => aside(p, -1)), foe: (d.foe ?? []).map((p) => aside(p, 1)), cast: (d.cast ?? []).map((c) => { const at = (d.mine ?? []).length && (d.foe ?? []).length ? 0 : (d.mine ?? []).length ? -1 : 1; return { ...c, x: c.x + at * DEFS.side }; }), sec: d.sec ?? 14, full: d.full, hurt: d.hurt };
   return { def, mine: count(def.mine, def.cast.filter((c) => c.side === 0).map((c) => c.card)), foe: count(def.foe, def.cast.filter((c) => c.side === 1).map((c) => c.card)) };
 }
 /** "card" always fights from below in green. won = whether it is the one with the advantage. */
@@ -34,6 +38,64 @@ export function matchupScene(card: CardId, other: CardId, won: boolean): Scene {
   return finish({ ...d, mine: d.foe?.map(turn), foe: d.mine?.map(turn), cast: d.cast?.map((c) => ({ ...c, side: (1 - c.side) as Side, x: 18 - c.x, y: 28 - c.y })) });
 }
 export const basicsScene = (card: CardId): Scene => finish({ ...DEFS.basics[card], full: true });
+export const hasExtra = (card: CardId): boolean => !!DEFS.extra[card];
+export const sceneOf = (card: CardId, c: Pick<Chapter, 'part' | 'other'>): Scene => (c.part === 'basics' ? basicsScene(card) : c.part === 'extra' ? finish({ ...DEFS.extra[card]!, full: true }) : matchupScene(card, c.other!, c.part === 'strong'));
+/** The chapters of a card, in order: what it does, a second power if it has one, whom it beats, who beats it. Never the same fight twice. */
+export const filmOf = (card: CardId): Chapter[] => (filmsJson as unknown as Record<CardId, Chapter[]>)[card];
+
+/** Did something happen that shows off the card's special power? */
+export function special(card: CardId, e: SimEvent, part: Part = 'basics'): boolean {
+  if (part === 'extra') return more(card, e);
+  switch (card) {
+    case 'bristle': return (e.type === 'strike' || e.type === 'pound') && e.sweep && e.unit.side === 0;
+    case 'roller': return e.type === 'pound' && e.unit.side === 0 && e.taken > 0;
+    case 'droplets': return e.type === 'splat' && e.side === 0;
+    case 'bigBucket': return e.type === 'damage' && e.unit.side === 0 && e.unit.card === card;
+    case 'popper': case 'needle': return e.type === 'land' && e.shot.side === 0 && !!e.shot.target;
+    case 'sponge': return e.type === 'heal' && e.unit.side === 0;
+    case 'paperPlane': case 'fountain': return e.type === 'shoot' && e.shot.side === 0 && !!e.shot.target;
+    case 'digger': return e.type === 'strike' && e.unit.side === 0;
+    case 'ramhorn': return e.type === 'ram' && e.unit.side === 0;
+    case 'gravel': case 'phoenix': case 'duneDjinn': return (e.type === 'strike' || e.type === 'shoot') && (e.type === 'shoot' ? e.shot.side === 0 : e.unit.side === 0 && e.unit.card === card);
+    case 'wispKeeper': case 'thumper': case 'slagheart': case 'bubblePit': return e.type === 'aura' && e.unit.side === 0 && e.unit.card === card;
+    case 'grumblers': case 'moonWell': case 'queenBlot': return e.type === 'aura' && e.unit.side === 0 && e.unit.card === card;
+    case 'fizz': return e.type === 'blast' && e.side === 0;
+    case 'shellback': return e.type === 'damage' && e.unit.side === 0 && e.unit.card === card;
+    case 'angler': return e.type === 'reel';
+    case 'stormcaller': return e.type === 'chain';
+    case 'wildtusk': case 'puffwhale': return e.type === 'strike' && e.unit.side === 0 && e.unit.card === card;
+    case 'quills': return e.type === 'land' && e.shot.side === 0 && e.shot.card === card;
+    case 'thornwall': return e.type === 'damage' && e.unit.side === 0 && e.unit.card === card;
+    case 'chillTotem': return e.type === 'attack' && e.unit.side === 1;
+    case 'cinders': case 'shade': return e.type === 'strike' && e.unit.side === 0 && e.unit.card === card;
+    case 'frostling': case 'skyhook': case 'inkwyrm': case 'inkMortar': return e.type === 'land' && e.shot.side === 0 && e.shot.card === card;
+    case 'tinkerToad': case 'strawMan': case 'signalBell': return e.type === 'aura' && e.unit.side === 0 && e.unit.card === card;
+    case 'rustMoth': return e.type === 'strike' && e.unit.side === 0 && e.unit.card === card;
+    case 'snapJar': return e.type === 'snap';
+    case 'bellowsBear': return e.type === 'gust';
+    case 'boomerangLynx': case 'ballistaBeetle': return e.type === 'land' && e.shot.side === 0 && e.shot.card === card;
+    case 'trojanDuck': return e.type === 'strike' && e.unit.card === card;
+    case 'shieldBadger': return e.type === 'damage' && e.unit.side === 0 && e.unit.card === card;
+    case 'foxBard': case 'coalImps': case 'starWeaver': return e.type === 'land' && e.shot.side === 0 && e.shot.card === card;
+    case 'elderTreant': return e.type === 'strike' && e.unit.side === 0 && e.unit.card === card;
+    case 'tombGuard': return e.type === 'heal' && e.unit.side === 0;
+    case 'frostWolves': return e.type === 'strike' && e.unit.side === 0 && e.unit.card === card;
+    case 'obsidianForge': return e.type === 'aura' && e.unit.card === card;
+    case 'cloverHare': case 'turnipTitan': case 'scarabs': case 'icicleTower': case 'webSpinner': case 'crownDuelist': case 'treasury': case 'royalGriffin': case 'mirrorIdol': case 'relicRaider': case 'graveOracle': case 'moonDancer': return e.type === 'magic';
+    default: return e.type === 'spellLand' && e.spell.card === card;
+  }
+}
+/** The second power of a card that has one worth a chapter of its own. */
+function more(card: CardId, e: SimEvent): boolean {
+  switch (card) {
+    case 'roller': return e.type === 'ram' && e.unit.side === 0;
+    case 'bigBucket': return e.type === 'splat' && e.side === 0;
+    case 'gravel': case 'puffwhale': return e.type === 'blast' && e.side === 0;
+    case 'fountain': return e.type === 'damage' && e.unit.side === 1 && e.by?.card === card && e.amount < 20;
+    case 'trojanDuck': case 'elderTreant': return e.type === 'aura' && e.unit.side === 0 && e.unit.card === card;
+    default: return e.type === 'magic' && e.side === 0;
+  }
+}
 
 export class Demo {
   readonly match: Match;
@@ -42,7 +104,7 @@ export class Demo {
   private casts: Scene['def']['cast']; private readonly start: [number, number] = [0, 0]; private quiet = 0; private spent: [number, number] = [0, 0];
   constructor(readonly scene: Scene, seed = 1, jitter = 0) {
     const m = (this.match = new Match({ seed, decks: [[], []], endless: true })), j = () => (jitter ? m.rng.range(-jitter, jitter) : 0);
-    for (const [side, puts] of [[0, scene.def.mine], [1, scene.def.foe]] as const) for (const [c, x, y] of puts) for (const u of m.deploy(side, c, x + j(), y + j())) this.start[side] += u.hp;
+    for (const [side, puts] of [[0, scene.def.mine], [1, scene.def.foe]] as const) for (const [c, x, y] of puts) for (const u of m.deploy(side, c, x + j(), y + j())) { if (scene.def.hurt) u.hp = Math.round(u.hp * scene.def.hurt[side]); this.start[side] += u.hp; }
     this.casts = scene.def.cast.slice(); for (const c of this.casts) this.spent[c.side] += CARDS[c.card].cost;
   }
   /** One tick. Returns what happened, for graphics. */

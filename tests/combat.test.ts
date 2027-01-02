@@ -22,7 +22,7 @@ describe('meeting an enemy', () => {
     for (let i = 0; i < 26 / DT && !(foughtA && foughtB); i++) { m.step(); foughtA ||= A.combat; foughtB ||= B.combat; } if (m.time < 20) run(m, 2);
     expect(foughtA && foughtB).toBe(true);
     expect(A.y).toBeGreaterThan(B.y - 0.8); // nobody walked through
-    let both = !!(A.target && B.target); for (let i = 0; i < 2 / DT && !both; i++) { m.step(); both = !!(A.target && B.target); } expect(both).toBe(true); // Shade can be out of sight for a moment
+    let both = !!(A.target && B.target); for (let i = 0; i < 5 / DT && !both; i++) { m.step(); both = !!(A.target && B.target); } expect(both).toBe(true); // Shade can be out of sight for a moment, and a Sponge turns to the paint beside it
   });
   it('stands still while fighting and walks on after the win', () => {
     const m = arena(), a = tough(add(m, 0, 'bristle', 9, 21)), b = add(m, 1, 'bristle', 9, 18); b.hp = b.maxHp = 260;

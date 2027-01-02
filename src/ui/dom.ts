@@ -126,6 +126,8 @@ export function cardEl(card: CardId, o: CardOpts = {}): HTMLElement {
   if (!o.plain) { const s = cornerStats(card, owns(card) ? save.levels[card] : 1); e.append(...s.map(([k, v], i) => h('div', `cnum ${i ? 'r' : 'l'} s-${k}`, svg(STAT_ICON[k]), h('b', '', v)))); }
   return e;
 }
+/** Sits on a card the player has not looked at yet: a star and the word. */
+export const newBadge = (): HTMLElement => h('div', 'nbadge', h('i'), h('b', '', t('cards.newTag')));
 /** Health and damage; what a spell does instead. */
 function cornerStats(card: CardId, level: number): [string, string][] {
   const d = CARDS[card], k = 1 + RULES.levels.bonusPerLevel * (level - 1), n = (v: number) => String(Math.round(v * k));

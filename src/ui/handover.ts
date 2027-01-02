@@ -1,9 +1,10 @@
 import { CARDS, type CardId } from '../data';
 import { t } from '../text';
-import { cardEl, feedback, h } from './dom';
+import { cardEl, feedback, h, newBadge } from './dom';
 import { save } from './save';
 
-const SHOW = 720, GAP = 130, FLY = 520, MOST = 5;
+/** A card the player never had gets a longer look. */
+const SHOW = 720, SHOW_NEW = 1700, GAP = 130, FLY = 520, MOST = 5;
 
 /** Cards that were just bought: shown for a moment, then they fly one after the other into the Cards tab. Everything is already saved; this only shows it and never blocks a tap. */
 export function handOver(card: CardId, copies: number, fresh: boolean): void {
@@ -15,7 +16,7 @@ export function handOver(card: CardId, copies: number, fresh: boolean): void {
   if (save.reducedMotion) { catchOne(true); return; }
   document.querySelector('.handover')?.remove();
   const n = Math.min(MOST, copies), pack = Array.from({ length: n }, (_, i) => { const e = cardEl(card, { plain: i > 0 }); e.style.zIndex = String(n - i); return e; });
-  const tag = h('div', 'hotag', t('shop.copies', { n: copies })), rays = h('i', 'horays'), stage = h('div', 'hostage', rays, ...pack, tag, fresh ? h('div', 'honew', t('cards.newTag')) : null), root = h('div', `handover r-${CARDS[card].rarity}`, stage); app.append(root);
+  const tag = h('div', 'hotag', t('shop.copies', { n: copies })), rays = h('i', 'horays'), stage = h('div', 'hostage', rays, ...pack, tag, fresh ? newBadge() : null), root = h('div', `handover r-${CARDS[card].rarity}`, stage); app.append(root);
   // The copies wait behind the first card like a fanned hand.
   const rest = (i: number) => { const k = i - (n - 1) / 2; return n > 1 ? `translate(${k * 15}px, ${Math.abs(k) * 5}px) rotate(${k * 6}deg)` : 'none'; };
   pack.forEach((e, i) => e.animate({ transform: ['translateY(46px) scale(.3)', `${rest(i)} scale(1.1)`, rest(i)], opacity: [0, 1, 1], offset: [0, 0.6, 1] }, { duration: 380, delay: i * 25, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }));
@@ -30,5 +31,5 @@ export function handOver(card: CardId, copies: number, fresh: boolean): void {
       fly.onfinish = () => { catchOne(last); if (last) root.remove(); };
     });
     setTimeout(() => root.remove(), n * GAP + FLY + 900); // whatever happens, nothing stays behind
-  }, SHOW);
+  }, fresh ? SHOW_NEW : SHOW);
 }

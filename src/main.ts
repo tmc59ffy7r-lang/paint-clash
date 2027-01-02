@@ -14,7 +14,7 @@ import { t } from './text';
 import { BattleScreen, getView, type Setup } from './ui/battleScreen';
 import { vista } from './ui/vista';
 import { battleTab } from './ui/battleTab';
-import { cardsTab, unveiled } from './ui/cardsTab';
+import { cardsTab, unveiled, leftCards } from './ui/cardsTab';
 import { button, coins, gems, feedback, h, ICON, kit, modal, palettes, short, svg, toast } from './ui/dom';
 import { friendsTab } from './ui/friendsTab';
 import { finishSignIn, rematch, searchGlobal, social, startNet, useLink } from './ui/online';
@@ -66,7 +66,7 @@ function refresh(): void {
   go(tab);
 }
 const fresh = () => { if (!app.querySelector('.battle')) refresh(); };
-function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; if (!pages.profile.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') pages.profile.replaceChildren(profileTab(refresh, settings, howToPlay)); pages.friends.replaceChildren(friendsTab()); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.children[TABS.indexOf('friends')]?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; tab?.classList.add('gotup'); tab?.setAttribute('data-n', ups ? String(ups) : ''); const free = dailyReady() ? 1 : 0, stall = nav.children[TABS.indexOf('shop')]; stall?.classList.add('gotup'); stall?.setAttribute('data-n', free ? String(free) : ''); }
+function drawFriends(): void { const typing = pages.friends.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT', top = pages.friends.firstElementChild?.scrollTop ?? 0; if (!pages.profile.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') pages.profile.replaceChildren(profileTab(refresh, settings, howToPlay)); pages.friends.replaceChildren(friendsTab()); pages.friends.firstElementChild!.scrollTop = top; if (typing) pages.friends.querySelector('input')?.focus(); const n = social.incoming.length; nav.children[TABS.indexOf('friends')]?.setAttribute('data-n', n ? String(n) : ''); const ups = CARD_IDS.filter(canUpgrade).length, tab = nav.children[TABS.indexOf('cards')]; const news = Object.keys(save.news).length; tab?.classList.toggle('gotup', !news); tab?.setAttribute('data-n', news || ups ? String(news || ups) : ''); /* red: new cards, green: upgrades */ const free = dailyReady() ? 1 : 0, stall = nav.children[TABS.indexOf('shop')]; stall?.classList.add('gotup'); stall?.setAttribute('data-n', free ? String(free) : ''); }
 /** Opens the shop with one of its things in the middle of the screen, lit up for a moment. */
 function toShelf(cls: string): void {
   go('shop'); const page = pages.shop.firstElementChild as HTMLElement, at = page.querySelector<HTMLElement>(`.${cls}`); if (!at) return;
@@ -89,8 +89,9 @@ function glide(from: number, to: number): void {
   [...nav.children].forEach((c, k) => { const d = mid(k, from) - mid(k, to); if (Math.abs(d) > 0.5) c.animate({ transform: [`translateX(${d}px)`, 'none'] }, { duration: 260, easing: 'cubic-bezier(.22,.72,.2,1)' }); });
 }
 function go(next: Tab, ms = 400): void {
-  const moved = next !== tab; if (moved && !save.reducedMotion && !shell.classList.contains('away')) glide(TABS.indexOf(tab), TABS.indexOf(next)); tab = next; if (shell.dataset.tab !== tab) shell.dataset.tab = tab; if (tab === 'cards' && !app.querySelector('.battle')) unveiled(refresh);
+  const moved = next !== tab, off = moved && tab === 'cards' && leftCards(); if (moved && !save.reducedMotion && !shell.classList.contains('away')) glide(TABS.indexOf(tab), TABS.indexOf(next)); tab = next; if (shell.dataset.tab !== tab) shell.dataset.tab = tab; if (tab === 'cards' && !app.querySelector('.battle')) unveiled(refresh);
   [...nav.children].forEach((c, k) => { c.classList.toggle('on', TABS[k] === tab); });
+  if (off) setTimeout(refresh, ms + 80); // once the pages stand still
   if (dragging) return; place();
   if (moved && !save.reducedMotion) { track.style.transitionDuration = `${ms}ms`; clearTimeout(settling); settling = window.setTimeout(settle, ms + 40); } else if (!settling) settle();
 }

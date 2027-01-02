@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_IDS, CARDS, RARITIES, STARTERS, type CardId } from '../src/data';
 import { shelves } from '../src/ui/collection';
-import { collect, save } from '../src/ui/save';
+import { adopt, collect, isNews, readNews, save, sawNews } from '../src/ui/save';
 
 const of = (...r: string[]) => CARD_IDS.filter((c) => r.includes(CARDS[c].rarity));
 /** Both parts together hold every card once, on the shelf of its rarity, in the order of the rarities, and on the right side. */
@@ -18,5 +18,10 @@ describe('the collection: my cards first, missing cards after', () => {
   it('a new Legendary moves over as soon as it is collected, to the front of its shelf', () => {
     save.owned = of('common'); save.unveil = []; expect(check(save.owned).mine).not.toContain('legendary'); const last = of('legendary').sort((a, b) => CARDS[b].cost - CARDS[a].cost)[0]; collect(of('legendary').find((c) => c !== last)!, 1); save.unveil = [];
     expect(collect(last, 1)).toBe(true); check(save.owned); expect(shelves(save.owned, save.unveil).mine.at(-1)!.cards[0]).toBe(last); expect(collect(last, 1)).toBe(false); check(save.owned);
+  });
+  it('a new card wears NEW until it is opened, or was seen on three visits', () => {
+    const [a, b] = of('rare'); save.owned = of('common'); save.news = {}; collect(a, 1); collect(b, 1); collect(b, 1); expect(isNews(a) && isNews(b)).toBe(true);
+    readNews(a); expect(isNews(a)).toBe(false); sawNews([b]); sawNews([b]); expect(isNews(b)).toBe(true); expect(adopt(JSON.parse(JSON.stringify(save))).news).toEqual({ [b]: 2 }); sawNews([b]); expect(isNews(b)).toBe(false);
+    collect(b, 1); expect(isNews(b)).toBe(false); expect(adopt({ v: 1 }).news).toEqual({});
   });
 });

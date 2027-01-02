@@ -1,7 +1,7 @@
 import type { Rarity } from '../data';
 import { t } from '../text';
 import { chestPicture } from './chestArt';
-import { button, cardEl, coins, feedback, frames, gems, h, kit, modal } from './dom';
+import { newBadge, button, cardEl, coins, feedback, frames, gems, h, kit, modal } from './dom';
 import type { ChestTier, Loot } from './rewards';
 import { save, upgradeNeeds } from './save';
 
@@ -167,7 +167,7 @@ export function openChest(tier: ChestTier, loot: Loot, done: () => void, /** The
   const items = loot.cards.map((l) => {
     const face = cardEl(l.card), back = h('div', `cback b-${l.rarity}`), flip = h('div', 'flip', face, back), need = upgradeNeeds(l.card), have = save.copies[l.card], full = need && have >= need.copies;
     const bar = h('div', `cbar${full ? ' full' : ''}`, h('i'), h('span', '', need ? (full ? t('shop.ready') : t('shop.need', { have, need: need.copies })) : t('shop.maxed'))); (bar.firstChild as HTMLElement).style.width = need ? min(100, (have / need.copies) * 100) + '%' : '100%';
-    return { rarity: l.rarity, el: h('div', `lootcard r-${l.rarity} wait${l.isNew ? ' first' : ''}`, flip, h('b', '', t('shop.copies', { n: l.copies })), bar, l.isNew ? h('span', 'newtag', t('cards.newTag')) : null) };
+    return { rarity: l.rarity, el: h('div', `lootcard r-${l.rarity} wait${l.isNew ? ' first' : ''}`, flip, h('b', '', t('shop.copies', { n: l.copies })), bar, l.isNew ? newBadge() : null) };
   });
   const purse = h('div', 'lootcard money wait', coins(`+${loot.coins}`, 'huge'), loot.gems ? gems(`+${loot.gems}`, 'huge') : null); row.append(...items.map((i) => i.el), purse);
 

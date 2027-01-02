@@ -1,10 +1,10 @@
 import { CARD_IDS, CARDS, RULES, type CardId, type UnitClass } from '../data';
 import { arenaNumber, arenaOf } from '../data/arenas';
 import { t } from '../text';
-import { cardEl, button, classTag, feedback, h, ICON, kit, svg } from './dom';
+import { cardEl, newBadge, button, classTag, feedback, h, ICON, kit, svg } from './dom';
 import { showDetails } from './details';
 import { shelves, type Shelf } from './collection';
-import { canUpgrade, persist, save, upgradeNeeds } from './save';
+import { canUpgrade, isNews, persist, readNews, save, sawNews, upgradeNeeds } from './save';
 
 export const avgCost = (d: CardId[]) => (d.length ? d.reduce((a, c) => a + CARDS[c].cost, 0) / d.length : 0).toFixed(1);
 /** Gentle, never blocking. Returns translated lines. */
@@ -23,7 +23,14 @@ export function deckWarnings(deck: CardId[]): string[] {
 }
 let swapping: CardId | null = null;
 /** Only cards that can be seen may shine. */
-const eye = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((seen) => seen.forEach((s) => s.target.classList.toggle('near', s.isIntersecting)));
+const eye = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((list) => list.forEach((s) => {
+  s.target.classList.toggle('near', s.isIntersecting); const c = (s.target as HTMLElement).dataset.news as CardId | undefined;
+  if (c && s.isIntersecting) setTimeout(() => { if (s.target.isConnected && s.target.classList.contains('near')) noticed.add(c); }, 1500);
+}));
+/** New cards whose badge was on screen for a good moment during this visit. */
+const noticed = new Set<CardId>();
+/** The player leaves the collection. Returns whether a badge came off. */
+export function leftCards(): boolean { if (!noticed.size) return false; const had = Object.keys(save.news).length; sawNews(noticed); noticed.clear(); return Object.keys(save.news).length !== had; }
 /** The collection is on screen: new cards turn from grey to color now, and only this once. */
 export function unveiled(done: () => void): void { if (!save.unveil.length) return; const now = save.unveil.slice(), t0 = performance.now(), wait = () => { if (document.querySelector('.unveil .soon') && performance.now() - t0 < 6000) { setTimeout(wait, 80); return; } feedback.play('revealRare'); setTimeout(() => { save.unveil = save.unveil.filter((c) => !now.includes(c)); persist(); done(); }, 2600); }; wait(); }
 export function cardsTab(refresh: () => void): HTMLElement {
@@ -40,13 +47,14 @@ export function cardsTab(refresh: () => void): HTMLElement {
   });
   const foundEl = (c: CardId): HTMLElement => {
     const e = cardEl(c, { level: true }), used = deck.includes(c); if (used) { e.classList.add('indeck'); e.append(h('i', 'dtag', t('cards.inDeck'))); } if (swapping === c) e.classList.add('picked'); if (save.unveil.includes(c)) { e.classList.add('unveil'); e.append(h('i', 'uray')); }
-    e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); showDetails(c, refresh, { inDeck: used, use: () => { swapping = c; refresh(); document.querySelector('.page.cards')?.scrollTo({ top: 0, behavior: 'smooth' }); } }); });
-    return boxed(c, e);
+    const news = isNews(c); if (news) { e.classList.add('isnew'); e.append(newBadge()); }
+    e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); if (news) { readNews(c); refresh(); } showDetails(c, refresh, { inDeck: used, use: () => { swapping = c; refresh(); document.querySelector('.page.cards')?.scrollTo({ top: 0, behavior: 'smooth' }); } }); });
+    const box = boxed(c, e); if (news) box.dataset.news = c; return box;
   };
   /** Not found yet: the picture without its color, and where to look for it. Tapping still shows everything about it. */
   const lockedEl = (c: CardId): HTMLElement => { const e = cardEl(c); e.classList.add('locked'); e.append(h('i', 'mist')); e.addEventListener('click', () => { feedback.unlock(); feedback.play('tap'); showDetails(c, refresh); }); const from = arenaOf(c), later = !save.arenas.includes(from.id); return h('div', 'cardbox', e, h('div', `where${later ? ' later' : ''}`, h('b', '', t('cards.locked')), h('small', '', later ? t('arena.found', { n: arenaNumber(from) }) : t('cards.lockedIn')))); };
   // Two walls of cards that never mix: everything the player has, then everything still missing. The rarities follow each other without a break; the frame of a card says which it is.
-  const { mine, missing } = shelves(save.owned, save.unveil), all = (list: Shelf[]) => list.flatMap((s) => s.cards), left = CARD_IDS.length - save.owned.length;
+  const { mine, missing } = shelves(save.owned, [...save.unveil, ...(Object.keys(save.news) as CardId[])]), all = (list: Shelf[]) => list.flatMap((s) => s.cards), left = CARD_IDS.length - save.owned.length;
   const wall = (cls: 'mine' | 'missing', name: string, side: HTMLElement | null, cards: HTMLElement[]) => h('section', `wall ${cls}`, h('header', 'whead', h('h2', '', name), side), cards.length ? h('div', 'grid big', ...cards) : h('p', 'wall-all', t('cards.complete')));
   const count = h('span', 'wcount', h('b', '', String(save.owned.length)), `/${CARD_IDS.length}`);
   const classes = (['tank', 'melee', 'ranged', 'support', 'building', 'spell'] as UnitClass[]).map((k) => [k, deck.filter((c) => CARDS[c].cls === k).length] as const).filter(([, n]) => n);

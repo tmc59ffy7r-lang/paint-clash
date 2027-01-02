@@ -8,6 +8,7 @@ export interface Save {
   v: 1; coins: number; /** Diamonds: found in chests, spent on chests. */ gems: number; deck: CardId[]; levels: Record<CardId, number>; copies: Record<CardId, number>;
   /** Cards already found. Only these can go into a deck. */ owned: CardId[];
   /** Found, but not yet seen in the collection: these come to life there once. */ unveil: CardId[];
+  /** Cards that still wear the NEW badge, and on how many visits to the collection it was seen. Opening the card takes it off at once. */ news: Partial<Record<CardId, number>>;
   /** Which kind of battle the big button starts. */ mode: 'global' | 'friend' | 'bot';
   difficulty: Difficulty; tutorialDone: boolean; /** Played the lesson to its end, not just skipped it. */ learned: boolean; /** Which version of the how-to-play guide was seen. */ guide: number; wins: number; losses: number; draws: number;
   /** 0 to 1. */ music: number; sfx: number; vibration: boolean; reducedMotion: boolean; colorblind: boolean; daily: { day: string; bought: number[]; /** What is on offer that day. */ cards: CardId[] };
@@ -24,7 +25,7 @@ export interface Save {
 }
 const fresh = (): Save => ({
   v: 1, coins: shop.startCoins, gems: shop.startGems, deck: DECKS.starter.slice(), levels: Object.fromEntries(CARD_IDS.map((c) => [c, 1])) as any, copies: Object.fromEntries(CARD_IDS.map((c) => [c, 0])) as any,
-  owned: STARTERS.slice(), unveil: [], mode: 'global', difficulty: 'easy', tutorialDone: false, learned: false, guide: 0, wins: 0, losses: 0, draws: 0, music: 0.6, sfx: 0.9, vibration: true,
+  owned: STARTERS.slice(), unveil: [], news: {}, mode: 'global', difficulty: 'easy', tutorialDone: false, learned: false, guide: 0, wins: 0, losses: 0, draws: 0, music: 0.6, sfx: 0.9, vibration: true,
   reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, colorblind: false, daily: { day: '', bought: [], cards: [] }, trophies: 1000, arenas: knownArenas([]), fanfare: [], road: ROAD, hold: '', prizes: [], freeChest: '', ads: { day: '', gems: 0, coins: 0 }, receipts: [], paid: [],
 });
 const count = (v: unknown, lo: number, hi = 1e9) => { const n = Math.round(Number(v)); return v === null || !Number.isFinite(n) ? lo : Math.max(lo, Math.min(hi, n)); };
@@ -35,6 +36,7 @@ export function adopt(raw: any): Save {
   // A card that was upgraded, collected or played with is yours, even if an older version did not write that down.
   const list = (v: unknown): CardId[] => (Array.isArray(v) ? v : []), had = CARD_IDS.filter((c) => s.levels[c] > 1 || s.copies[c] > 0);
   s.owned = [...new Set([...STARTERS, ...list(raw.owned), ...list(raw.deck), ...had])].filter((c) => CARD_IDS.includes(c)); if (raw.sound === false) s.music = s.sfx = 0; delete (s as any).sound;
+  s.news = Object.fromEntries(Object.entries(raw.news ?? {}).filter(([c]) => s.owned.includes(c as CardId)).map(([c, n]) => [c, count(n, 0)]));
   s.unveil = list(raw.unveil).filter((c) => s.owned.includes(c)); if (raw.learned === undefined) s.learned = !!raw.tutorialDone; // older versions did not tell the two apart
   s.arenas = knownArenas(raw.arenas); s.fanfare = (Array.isArray(raw.fanfare) ? raw.fanfare : []).filter((a: string) => s.arenas.includes(a)); s.trophies = count(raw.trophies ?? base.trophies, 0); if (raw.road !== ROAD) { const had = held(s.trophies), at = had[had.length - 1]; for (const a of had) if (!s.arenas.includes(a.id)) { s.arenas.push(a.id); s.fanfare.push(a.id); } s.arenas = knownArenas(s.arenas); s.hold = at.trophies > arenaAt(s.trophies).trophies ? at.id : ''; s.road = ROAD; }
   s.daily = { ...base.daily, ...raw.daily, cards: list(raw.daily?.cards).filter((c) => CARD_IDS.includes(c)) };
@@ -66,8 +68,14 @@ export function upgradeNeeds(card: CardId): { copies: number; coins: number } | 
   return { copies: shop.upgradeCopies[l - 1], coins: shop.upgradeCoins[l - 1] };
 }
 export const owns = (card: CardId) => save.owned.includes(card);
+const NEWS_VISITS = 3;
+export const isNews = (c: CardId) => save.news[c] !== undefined;
+/** The player looked at the card itself: no longer news. */
+export function readNews(c: CardId): void { if (isNews(c)) { delete save.news[c]; persist(); } }
+/** A visit to the collection is over and these badges were on screen long enough to be read. */
+export function sawNews(cards: Iterable<CardId>): void { let any = false; for (const c of cards) if (isNews(c)) { any = true; if (++save.news[c]! >= NEWS_VISITS) delete save.news[c]; } if (any) persist(); }
 /** Adds copies to the collection. A card that comes for the first time is yours right away. Returns whether it was new. */
-export function collect(card: CardId, copies: number): boolean { const isNew = !owns(card); if (isNew) { save.owned.push(card); save.unveil.push(card); } save.copies[card] += copies; return isNew; }
+export function collect(card: CardId, copies: number): boolean { const isNew = !owns(card); if (isNew) { save.owned.push(card); save.unveil.push(card); save.news[card] = 0; } save.copies[card] += copies; return isNew; }
 export function canUpgrade(card: CardId): boolean { const n = upgradeNeeds(card); return !!n && owns(card) && save.copies[card] >= n.copies && save.coins >= n.coins; }
 export function upgrade(card: CardId): boolean {
   const n = upgradeNeeds(card); if (!n || !canUpgrade(card)) return false;
